@@ -1,9 +1,9 @@
 # Definir amostras cegas
 
 A atividade `sample_definition` abre quando as designações do Grupo de
-Seleção de Amostras e dos laboratórios participantes estão concluídas. Só o
-cargo `sample_selection_group` age nela, e todas as rotas exigem a concessão
-de edição, inclusive as de leitura.
+Seleção de Amostras e dos laboratórios participantes estão concluídas. Os
+cargos `sample_selection_group` e `bracvam` agem nela, e todas as rotas
+exigem a concessão de edição, inclusive as de leitura.
 
 ```mermaid
 flowchart LR
@@ -100,8 +100,8 @@ curl -s -X POST $API/processes/$PID/samples/complete -H "Authorization: Bearer $
 A conclusão gera os códigos que faltam, descarta os de laboratórios que
 saíram, congela a lista de laboratórios e conclui a atividade. Depois disso,
 qualquer alteração responde `409 invalid_transition`. A conclusão abre a
-homologação da estrutura para o BraCVAM, se a equipe estiver completa.
-Quando o BraCVAM reprova as amostras, a atividade volta com uma execução
+homologação da estrutura para o BraCVAM e o Grupo Gestor, se a equipe estiver completa.
+Quando a homologação reprova as amostras, a atividade volta com uma execução
 nova: a seleção altera o que precisar e conclui de novo. O recebimento abre
 para cada laboratório depois da aprovação ([Receber amostras](receber-amostras.md)).
 

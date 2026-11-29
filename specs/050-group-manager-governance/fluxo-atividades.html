@@ -1,0 +1,428 @@
+<title>Fluxo de atividades pi*VMA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: linha do tempo vertical com trilho à esquerda; grupos paralelos abrem um "garfo" em grade de cartões; eventos ficam em cartões tracejados ao lado do fluxo. */
+:root {
+  --bg: #efefef;
+  --surface: #ffffff;
+  --fg: #12241b;
+  --muted: #3d6b55;
+  --line: #c9d3cd;
+  --green: #014e2a;
+  --lime: #a3ed40;
+  --blue: #0167f7;
+  --red: #db3016;
+  --yellow: #d9ae21;
+  --event-bg: #fbf6e6;
+  --global-bg: #014e2a;
+  --global-fg: #d9f7b0;
+  --local-bg: #e6efff;
+  --local-fg: #0148b0;
+  --system-bg: #e4e4e4;
+  --system-fg: #4a4a49;
+  --display: "Lexend", "Segoe UI", system-ui, sans-serif;
+  --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1712; --surface: #16231c; --fg: #e5eee8; --muted: #9dbfad; --line: #2d4237;
+    --green: #a3ed40; --lime: #a3ed40; --blue: #6ea6ff; --red: #ff7a63; --yellow: #e8c24a;
+    --event-bg: #2a2514; --global-bg: #a3ed40; --global-fg: #0b2a17;
+    --local-bg: #15284a; --local-fg: #a9c8ff; --system-bg: #2a2f2c; --system-fg: #c4c9c6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1712; --surface: #16231c; --fg: #e5eee8; --muted: #9dbfad; --line: #2d4237;
+  --green: #a3ed40; --lime: #a3ed40; --blue: #6ea6ff; --red: #ff7a63; --yellow: #e8c24a;
+  --event-bg: #2a2514; --global-bg: #a3ed40; --global-fg: #0b2a17;
+  --local-bg: #15284a; --local-fg: #a9c8ff; --system-bg: #2a2f2c; --system-fg: #c4c9c6;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; font-weight: 700; color: var(--green); letter-spacing: -0.01em; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 68ch; }
+code, .key { font-family: var(--mono); font-size: 0.78rem; }
+
+/* Legenda */
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--muted); }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--display); font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.badge small { font-weight: 500; opacity: 0.8; font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.b-global { background: var(--global-bg); color: var(--global-fg); }
+.b-local { background: var(--local-bg); color: var(--local-fg); }
+.b-system { background: var(--system-bg); color: var(--system-fg); }
+
+/* Fases */
+.phase { display: flex; flex-direction: column; gap: 0; }
+.phase-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 2px solid var(--green); margin-bottom: 18px; }
+.phase-head h2 { font-size: 1.25rem; color: var(--green); }
+.phase-head .key { color: var(--muted); }
+
+/* Trilho */
+.track { position: relative; padding-left: 34px; display: flex; flex-direction: column; gap: 18px; }
+.track::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+.step { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.step::before { content: ""; position: absolute; left: -29px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 3px solid var(--green); }
+.step.join::before { border-radius: 3px; transform: rotate(45deg); background: var(--green); }
+.step.end::before { background: var(--muted); border-color: var(--muted); }
+
+.label { font-family: var(--display); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.label .chip { letter-spacing: 0.02em; text-transform: none; font-weight: 500; background: var(--surface); border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px; color: var(--fg); }
+
+/* Garfo paralelo */
+.fork { border: 1.5px solid var(--green); border-top-width: 4px; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--green) 5%, transparent); }
+.grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+/* Cartões */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card h3 { font-size: 0.98rem; font-weight: 600; line-height: 1.3; }
+.card .key { color: var(--muted); overflow-wrap: anywhere; }
+.card .meta { font-size: 0.84rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.card .meta b { color: var(--fg); font-weight: 600; }
+.card .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.card.solo { max-width: 520px; }
+.card.system { border-style: dotted; background: transparent; }
+.card.gate { border: 2px solid var(--green); }
+
+/* Eventos (ramificação lateral) */
+.branch { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.event { background: var(--event-bg); border: 1.5px dashed var(--yellow); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; }
+.event .tag { font-family: var(--display); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); opacity: 0.75; }
+.event h3 { font-size: 0.98rem; font-weight: 600; }
+.event .key { color: var(--muted); }
+.out { display: flex; flex-direction: column; gap: 3px; font-size: 0.84rem; margin: 0; padding: 0; list-style: none; }
+.out li { display: flex; gap: 6px; }
+.out code { font-weight: 500; }
+.arrow { color: var(--muted); }
+.ok { color: var(--green); font-weight: 600; }
+.bad { color: var(--red); font-weight: 600; }
+
+.note { font-size: 0.86rem; color: var(--muted); max-width: 72ch; }
+.endcard { font-size: 0.9rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; max-width: 620px; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.plus { font-size: 0.75rem; color: var(--muted); align-self: center; }
+.changed { align-self: flex-start; font-family: var(--display); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); border: 1px solid var(--blue); border-radius: 4px; padding: 1px 6px; }
+.card.is-changed { border-color: var(--blue); box-shadow: inset 3px 0 0 var(--blue); }
+
+/* Fronteira do que falta */
+.boundary { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 10px; border: 2px dashed var(--red); background: color-mix(in srgb, var(--red) 7%, transparent); }
+.boundary strong { font-family: var(--display); color: var(--red); font-size: 1rem; }
+.boundary span { font-size: 0.88rem; color: var(--muted); }
+.planned .phase-head { border-bottom-color: var(--line); border-bottom-style: dashed; }
+.planned .phase-head h2 { color: var(--muted); }
+.planned .track::before { background: repeating-linear-gradient(to bottom, var(--line) 0 6px, transparent 6px 12px); }
+.planned .step::before { border-style: dashed; border-color: var(--muted); }
+.card.todo { background: repeating-linear-gradient(135deg, var(--surface) 0 10px, color-mix(in srgb, var(--line) 35%, var(--surface)) 10px 20px); border-style: dashed; }
+.issue { align-self: flex-start; font-family: var(--mono); font-size: 0.72rem; font-weight: 500; color: var(--red); border: 1px solid var(--red); border-radius: 4px; padding: 1px 6px; }
+.tbd { font-size: 0.8rem; color: var(--red); }
+
+@media (max-width: 720px) {
+  .branch { grid-template-columns: 1fr; }
+  h1 { font-size: 1.5rem; }
+  .track { padding-left: 26px; }
+  .track::before { left: 7px; }
+  .step::before { left: -25px; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Fluxo de atividades da validação</h1>
+    <p class="lede">Ordem das atividades dos templates de processo, de cima para baixo. As cinco versões (Método Novo, Extensão de Escopo, Me Too, Dossiê e o temporário de teste) têm as mesmas atividades; muda só o formulário de submissão. Cada cartão mostra o cargo que edita a atividade. Cartões com borda azul mudaram na Spec 050, implementada na branch <code>feat/050-group-manager-governance</code> e à espera da validação da equipe. Processos já criados seguem a regra anterior. Abaixo da faixa vermelha estão as atividades das issues abertas, ainda não implementadas.</p>
+  </header>
+
+  <div class="legend" aria-label="Legenda">
+    <span class="legend-item"><span class="badge b-global">BraCVAM <small>global</small></span> cargo vindo do perfil, vale em todo processo</span>
+    <span class="legend-item"><span class="badge b-local">Proponente <small>local</small></span> cargo designado no processo</span>
+    <span class="legend-item"><span class="badge b-system">Sistema</span> etapa automática, sem tarefa</span>
+    <span class="legend-item"><span class="event" style="padding:2px 10px;display:inline-block">tracejado</span> abre por evento, fora da sequência</span>
+    <span class="legend-item"><span class="changed">Spec 050</span> mudou nesta entrega, aguarda validação</span>
+    <span class="legend-item"><span class="issue">#30</span> atividade planejada numa issue aberta</span>
+  </div>
+
+  <!-- FASE 1 -->
+  <section class="phase">
+    <div class="phase-head"><h2>Fase 1 · Submissão e triagem</h2><span class="key">phase_1_submission_triage</span></div>
+    <div class="track">
+
+      <div class="step">
+        <div class="label">1 · abre na criação do processo</div>
+        <div class="card solo">
+          <div class="row"><h3>Submissão da Proposta</h3><span class="badge b-local">Proponente <small>local</small></span></div>
+          <span class="key">proposal_submission</span>
+          <div class="meta"><span>Prazo: <b>7 dias</b></span><span>Formulário de submissão do tipo de processo</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="label">2 · automático, se o formulário tem avaliação de IA</div>
+        <div class="card solo system">
+          <div class="row"><h3>Pré-avaliação por IA</h3><span class="badge b-system">Sistema</span></div>
+          <div class="meta"><span><span class="ok">positiva</span> → triagem · <span class="bad">negativa ou falha</span> → Revisão do Retorno</span><span>Sem avaliação configurada, a submissão vai direto à triagem</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="label">3 · depois da submissão</div>
+        <div class="branch">
+          <div class="card">
+            <div class="row"><h3>Triagem e Decisão BraCVAM</h3><span class="badge b-global">BraCVAM <small>global</small></span></div>
+            <span class="key">triage_evaluation</span>
+            <div class="meta">
+              <span>Prazo: <b>3 dias</b> · o Proponente só vê</span>
+            </div>
+            <ul class="out">
+              <li><code class="ok">APPROVED</code><span class="arrow">→</span> abre a Fase 2</li>
+              <li><code>NEEDS_REVISION</code><span class="arrow">→</span> Revisão do Retorno</li>
+              <li><code class="bad">REJECTED</code><span class="arrow">→</span> processo <code>CLOSED</code></li>
+            </ul>
+          </div>
+          <div class="event">
+            <span class="tag">Abre por evento · retorno da IA ou da triagem</span>
+            <div class="row"><h3>Revisão do Retorno</h3><span class="badge b-local">Proponente <small>local</small></span></div>
+            <span class="key">submission_return_review</span>
+            <div class="meta" style="font-size:.84rem;color:var(--muted)">Prazo: <b style="color:var(--fg)">7 dias</b></div>
+            <ul class="out">
+              <li><code>REVISE</code><span class="arrow">→</span> volta para a Submissão (nova execução)</li>
+              <li><code>CONTEST_AI</code><span class="arrow">→</span> segue para a Triagem</li>
+              <li><code class="bad">WITHDRAW</code><span class="arrow">→</span> processo <code>CLOSED</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FASE 2 -->
+  <section class="phase">
+    <div class="phase-head"><h2>Fase 2 · Composição da governança</h2><span class="key">phase_2_role_assignment</span></div>
+    <div class="track">
+
+      <div class="step">
+        <div class="label">4 · em paralelo <span class="chip">as oito designações abrem juntas quando a triagem aprova</span> <span class="changed">Spec 050</span></div>
+        <div class="fork">
+          <div class="grid">
+            <div class="card">
+              <h3>Definir o Patrocinador</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span></div>
+              <span class="key">assign_sponsor</span>
+            </div>
+            <div class="card">
+              <h3>Definir os integrantes do Grupo Gestor</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span></div>
+              <span class="key">assign_group_manager</span>
+            </div>
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definir o Grupo de Seleção de Amostras</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+              <span class="key">assign_sample_selection_group</span>
+            </div>
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definir o Laboratório Líder</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+              <span class="key">assign_lead_laboratory</span>
+            </div>
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definir os Laboratórios Participantes</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+              <span class="key">assign_participating_laboratory</span>
+            </div>
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definir o Estatístico</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+              <span class="key">assign_statistician</span>
+            </div>
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definir Colaboradores e Observadores</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+              <span class="key">assign_collaborator</span>
+            </div>
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definir Especialistas Temáticos (Comitê ADHOC)</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+              <span class="key">assign_adhoc_evaluator</span>
+            </div>
+          </div>
+          <p class="note" style="margin:0">Antes, as seis últimas esperavam a designação do Grupo Gestor, e só o BraCVAM as executava. Agora todas abrem com a triagem, e o Grupo Gestor age nelas assim que for designado. O Grupo Gestor também vê todos os participantes.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="label">5 · em paralelo <span class="chip">cada uma abre quando os seus cargos estão designados</span></div>
+        <div class="fork">
+          <div class="grid two">
+            <div class="card is-changed">
+              <span class="changed">Spec 050</span>
+              <h3>Definição e Preparação das Amostras</h3>
+              <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo de Seleção de Amostras <small>local</small></span></div>
+              <span class="key">sample_definition</span>
+              <div class="meta"><span>Depende de: <b>Grupo de Seleção de Amostras</b> e <b>Laboratórios Participantes</b> designados</span><span>Substâncias, códigos cegos por laboratório e etiquetas. O BraCVAM passou a ver e editar esse conteúdo (constituição 1.1.0); o Admin continua sem acesso.</span></div>
+            </div>
+            <div class="card">
+              <h3>Plano Estatístico</h3>
+              <div class="badges"><span class="badge b-local">Estatístico <small>local</small></span></div>
+              <span class="key">statistical_plan</span>
+              <div class="meta"><span>Depende de: <b>Estatístico</b> designado</span><span>Formulário com o plano em anexo</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step join">
+        <div class="label">6 · junção <span class="chip">espera as dez atividades anteriores da fase</span></div>
+        <div class="branch">
+          <div class="card gate is-changed">
+            <span class="changed">Spec 050</span>
+            <h3>Homologação da Estrutura do Estudo</h3>
+            <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+            <span class="key">structure_approval</span>
+            <ul class="out">
+              <li><code class="ok">APPROVED</code><span class="arrow">→</span> abre a Fase 3</li>
+              <li><code class="bad">REJECTED</code><span class="arrow">→</span> reabre os pontos escolhidos</li>
+            </ul>
+          </div>
+          <div class="event">
+            <span class="tag">Na reprovação · volta para quem executa cada ponto</span>
+            <h3>Pontos reabertos</h3>
+            <div class="meta" style="font-size:.84rem;color:var(--muted);display:flex;flex-direction:column;gap:6px">
+              <span>Patrocinador e Grupo Gestor: <span class="badge b-global">BraCVAM <small>global</small></span></span>
+              <span>Demais designações: <span class="badge b-global">BraCVAM <small>global</small></span> + <span class="badge b-local">Grupo Gestor <small>local</small></span></span>
+              <span>Amostras: <span class="badge b-global">BraCVAM <small>global</small></span> + <span class="badge b-local">Grupo de Seleção de Amostras <small>local</small></span></span>
+              <span>Plano: <span class="badge b-local">Estatístico <small>local</small></span></span>
+              <span>A homologação reabre sozinha quando o último ponto reprovado conclui.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FASE 3 -->
+  <section class="phase">
+    <div class="phase-head"><h2>Fase 3 · Execução da validação</h2><span class="key">phase_3_validation_execution</span></div>
+    <div class="track">
+
+      <div class="step">
+        <div class="label">7 · em paralelo por laboratório <span class="chip">uma execução para cada laboratório participante</span></div>
+        <div class="branch">
+          <div class="fork" style="max-width:520px">
+            <div class="card">
+              <h3>Confirmação de Recebimento de Amostras</h3>
+              <div class="badges"><span class="badge b-local">Laboratório participante <small>local</small></span></div>
+              <span class="key">sample_receipt</span>
+              <div class="meta"><span>Execução por laboratório (<code>per_laboratory</code>). Cada uma fecha quando o lote daquele laboratório fica completo.</span></div>
+            </div>
+          </div>
+          <div class="event">
+            <span class="tag">Abre por evento · frasco fora de ordem</span>
+            <h3>Resolver problemas no recebimento de amostras</h3>
+            <div class="badges"><span class="badge b-local">Grupo de Seleção de Amostras <small>local</small></span></div>
+            <span class="key">sample_receipt_resolution</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="boundary" role="note">
+    <strong>Daqui para baixo ainda falta implementar</strong>
+    <span>Hoje o recebimento é a última atividade dos templates: quando todos os laboratórios fecham, o processo continua <code>OPEN</code> e sem tarefa pendente. As atividades abaixo vêm das issues abertas e ainda não existem no código.</span>
+  </div>
+
+  <!-- FASE 3 (cont.) -->
+  <section class="phase planned">
+    <div class="phase-head"><h2>Fase 3 · continuação planejada</h2><span class="key">milestone Etapa 3: Execução da Validação</span></div>
+    <div class="track">
+
+      <div class="step">
+        <div class="label">8 · por laboratório <span class="chip">depois do recebimento daquele laboratório</span></div>
+        <div class="fork" style="max-width:620px;border-style:dashed">
+          <div class="card todo">
+            <span class="issue">#30</span>
+            <h3>Upload de Resultados Obtidos</h3>
+            <div class="badges"><span class="badge b-local">Laboratório participante <small>local</small></span></div>
+            <div class="meta"><span>CSV ou Excel conferido contra o template de coleta: colunas, tipos, códigos cegos do próprio laboratório e número mínimo de réplicas. Novo envio fica bloqueado depois da confirmação.</span><span class="tbd">Cargo inferido do texto da issue ("cada laboratório", "laboratório autenticado").</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="label">9 · por laboratório <span class="chip">fecha a cadeia de custódia</span></div>
+        <div class="fork" style="max-width:620px;border-style:dashed">
+          <div class="card todo">
+            <span class="issue">#31</span>
+            <h3>Confirmação de Devolução/Descarte de Amostras</h3>
+            <div class="badges"><span class="badge b-local">Laboratório participante <small>local</small></span></div>
+            <div class="meta"><span>Balanço recebido, consumido e residual, método de eliminação e MTR em PDF. Obrigatória mesmo para laboratório dispensado (<code>custody: true</code>). Encerra a participação do laboratório na bancada.</span><span class="tbd">A issue só declara dependência do recebimento (#28). A ordem depois do upload de resultados está por decidir.</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FASE 4 -->
+  <section class="phase planned">
+    <div class="phase-head"><h2>Fase 4 · Revisão e decisão</h2><span class="key">milestone Etapa 4: Revisão e Decisão</span></div>
+    <div class="track">
+
+      <div class="step">
+        <div class="label">10 · em paralelo entre pareceristas <span class="chip">cada avaliador dá o seu parecer, isolado dos outros</span></div>
+        <div class="fork" style="max-width:620px;border-style:dashed">
+          <div class="card todo">
+            <span class="issue">#32</span>
+            <h3>Avaliação Independente do Comitê ADHOC</h3>
+            <div class="badges"><span class="badge b-local">Avaliador ad hoc <small>local</small></span></div>
+            <div class="meta"><span>Duplo-cego: os laboratórios aparecem como "Laboratório Cego #1" etc. Parecer Favorável, Desfavorável ou Necessita Ajustes, com justificativa; trava depois de enviado.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step join">
+        <div class="label">11 · junção <span class="chip">espera o quórum de pareceres</span></div>
+        <div class="card todo solo">
+          <span class="issue">#33</span>
+          <h3>Consolidação Técnica entre Comitê ADHOC e Grupo Gestor</h3>
+          <div class="badges"><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+          <div class="meta"><span>Painel comparativo dos pareceres, síntese de divergências e pedidos de esclarecimento. A issue diz que só o Grupo Gestor grava a consolidação.</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="label">12 · encerramento</div>
+        <div class="card todo solo">
+          <span class="issue">#34</span>
+          <h3>Deliberação Final e Publicação</h3>
+          <div class="badges"><span class="badge b-global">BraCVAM <small>global</small></span><span class="plus">+</span><span class="badge b-local">Grupo Gestor <small>local</small></span></div>
+          <div class="meta"><span>Veredito Validado, Validado com Restrições ou Não Validado, com o Relatório Técnico Final em PDF obrigatório. Leva o processo a um estado terminal e publica o método.</span><span>A issue não diz qual cargo delibera. Decidido em 2026-11-29: BraCVAM e Grupo Gestor, pela mesma regra da Spec 050.</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <p class="note">Admin e BraCVAM veem todas as atividades, mas só editam onde o template lista o cargo em <code>edit</code>. O Admin não decide a triagem nem a homologação. Fontes: <code>src/pivma/templates_data/*.yaml</code>, <code>manual/explicacao/modelo-de-processo.md</code> e as issues abertas #30 a #34.</p>
+</div>

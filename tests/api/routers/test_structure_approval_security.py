@@ -69,12 +69,6 @@ async def test_user_outside_the_process_gets_not_found(
 
 
 @pytest.mark.asyncio
-async def test_group_manager_gets_not_found(client, session, bracvam_user):
-    ctx = await structure_process(session, bracvam_user)
-    await _assert_hidden(client, session, ctx, ctx.manager)
-
-
-@pytest.mark.asyncio
 async def test_participating_laboratory_gets_not_found(
     client, session, bracvam_user
 ):

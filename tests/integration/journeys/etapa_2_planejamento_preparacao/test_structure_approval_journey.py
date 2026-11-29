@@ -4,10 +4,10 @@ Personas:
 
 - Helena, do BraCVAM. Designa os oito cargos do estudo e corrige o que
   reprovar. Antes de liberar a Etapa 3, confere se a equipe está completa e
-  se cada laboratório participante tem amostras. Não vê nome
-  químico, CAS nem código cego.
-- Marcos, do Grupo Gestor. Coordena o estudo, mas não decide a
-  homologação.
+  se cada laboratório participante tem amostras. O painel mostra só as
+  contagens das amostras.
+- Marcos, do Grupo Gestor. Coordena o estudo e também decide a
+  homologação (Spec 050).
 - Ricardo, do Grupo de Seleção de Amostras. Define as amostras e as conclui
   de novo quando Helena reprova o ponto.
 - Estela, a estatística do estudo. Envia o plano estatístico e manda outro
@@ -32,7 +32,7 @@ Jornadas:
    amostras e Helena aprova na terceira execução (US2, o critério de
    conclusão da issue).
 3. Helena só aprova a estrutura completa: a decisão é recusada antes da
-   abertura e com pendência, e Marcos não decide (US3).
+   abertura e com pendência, e Marcos recebe a mesma recusa (US3).
 4. Estela envia o plano, Helena o reprova, Estela envia outro num
    formulário novo e Helena aprova (US4).
 
@@ -588,12 +588,14 @@ async def test_bracvam_so_aprova_a_estrutura_completa(
     _entrar(client, team.thiago)
     assert _tarefas(client, team.process_id, 'sample_receipt') == []
 
-    # 5. Marcos tenta decidir e não encontra a homologação.
+    # 5. Marcos também decide a homologação (Spec 050) e recebe a mesma
+    #    recusa, porque a pendência continua.
     _entrar(client, team.marcos)
-    hidden = _decidir(
+    refused = _decidir(
         client, team.process_id, outcome='APPROVED', justification='Ok.'
     )
-    assert hidden.status_code == HTTPStatus.NOT_FOUND
+    assert refused.status_code == HTTPStatus.CONFLICT
+    assert refused.json()['detail']['code'] == 'structure_pending'
 
     # 6. Helena reprova as amostras, Ricardo conclui de novo e Helena
     #    aprova: os três laboratórios veem o recebimento.

@@ -30,10 +30,10 @@ TEMPLATE_FILES = {
     'test_short_form': '05_test_short_form.yaml',
 }
 NEW_VERSIONS = {
-    'pre_validated_method': 7,
-    'scope_extension': 7,
-    'me_too_validation': 7,
-    'validated_method_dossier': 9,
+    'pre_validated_method': 8,
+    'scope_extension': 8,
+    'me_too_validation': 8,
+    'validated_method_dossier': 10,
 }
 PHASE_2 = 'phase_2_role_assignment'
 COMPARED_KEYS = (
@@ -71,6 +71,30 @@ def test_all_templates_share_the_same_phase_2_role_assignments():
 
 
 @pytest.mark.parametrize('template_key', list(TEMPLATE_FILES))
+def test_all_role_assignments_depend_only_on_triage(template_key):
+    """Spec 050, FR-001: as oito atribuições abrem com a triagem."""
+    for key, activity in _assign_activities(_template(template_key)).items():
+        assert activity['dependencies'] == [
+            {
+                'required_activity_key': 'triage_evaluation',
+                'required_status': 'COMPLETED',
+                'condition_type': 'ACTIVITY_COMPLETED',
+            }
+        ], (template_key, key)
+
+
+@pytest.mark.parametrize('template_key', list(TEMPLATE_FILES))
+def test_group_manager_edits_the_six_role_assignments(template_key):
+    """Spec 050, FR-002: Patrocinador e Grupo Gestor só com o BraCVAM."""
+    only_bracvam = {'assign_sponsor', 'assign_group_manager'}
+    for key, activity in _assign_activities(_template(template_key)).items():
+        expected = ['bracvam']
+        if key not in only_bracvam:
+            expected.append('group_manager')
+        assert activity['access'] == {'edit': expected, 'view': []}, key
+
+
+@pytest.mark.parametrize('template_key', list(TEMPLATE_FILES))
 def test_all_templates_declare_sample_definition_in_phase_2(template_key):
     activities = {
         a['key']: a for a in _phase_2(_template(template_key))['activities']
@@ -80,7 +104,7 @@ def test_all_templates_declare_sample_definition_in_phase_2(template_key):
     assert sample['activity_type'] == 'sample_definition'
     assert sample['assigned_role'] == 'sample_selection_group'
     assert sample['access'] == {
-        'edit': ['sample_selection_group'],
+        'edit': ['bracvam', 'sample_selection_group'],
         'view': [],
     }
     assert sorted(
@@ -108,7 +132,10 @@ def test_all_templates_end_phase_2_with_structure_approval(template_key):
     assert approval['key'] == 'structure_approval'
     assert approval['activity_type'] == 'structure_approval'
     assert approval['assigned_role'] == 'bracvam'
-    assert approval['access'] == {'edit': ['bracvam'], 'view': []}
+    assert approval['access'] == {
+        'edit': ['bracvam', 'group_manager'],
+        'view': [],
+    }
     assert sorted(
         (
             d['required_activity_key'],
@@ -169,7 +196,7 @@ async def _latest_version(session, template_key):
 
 
 @pytest.mark.asyncio
-async def test_sample_definition_instantiates_with_edit_only_for_sample_group(
+async def test_sample_definition_instantiates_for_bracvam_and_sample_group(
     session,
 ):
     await bootstrap_all_templates(session)
@@ -187,7 +214,7 @@ async def test_sample_definition_instantiates_with_edit_only_for_sample_group(
             )
         )
         assert act.status == 'BLOCKED', template_key
-        assert act.edit_roles == ['sample_selection_group']
+        assert act.edit_roles == ['bracvam', 'sample_selection_group']
         assert act.view_roles == ['admin', 'bracvam', 'sample_selection_group']
 
 
@@ -214,8 +241,8 @@ async def test_structure_approval_instantiates_blocked_for_bracvam(session):
         )
         assert act.status == 'BLOCKED', template_key
         assert runs == 0
-        assert act.edit_roles == ['bracvam']
-        assert act.view_roles == ['admin', 'bracvam']
+        assert act.edit_roles == ['bracvam', 'group_manager']
+        assert act.view_roles == ['admin', 'bracvam', 'group_manager']
 
 
 def _previous_version(template_key):

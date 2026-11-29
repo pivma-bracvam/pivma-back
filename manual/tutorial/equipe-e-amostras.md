@@ -28,9 +28,10 @@ sequenceDiagram
 ## Os personagens
 
 - **Administrador**: mantém o cadastro de instituições e laboratórios.
-- **Triador do BraCVAM**: indica todos os cargos do estudo.
+- **Triador do BraCVAM**: indica todos os cargos do estudo e conhece as
+  substâncias.
 - **Estatístico**: envia o plano estatístico do estudo.
-- **Grupo de Seleção de Amostras**: único que conhece as substâncias.
+- **Grupo de Seleção de Amostras**: define as substâncias com o BraCVAM.
 - **Laboratório participante**: vai testar as amostras sem saber o que são.
 
 ## Antes de começar
@@ -91,8 +92,8 @@ instituição, o laboratório e vincula o técnico.
 
 ## 3. O triador indica o patrocinador e o Grupo Gestor
 
-O triador tem duas tarefas abertas desde a triagem. Ele indica o
-patrocinador e a gestora para o Grupo Gestor. Cada tarefa se fecha sozinha,
+O triador tem oito tarefas abertas desde a triagem, uma por cargo. Ele
+começa pelo patrocinador e pela gestora do Grupo Gestor. Cada tarefa se fecha sozinha,
 e a gestora passa a ver o processo. O proponente não indica ninguém: se
 tentasse, a plataforma responderia `403`.
 
@@ -110,8 +111,8 @@ tentasse, a plataforma responderia `403`.
 
 ## 4. O triador completa a equipe
 
-Com o Grupo Gestor indicado, o triador recebe as tarefas de indicar o
-restante da equipe. Ele indica a
+As outras seis tarefas já estavam abertas, e a gestora agora também pode
+indicar esses cargos. Neste tutorial o triador cuida deles. Ele indica a
 responsável pela seleção de amostras, o técnico como laboratório
 participante e como laboratório líder, apontando o laboratório dele, o
 estatístico, a colaboradora e o avaliador ad hoc. O BraCVAM só homologa a
@@ -219,10 +220,11 @@ BraCVAM confere a equipe e as amostras:
 
 ## O que você viu
 
-- O BraCVAM indica todos os cargos; os demais esperam o Grupo Gestor.
+- As oito indicações abrem juntas com a triagem. O BraCVAM indica todos os
+  cargos, e o Grupo Gestor indica os seis que vêm depois dele.
 - Laboratórios precisam estar cadastrados e ter pessoas vinculadas.
 - O estatístico envia o plano pelo formulário da tarefa dele.
-- Só o Grupo de Seleção conhece as substâncias.
+- Só o Grupo de Seleção e o BraCVAM conhecem as substâncias.
 - Cada laboratório recebe códigos próprios, sem nada que identifique o
   conteúdo.
 

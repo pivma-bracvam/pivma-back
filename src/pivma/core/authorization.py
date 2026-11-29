@@ -16,6 +16,8 @@ from pivma.core.database.models import (
     Institution,
     Laboratory,
     Permission,
+    ProcessInstance,
+    ProcessTemplateVersion,
     User,
     UserAccessProfile,
     UserInstitutionalAffiliation,
@@ -641,27 +643,81 @@ async def _is_active_user(session: AsyncSession, user_id: UUID) -> bool:
     )
 
 
+async def _role_assignment_editors(
+    session: AsyncSession, process_id: UUID
+) -> dict[str, list[str]]:
+    """Cargo designado por atribuição do processo → cargos que a editam.
+
+    A atribuição de cada cargo vem da versão do template do processo, como em
+    `process_engine._find_role_assignment_activity`; as concessões vêm da
+    instância, copiadas na criação (Spec 050, research R1).
+    """
+    payload = await session.scalar(
+        select(ProcessTemplateVersion.definition_payload)
+        .join(
+            ProcessInstance,
+            ProcessInstance.template_version_id == ProcessTemplateVersion.id,
+        )
+        .where(ProcessInstance.id == process_id)
+    )
+    targets = {
+        a['key']: a['target_role_key']
+        for p in (payload or {}).get('phases', [])
+        for a in p.get('activities', [])
+        if a.get('activity_type') == 'role_assignment'
+    }
+    if not targets:
+        return {}
+    rows = await session.execute(
+        select(ActivityInstance.key, ActivityInstance.edit_roles).where(
+            ActivityInstance.process_instance_id == process_id,
+            ActivityInstance.key.in_(targets),
+            ActivityInstance.deleted_at.is_(None),
+        )
+    )
+    return {targets[key]: edit_roles for key, edit_roles in rows}
+
+
 async def can_manage_participants(
     session: AsyncSession, user_id: UUID, process_id: UUID
 ) -> bool:
-    """Só quem tem `process.participants.manage` (Admin e BraCVAM) gere as
-    designações do processo; Proponente e Grupo Gestor não designam
-    (decisão da reunião de feedback de 2026-11-18).
+    """Quem vê todos os participantes e eventos de designação do processo.
+
+    Quem tem `process.participants.manage` (Admin e BraCVAM) ou um cargo no
+    processo que edita alguma atribuição de cargo, como o Grupo Gestor
+    (Spec 050, research R2).
     """
-    return await has_permission(session, user_id, PROCESS_PARTICIPANTS_MANAGE)
+    if await has_permission(session, user_id, PROCESS_PARTICIPANTS_MANAGE):
+        return True
+    editors = await _role_assignment_editors(session, process_id)
+    if not editors:
+        return False
+    cargos = await user_cargos(session, user_id, process_id)
+    return any(cargos & set(roles) for roles in editors.values())
 
 
 async def can_manage_role_assignment(
     session: AsyncSession,
     user_id: UUID,
     process_id: UUID,
-    role_key: str,  # noqa: ARG001 — mesma regra para todos os cargos
+    role_key: str,
 ) -> bool:
-    """Autorização para designar, convidar, reenviar e revogar um cargo.
+    """Autorização para designar, convidar, reenviar, revogar e concluir.
 
-    A regra é a mesma para todos os cargos: `can_manage_participants`.
+    Quem tem `process.participants.manage` gere qualquer cargo. Os demais
+    gerem o cargo cuja atribuição o cargo deles edita no processo, sem
+    conflito de interesse vigente (Spec 050, research R1 e R3).
     """
-    return await can_manage_participants(session, user_id, process_id)
+    if await has_permission(session, user_id, PROCESS_PARTICIPANTS_MANAGE):
+        return True
+    editors = (await _role_assignment_editors(session, process_id)).get(
+        role_key
+    )
+    if not editors:
+        return False
+    if not await user_cargos(session, user_id, process_id) & set(editors):
+        return False
+    return not await has_current_conflict(session, user_id, process_id)
 
 
 async def participant_read_scope(

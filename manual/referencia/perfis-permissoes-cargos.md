@@ -22,9 +22,12 @@ Além das permissões, Administrador e BraCVAM:
 - veem todos os processos e todas as atividades;
 - têm os cargos `admin` e `bracvam` em toda atividade, o que só dá edição onde
   o template lista esses cargos em `edit`.
-- Só o cargo `bracvam` edita a triagem, as oito atribuições de cargo da
-  Fase 2 e a homologação da estrutura (`structure_approval`). O
-  Admin vê o painel da homologação, mas não decide (`403`).
+- O cargo `bracvam` edita a triagem, as oito atribuições de cargo da Fase
+  2, a homologação da estrutura (`structure_approval`) e a definição das
+  amostras (`sample_definition`). Divide as seis últimas atribuições e a
+  homologação com o `group_manager`, e as amostras com o
+  `sample_selection_group`. O Admin vê o painel da homologação, mas não
+  decide (`403`), e não vê o conteúdo das amostras (`403`).
 - O cargo `proponent` vê a triagem (`triage_evaluation`) do próprio
   processo: a tarefa e as decisões com a justificativa, sem o autor. Ele não
   edita, e as rotas da triagem respondem `403` sem `triage.review`.
@@ -63,8 +66,8 @@ aceito. `proponent` é dado a quem cria o processo.
 |---|---|---|---|
 | `proponent` | Proponente | — (criador) | Envia a proposta e responde ao retorno |
 | `sponsor` | Patrocinador | `assign_sponsor` | Vê todas as pessoas e execuções no [andamento do processo](../guias/acompanhar-andamento.md#o-que-cada-cargo-ve). Não acessa as atividades |
-| `group_manager` | Grupo Gestor | `assign_group_manager` | Dispensa e reabre execuções de laboratório |
-| `sample_selection_group` | Grupo de Seleção de Amostras | `assign_sample_selection_group` | Único que vê substâncias, códigos e SDS |
+| `group_manager` | Grupo Gestor | `assign_group_manager` | Designa os seis cargos que vêm depois dele, vê todos os participantes, decide a homologação e dispensa e reabre execuções de laboratório |
+| `sample_selection_group` | Grupo de Seleção de Amostras | `assign_sample_selection_group` | Com o BraCVAM, o único que vê substâncias, códigos e SDS |
 | `lead_laboratory` | Laboratório líder | `assign_lead_laboratory` | Exige vínculo com o laboratório. Não dá acesso a execuções de laboratório |
 | `participating_laboratory` | Laboratório participante | `assign_participating_laboratory` | Exige vínculo. No máximo uma designação ativa por usuário e processo |
 | `statistician` | Estatístico | `assign_statistician` | Envia o plano estatístico (`statistical_plan`) |
@@ -82,3 +85,4 @@ são designáveis: vêm do perfil global.
 | Quem | Pode designar |
 |---|---|
 | Quem tem `process.participants.manage` (Admin, BraCVAM) | Qualquer cargo |
+| Grupo Gestor, sem conflito de interesse vigente | `sample_selection_group`, `lead_laboratory`, `participating_laboratory`, `statistician`, `collaborator`, `adhoc_evaluator` |

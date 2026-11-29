@@ -371,3 +371,18 @@ Nomes no código: tabelas `collection_templates` e `collection_template_columns`
 ### PENDÊNCIA
 
 - **Parecer depois da decisão**: `save_field_reviews` e `execute_triage_decision` (`src/pivma/core/process_engine.py`) leem a execução aberta da triagem sem trava comum. Um parecer salvo ao mesmo tempo que a decisão pode gravar depois dela, e `reviews` e `previous_reviews` o publicam ao proponente, porque a execução já está `COMPLETED`. A corrida vem da Spec 030. A correção trava a execução da triagem com `FOR UPDATE` nas duas rotas. Saiu da revisão do Codex na PR da Spec 049.
+
+## Governança da Fase 2 com o Grupo Gestor (Spec 050)
+
+### DIVERGÊNCIA REGISTRADA
+
+- **Fonte**: pedido do usuário em 2026-11-29, a partir do diagrama das atividades enviado à equipe para validação (`specs/050-group-manager-governance/fluxo-atividades.html`).
+- **Conflito**: a decisão de 2026-11-18 ("Quem designa os cargos da Fase 2") deixou todas as designações com o BraCVAM, tirou do Grupo Gestor a visão dos participantes e manteve as seis designações esperando a do Grupo Gestor. A constituição 1.0.0 restringia nome químico, CAS e SDS ao Grupo de Seleção de Amostras.
+- **Decisão**:
+  1. **Designações em paralelo**: as oito atribuições de cargo da Fase 2 dependem só da triagem.
+  2. **Grupo Gestor**: designa, convida, reenvia, revoga e conclui os cargos Grupo de Seleção de Amostras, Laboratório Líder, Laboratórios Participantes, Estatístico, Colaboradores e Comitê ADHOC, e decide a homologação da estrutura. Patrocinador, Grupo Gestor e triagem continuam só com o BraCVAM. Com conflito de interesse vigente, o Grupo Gestor não designa nem decide.
+  3. **Participantes**: o Grupo Gestor vê todos os participantes, o histórico de designações e os eventos de designação e convite, como o BraCVAM.
+  4. **Amostras**: BraCVAM e Grupo de Seleção de Amostras editam a Definição e Preparação das Amostras. O Administrador continua sem acesso ao conteúdo. A constituição passa para 1.1.0.
+  5. **Processos existentes**: ficam como estão. As regras valem para processos criados com a versão nova dos templates.
+  6. **Deliberação final (issue #34)**: será de BraCVAM e Grupo Gestor quando for implementada.
+- **Validação**: itens 1 a 6 aprovados pelo usuário em 2026-11-29. Substituem os itens correspondentes da decisão de 2026-11-18. Registrado em `specs/050-group-manager-governance/spec.md` (Clarifications). A equipe ainda vai validar o diagrama.

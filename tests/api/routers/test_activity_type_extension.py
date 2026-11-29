@@ -160,7 +160,7 @@ async def test_role_assignment_activities_unlock_on_triage_approval(
     )
     assert resp.status_code == HTTPStatus.CREATED
     process_id = resp.json()['id']
-    assert resp.json()['template']['version'] == 9
+    assert resp.json()['template']['version'] == 10
 
     client.post(
         f'/processes/{process_id}/activities/proposal_submission/form',
@@ -195,10 +195,9 @@ async def test_role_assignment_activities_unlock_on_triage_approval(
     assert approve_resp.status_code == HTTPStatus.OK
     assert approve_resp.json()['process_status'] == 'OPEN'
 
-    # 4. As duas atividades sem dependência extra (Patrocinador e Grupo
-    #    Gestor, executadas pelo BraCVAM) aparecem prontas, sem exigir
-    #    formulário; as demais 6 continuam bloqueadas (dependem de
-    #    group_manager COMPLETED).
+    # 4. As oito atribuições dependem só da triagem (Spec 050) e aparecem
+    #    prontas, sem exigir formulário. O teste confere as duas que só o
+    #    BraCVAM executa.
     tasks_after = client.get(
         '/tasks', params={'process_id': process_id}
     ).json()['data']
