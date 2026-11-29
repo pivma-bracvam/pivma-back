@@ -1,23 +1,19 @@
 <!--
 Sync Impact Report
-- Versão: template sem preencher → 1.0.0
-- Princípios definidos:
-  - I. Requisitos e evidência
-  - II. Rastreabilidade e auditoria
-  - III. Segurança, autorização e sigilo
-  - IV. IA como apoio, decisão humana
-  - V. Testes orientados a jornadas
-  - VI. Mudanças simples, cirúrgicas e verificáveis
-  - VII. Documentação do estado atual
-- Seções adicionadas: Restrições técnicas; Fluxo de desenvolvimento; Governança
+- Versão: 1.0.0 → 1.1.0 (MINOR: regra ampliada)
+- Princípios modificados:
+  - III. Segurança, autorização e sigilo: nome químico, CAS e SDS ficam
+    restritos ao Grupo de Seleção de Amostras e ao BraCVAM. Antes, só ao
+    Grupo de Seleção. O Administrador continua sem acesso.
+- Seções adicionadas: nenhuma
 - Seções removidas: nenhuma
-- Templates: plan-template.md lê a constituição no "Constitution Check"; nenhum
-  template precisou de alteração. spec-template.md e tasks-template.md seguem
-  compatíveis.
+- Templates: nenhum precisou de alteração; plan-template.md lê a
+  constituição no "Constitution Check".
 - Observações:
-  - O docs/README.md citava uma constituição 1.0.0 ratificada em 2026-08-11. Ela nunca
-    foi versionada e se perdeu. Esta versão a substitui; planos antigos que citam
-    princípios numerados se referem àquela redação.
+  - Emenda aprovada pelo usuário em 2026-11-29 para a Spec 050, que dá ao
+    BraCVAM a edição da Definição e Preparação das Amostras. O usuário pediu
+    a emenda no mesmo PR da Spec 050, como exceção à regra de PR próprio da
+    seção Governança.
 - TODOs: nenhum.
 -->
 
@@ -65,7 +61,8 @@ precisa reconstruir quem decidiu o quê, quando e com base em qual versão.
   (`TrustedOrigin`).
 - O cegamento e o isolamento por laboratório NÃO DEVEM ser contornados por nenhuma
   rota, listagem, evento ou log: nome químico, CAS e SDS ficam restritos ao Grupo
-  de Seleção de Amostras; cada laboratório vê só a própria execução.
+  de Seleção de Amostras e ao BraCVAM; o Administrador não os vê; cada
+  laboratório vê só a própria execução.
 - Respostas de erro NÃO DEVEM repetir valores enviados nem detalhes internos.
   Senhas, tokens e conteúdo de notificações NÃO DEVEM aparecer em resposta, log ou
   auditoria.
@@ -168,4 +165,4 @@ os agentes passam a confiar nela.
   - PATCH: redação e correções sem efeito nas regras.
 - A revisão de cada PR DEVE checar o cumprimento desta constituição.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-10-03
+**Version**: 1.1.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-11-29

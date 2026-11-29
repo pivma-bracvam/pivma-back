@@ -12,6 +12,8 @@ from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
 from pivma.core.database.models import (
     AccessProfile,
     AccessProfilePermission,
+    ActivityInstance,
+    ActivityRun,
     Assignment,
     AuditEvent,
     Permission,
@@ -1036,8 +1038,8 @@ async def test_proponent_cannot_designate(
 async def test_direct_designation_closes_role_assignment_activity(
     client, session, bracvam_user
 ):
-    """A-P04/I-E01: designar group_manager fecha a etapa e destrava as
-    dependentes (ex. Estatístico, que dependia de group_manager COMPLETED).
+    """A-P04/I-E01: designar group_manager fecha a etapa. As demais
+    atribuições já abriram com a triagem (Spec 050, FR-001).
     """
     process_id, proponente = await _process_in_planning_phase(
         client, session, bracvam_user
@@ -1052,7 +1054,10 @@ async def test_direct_designation_closes_role_assignment_activity(
         )['status']
         == 'READY'
     )
-    assert _task_by_title(client, process_id, 'Definir o Estatístico') is None
+    statistician_task = _task_by_title(
+        client, process_id, 'Definir o Estatístico'
+    )
+    assert statistician_task['status'] == 'READY'
 
     authenticate(client, bracvam_user)
     resp = create_participant(client, process_id, target.id, 'group_manager')
@@ -1062,11 +1067,9 @@ async def test_direct_designation_closes_role_assignment_activity(
         client, process_id, 'Definir os integrantes do Grupo Gestor'
     )
     assert gestor_task['status'] == 'COMPLETED'
-    # A etapa do Estatístico é do BraCVAM, como todas as atribuições.
     statistician_task = _task_by_title(
         client, process_id, 'Definir o Estatístico'
     )
-    assert statistician_task is not None
     assert statistician_task['status'] == 'READY'
     assert statistician_task['assigned_role'] == 'bracvam'
 
@@ -1076,7 +1079,7 @@ async def test_second_designation_of_closed_role_is_idempotent(
     client, session, bracvam_user
 ):
     """I-E02: uma segunda designação do mesmo papel não reprocessa o
-    fechamento (sem ACTIVITY_UNBLOCKED duplicado)."""
+    fechamento (sem conclusão nem ACTIVITY_UNBLOCKED novos)."""
     process_id, proponente = await _process_in_planning_phase(
         client, session, bracvam_user
     )
@@ -1085,37 +1088,43 @@ async def test_second_designation_of_closed_role_is_idempotent(
     session.add_all([first_target, second_target])
     await session.commit()
 
-    async def _unblocked_by_group_manager_count():
-        return await session.scalar(
+    async def _events_count():
+        # Execuções da atribuição e eventos de abertura do processo: a
+        # segunda designação não cria nenhum dos dois.
+        runs = await session.scalar(
+            select(func.count())
+            .select_from(ActivityRun)
+            .join(
+                ActivityInstance,
+                ActivityInstance.id == ActivityRun.activity_instance_id,
+            )
+            .where(
+                ActivityInstance.process_instance_id == process_id,
+                ActivityInstance.key == 'assign_group_manager',
+            )
+        )
+        unblocked = await session.scalar(
             select(func.count())
             .select_from(AuditEvent)
             .where(
                 AuditEvent.event_type == 'ACTIVITY_UNBLOCKED',
                 AuditEvent.process_instance_id == process_id,
-                AuditEvent.context_data['unblocked_by'].astext
-                == 'assign_group_manager',
             )
         )
+        return runs, unblocked
 
     authenticate(client, bracvam_user)
     resp1 = create_participant(
         client, process_id, first_target.id, 'group_manager'
     )
     assert resp1.status_code == HTTPStatus.CREATED
-    # A primeira designação destrava as 6 etapas que dependem só de
-    # group_manager COMPLETED (amostras, labs, estatístico, colaborador,
-    # ADHOC) — um evento ACTIVITY_UNBLOCKED por dependente destravado.
-    count_after_first = await _unblocked_by_group_manager_count()
-    assert count_after_first == 6
+    count_after_first = await _events_count()
 
     resp2 = create_participant(
         client, process_id, second_target.id, 'group_manager'
     )
     assert resp2.status_code == HTTPStatus.CREATED
-    # A segunda designação do mesmo papel não reprocessa o fechamento —
-    # nenhum ACTIVITY_UNBLOCKED novo.
-    count_after_second = await _unblocked_by_group_manager_count()
-    assert count_after_second == count_after_first
+    assert await _events_count() == count_after_first
 
 
 @pytest.mark.asyncio
@@ -1391,14 +1400,29 @@ async def test_completion_by_someone_who_does_not_manage_the_role_is_refused(
 
 
 @pytest.mark.asyncio
-async def test_completion_by_group_manager_is_refused(
+async def test_group_manager_completes_reopened_managed_role(
     client, session, bracvam_user
 ):
+    """Spec 050, US2: o Grupo Gestor conclui o cargo que ele gere."""
     key = 'assign_statistician'
     ctx = await _reopened_role(client, session, bracvam_user, key)
     authenticate(client, ctx.manager)
 
     response = complete_role(client, ctx.process_id, 'statistician')
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()['status'] == 'COMPLETED'
+
+
+@pytest.mark.asyncio
+async def test_completion_of_sponsor_by_group_manager_is_refused(
+    client, session, bracvam_user
+):
+    key = 'assign_sponsor'
+    ctx = await _reopened_role(client, session, bracvam_user, key)
+    authenticate(client, ctx.manager)
+
+    response = complete_role(client, ctx.process_id, 'sponsor')
 
     assert response.status_code == HTTPStatus.FORBIDDEN
     await _assert_still_open(session, ctx.process_id, key)

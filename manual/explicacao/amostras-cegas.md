@@ -6,7 +6,7 @@ quem só manipula frascos codificados.
 
 ```mermaid
 flowchart LR
-    SSG[Grupo de Seleção<br/>de Amostras] -->|conhece| ID[Nome químico, CAS, SDS,<br/>classificação de referência]
+    SSG[Grupo de Seleção<br/>de Amostras e BraCVAM] -->|conhece| ID[Nome químico, CAS, SDS,<br/>classificação de referência]
     SSG -->|gera| COD[Código cego<br/>por laboratório]
     COD --> FR[Frasco com etiqueta e QR]
     LAB[Laboratório] -->|recebe e registra<br/>só os próprios| FR
@@ -17,15 +17,17 @@ flowchart LR
 
 | Quem | Nome, CAS, SDS, classificação de referência, todos os códigos | Visão cega do frasco |
 |---|---|---|
-| `sample_selection_group` do processo | Sim | Todos os frascos |
+| `sample_selection_group` do processo, BraCVAM | Sim | Todos os frascos |
 | Laboratório participante | Não (`404`) | Só os do próprio laboratório; os demais respondem `404` |
 | Grupo Gestor | Não (`404`) | Não (`404`) |
-| Admin, BraCVAM | Não (`403` no conteúdo; veem a tarefa e seu status) | Não (`403`) |
+| Admin | Não (`403` no conteúdo; vê a tarefa e seu status) | Não (`403`) |
 | Qualquer um com conflito de interesse vigente | Não | Não |
 
 Mesmo a leitura exige a concessão de **edição** da atividade
-`sample_definition`, que só o Grupo de Seleção de Amostras tem. Isso impede
-que um cargo com permissão só de ver acesse a identidade das substâncias.
+`sample_definition`, que o Grupo de Seleção de Amostras e o BraCVAM têm.
+Isso impede que um cargo com permissão só de ver, como o Admin, acesse a
+identidade das substâncias. Em processos criados com a versão anterior dos
+templates, só o Grupo de Seleção tem a edição.
 
 ## O código
 
@@ -54,7 +56,7 @@ dela; o backend refaz a conta no registro.
 
 `reference_classification` é o gabarito do estudo: o desfecho conhecido da
 substância no ensaio (ex.: *Severamente irritante / Categoria 1*). É
-obrigatória no cadastro e só o Grupo de Seleção a lê. A estatística da
+obrigatória no cadastro, e só o Grupo de Seleção e o BraCVAM a leem. A estatística da
 Etapa 4 vai compará-la com os resultados dos laboratórios; a leitura por
 outros cargos entra com ela.
 

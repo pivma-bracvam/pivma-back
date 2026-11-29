@@ -25,7 +25,7 @@ flowchart LR
 | RF002 | Perfis de acesso | Sim | Perfis globais com permissões; Administrador e BraCVAM oficiais. O perfil de cada conta mostra os cargos globais vigentes e os cargos locais por processo |
 | RF003 | Vinculação institucional | Sim | Instituições, laboratórios e vínculos de usuários |
 | RF004 | Controle de acesso | Sim | Permissão global, cargo no processo, concessão por atividade, isolamento por laboratório |
-| RF005 | Designação de participantes | Sim | Designação direta e convite por link ou e-mail |
+| RF005 | Designação de participantes | Sim | Designação direta e convite por link ou e-mail, pelo BraCVAM e, nos seis cargos que vêm depois dele, pelo Grupo Gestor |
 | RF006 | Conflito de interesse | Sim | Declaração por designação; bloqueia decisões no processo |
 
 ## Submissão de métodos (RF007–RF014)
@@ -71,7 +71,7 @@ flowchart LR
 | RF033 | Notificações | Parcial | Caixa de [alerts](alertas.md) por usuário com tarefas novas, decisões, designações, laboratórios e desistência; e-mail em convites, recuperação de senha, problemas no recebimento de amostras, decisão sobre eles e devolução da submissão; sem lembrete de prazo, preferência por tipo nem aviso em tempo real |
 | RF034 | Logs e auditoria | Sim | Linha do tempo por processo, históricos de RBAC e catálogo, logs estruturados |
 
-Na homologação, o BraCVAM confere as designações ativas, o plano
+Na homologação, o BraCVAM ou o Grupo Gestor confere as designações ativas, o plano
 estatístico e a consistência das amostras. Um convite adicional criado após a conclusão do cargo não
 reabre a atividade nem bloqueia a aprovação. Veja
 [Designar participantes](../guias/designar-participantes.md).

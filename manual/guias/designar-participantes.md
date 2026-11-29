@@ -1,11 +1,11 @@
 # Designar participantes
 
-Com a triagem aprovada, a Fase 2 abre as atividades de atribuição de cargo.
-Cada uma fecha numa designação ou numa revogação, quando o cargo fica com ao
+Com a triagem aprovada, a Fase 2 abre as oito atividades de atribuição de
+cargo ao mesmo tempo. Cada uma fecha numa designação ou numa revogação, quando o cargo fica com ao
 menos uma designação ativa e sem convite pendente. Revogar o último convite
 de um cargo vazio não fecha a atividade.
 
-Se o BraCVAM reprova um cargo na homologação da estrutura, a atribuição volta
+Se a homologação da estrutura reprova um cargo, a atribuição volta
 com uma execução nova e o motivo. Designar e revogar não fecham essa
 execução, então você pode trocar pessoas em qualquer ordem. Quando terminar,
 declare a conclusão (veja [Concluir uma atribuição reaberta](#concluir-uma-atribuicao-reaberta)).
@@ -20,12 +20,12 @@ impedindo a conclusão.
 flowchart TD
     T[triage_evaluation] --> S[assign_sponsor]
     T --> GM[assign_group_manager]
-    GM --> SSG[assign_sample_selection_group]
-    GM --> LL[assign_lead_laboratory]
-    GM --> PL[assign_participating_laboratory]
-    GM --> ST[assign_statistician]
-    GM --> CO[assign_collaborator]
-    GM --> AH[assign_adhoc_evaluator]
+    T --> SSG[assign_sample_selection_group]
+    T --> LL[assign_lead_laboratory]
+    T --> PL[assign_participating_laboratory]
+    T --> ST[assign_statistician]
+    T --> CO[assign_collaborator]
+    T --> AH[assign_adhoc_evaluator]
     SSG --> SD[sample_definition]
     PL --> SD
     ST --> SP[statistical_plan<br/>Estatístico]
@@ -36,9 +36,28 @@ estatístico. Veja [Enviar o plano estatístico](enviar-o-plano-estatistico.md).
 
 ## Quem pode designar
 
-O BraCVAM executa as oito atividades de atribuição. Designar, convidar,
-reenviar e revogar exigem `process.participants.manage`, que só o
-Administrador e o BraCVAM têm. O Proponente e o Grupo Gestor recebem `403`.
+Designar, convidar, reenviar, revogar e concluir um cargo exigem uma destas
+condições:
+
+- `process.participants.manage`, que o Administrador e o BraCVAM têm. Vale
+  para qualquer cargo.
+- Um cargo no processo que edita a atividade de atribuição daquele cargo,
+  sem conflito de interesse vigente. O Grupo Gestor edita as atribuições de
+  Grupo de Seleção de Amostras, Laboratório Líder, Laboratórios
+  Participantes, Estatístico, Colaboradores e Comitê ADHOC.
+
+| Cargo designado | Admin, BraCVAM | Grupo Gestor | Demais |
+|---|---|---|---|
+| `sponsor`, `group_manager` | sim | `403` | `403` |
+| Os seis cargos acima | sim | sim | `403` |
+| `study_manager`, `peer_reviewer`, `regulatory_observer` | sim | `403` | `403` |
+
+Quem gere algum cargo do processo vê todas as designações, o histórico e os
+eventos de designação e convite da linha do tempo. `GET .../invites`
+devolve só os convites dos cargos que você gere.
+
+Processos criados com a versão anterior dos templates mantêm o BraCVAM como
+único executor das atribuições.
 
 ## Designar uma pessoa já cadastrada
 
@@ -111,7 +130,8 @@ curl -s -X POST $API/processes/$PID/participants/roles/participating_laboratory/
 ```
 
 A resposta traz `activity_key`, `run_number` e `status` `COMPLETED`. Se era o
-último ponto reprovado, a homologação reabre para o BraCVAM.
+último ponto reprovado, a homologação reabre para o BraCVAM e o Grupo
+Gestor.
 
 | Erro | Quando |
 |---|---|

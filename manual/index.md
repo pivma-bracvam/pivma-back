@@ -45,10 +45,10 @@ flowchart LR
 |---|---|---|
 | Usuário sem perfil | Cadastro público | Cria processos (vira `proponent`) e aceita convites |
 | Proponente | Cargo `proponent` no processo que criou | Envia a proposta e responde ao retorno |
-| BraCVAM | Perfil global `BraCVAM` | Configura a IA, conduz a triagem, designa os cargos da Fase 2, vê todos os processos |
+| BraCVAM | Perfil global `BraCVAM` | Configura a IA, conduz a triagem, designa os cargos da Fase 2, define as amostras, homologa a estrutura, vê todos os processos |
 | Administrador | Perfil global `Administrador` | Gere contas, perfis, catálogo institucional; vê todos os processos |
-| Grupo Gestor | Cargo `group_manager` no processo | Dispensa e reabre execuções de laboratório |
-| Grupo de Seleção de Amostras | Cargo `sample_selection_group` | Cadastra substâncias, SDS e gera os códigos cegos |
+| Grupo Gestor | Cargo `group_manager` no processo | Designa seis cargos da Fase 2, homologa a estrutura, dispensa e reabre execuções de laboratório |
+| Grupo de Seleção de Amostras | Cargo `sample_selection_group` | Cadastra substâncias e SDS e gera os códigos cegos, com o BraCVAM |
 | Laboratório participante | Cargo `participating_laboratory` com vínculo ao laboratório | Executa as atividades do próprio laboratório |
 
 Detalhes em [Autorização](explicacao/autorizacao.md) e

@@ -282,12 +282,15 @@ async def test_point_owner_reads_the_reason_in_the_timeline(
 
 
 @pytest.mark.asyncio
-async def test_only_bracvam_sees_the_rejection_in_the_timeline(
+async def test_only_who_decides_sees_the_rejection_in_the_timeline(
     client, session, bracvam_user
 ):
+    """BraCVAM e Grupo Gestor decidem a homologação (Spec 050)."""
     ctx = await _rejected(client, session, bracvam_user, LABS)
 
-    authenticate(client, ctx.manager)
+    authenticate(client, ctx.statistician)
     assert _timeline(client, ctx.process_id, 'STRUCTURE_REJECTED') == []
-    authenticate(client, bracvam_user)
-    assert len(_timeline(client, ctx.process_id, 'STRUCTURE_REJECTED')) == 1
+    for user in (bracvam_user, ctx.manager):
+        authenticate(client, user)
+        rejected = _timeline(client, ctx.process_id, 'STRUCTURE_REJECTED')
+        assert len(rejected) == 1

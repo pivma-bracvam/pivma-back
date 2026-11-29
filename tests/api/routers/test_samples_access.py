@@ -1,16 +1,19 @@
-"""Só o Grupo de Seleção do processo vê o conteúdo das amostras (Spec 031).
+"""Só o Grupo de Seleção e o BraCVAM veem o conteúdo das amostras.
 
-Cada teste percorre todas as rotas de amostras: laboratório participante,
-laboratório líder e Grupo Gestor não veem a atividade (404); admin e
-BraCVAM veem a atividade, mas não a editam (403) — o conteúdo exige a
-concessão de edição (research R3).
+Specs 031 e 050. Cada teste percorre todas as rotas de amostras:
+laboratório participante, laboratório líder e Grupo Gestor não veem a
+atividade (404); o admin vê a atividade, mas não a edita (403) — o
+conteúdo exige a concessão de edição (Spec 031, research R3). O BraCVAM
+edita a atividade desde a Spec 050.
 """
 
 import json
 from http import HTTPStatus
 
 import pytest
+from sqlalchemy import update
 
+from pivma.core.database.models import ActivityInstance
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_samples_router import (
     ORIGIN,
@@ -173,10 +176,55 @@ async def test_admin_gets_403_on_every_sample_route(
 
 
 @pytest.mark.asyncio
-async def test_bracvam_gets_403_on_every_sample_route(
+async def test_bracvam_reads_substance_identity(session, client, bracvam_user):
+    ctx = await _prepared(session, client)
+    authenticate(client, bracvam_user)
+
+    response = _call(client, 'list', ctx)
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    [substance] = response.json()['substances']
+    assert substance['chemical_name'] == ctx.substance['chemical_name']
+    assert substance['cas_number'] == ctx.substance['cas_number']
+
+
+@pytest.mark.asyncio
+async def test_bracvam_registers_substance(session, client, bracvam_user):
+    ctx = await _prepared(session, client)
+    authenticate(client, bracvam_user)
+
+    response = _call(client, 'create', ctx)
+
+    assert response.status_code == HTTPStatus.CREATED, response.text
+
+
+@pytest.mark.asyncio
+async def test_bracvam_completes_sample_definition(
     session, client, bracvam_user
 ):
     ctx = await _prepared(session, client)
+    authenticate(client, bracvam_user)
+
+    response = _call(client, 'complete', ctx)
+
+    assert response.status_code == HTTPStatus.OK, response.text
+
+
+@pytest.mark.asyncio
+async def test_previous_version_bracvam_gets_403_on_every_sample_route(
+    session, client, bracvam_user
+):
+    """Processo com a concessão da versão anterior: só o Grupo edita."""
+    ctx = await _prepared(session, client)
+    await session.execute(
+        update(ActivityInstance)
+        .where(
+            ActivityInstance.process_instance_id == ctx.process_id,
+            ActivityInstance.key == 'sample_definition',
+        )
+        .values(edit_roles=['sample_selection_group'])
+    )
+    await session.commit()
     authenticate(client, bracvam_user)
 
     _assert_every_route(client, ctx, HTTPStatus.FORBIDDEN)
@@ -220,7 +268,7 @@ async def test_sample_group_member_with_conflict_gets_403(session, client):
 
 
 @pytest.mark.asyncio
-async def test_sds_download_denied_to_everyone_but_sample_group(
+async def test_sds_download_only_for_sample_group_and_bracvam(
     session, client, ai_eval_admin, bracvam_user
 ):
     ctx = await _prepared(session, client)
@@ -235,7 +283,7 @@ async def test_sds_download_denied_to_everyone_but_sample_group(
         (ctx.lab_users[0], HTTPStatus.NOT_FOUND),
         (manager, HTTPStatus.NOT_FOUND),
         (ai_eval_admin, HTTPStatus.FORBIDDEN),
-        (bracvam_user, HTTPStatus.FORBIDDEN),
+        (bracvam_user, HTTPStatus.OK),
         (ctx.selector, HTTPStatus.OK),
     )
 

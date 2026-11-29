@@ -72,9 +72,9 @@ abre por evento, quando a IA ou a triagem devolvem a submissão.
 
 ## Fase 2: composição da governança
 
-A triagem aprovada abre `assign_sponsor` e `assign_group_manager` para o
-BraCVAM, que executa todas as atribuições de cargo. Com o Grupo Gestor
-designado, abrem as demais. Na
+A triagem aprovada abre as oito atribuições de cargo ao mesmo tempo. O
+BraCVAM executa todas. O Grupo Gestor, depois de designado, também executa
+as seis que vêm depois da dele. Na
 primeira execução, uma atividade de atribuição fecha sozinha numa
 designação ou numa revogação, quando o cargo fica com ao menos uma
 designação ativa e sem convite pendente. `sample_definition` abre quando o
@@ -83,11 +83,17 @@ designados. `statistical_plan` abre quando o Estatístico é designado: ele
 envia o plano por um formulário com anexo obrigatório. Detalhes em
 [Templates de processo](../referencia/templates.md).
 
+Processos criados antes dessa versão dos templates seguem a regra da versão
+em que nasceram: as seis designações esperam a do Grupo Gestor, só o
+BraCVAM designa e homologa, e só o Grupo de Seleção de Amostras edita as
+amostras.
+
 ### Homologação da estrutura
 
 A fase termina em `structure_approval`, o portão entre a Etapa 2 e a Etapa
-3. Ela abre para o BraCVAM quando as dez atividades anteriores concluem.
-Essas dependências são os pontos que o BraCVAM confere no painel
+3. Ela abre para o BraCVAM e o Grupo Gestor quando as dez atividades
+anteriores concluem. Qualquer um dos dois decide. Essas dependências são os
+pontos que eles conferem no painel
 (`GET /processes/{id}/structure-approval`), com as pessoas designadas e as
 contagens das amostras.
 
@@ -104,8 +110,8 @@ flowchart LR
   sem códigos cegos ou códigos de um laboratório que saiu impedem a
   aprovação (`409 structure_pending`).
 - **Aprovação**: conclui a fase 2 e abre o recebimento em cada laboratório.
-- **Reprovação**: o BraCVAM escolhe os pontos e escreve um motivo para cada
-  um. Cada ponto ganha uma execução nova, com a tarefa de volta para quem o
+- **Reprovação**: quem decide escolhe os pontos e escreve um motivo para
+  cada um. Cada ponto ganha uma execução nova, com a tarefa de volta para quem o
   executa; a execução anterior continua concluída. A homologação fica
   bloqueada e reabre sozinha, numa execução nova, quando o último ponto
   reprovado conclui. Dependentes de um ponto reaberto que já tinham

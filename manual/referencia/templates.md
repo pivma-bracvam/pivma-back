@@ -82,10 +82,11 @@ flowchart TD
     end
     subgraph F2[Fase 2: Composição da Governança]
         AS[assign_sponsor]
-        AG[assign_group_manager] --> AX[assign_sample_selection_group<br/>assign_lead_laboratory<br/>assign_participating_laboratory<br/>assign_statistician<br/>assign_collaborator<br/>assign_adhoc_evaluator]
-        AX --> SD[sample_definition]
+        AG[assign_group_manager]
+        AX[assign_sample_selection_group<br/>assign_lead_laboratory<br/>assign_participating_laboratory<br/>assign_statistician<br/>assign_collaborator<br/>assign_adhoc_evaluator<br/>bracvam + group_manager]
+        AX --> SD[sample_definition<br/>bracvam + sample_selection_group]
         AX --> SP[statistical_plan<br/>statistician]
-        AS & AG & AX & SD & SP --> SA[structure_approval<br/>bracvam]
+        AS & AG & AX & SD & SP --> SA[structure_approval<br/>bracvam + group_manager]
     end
     subgraph F3[Fase 3: Execução da Validação]
         SR[sample_receipt<br/>por laboratório]
@@ -93,6 +94,7 @@ flowchart TD
     end
     TE --> AS
     TE --> AG
+    TE --> AX
     SA --> SR
     SR -.->|frasco fora de ordem| RS
 ```
@@ -104,15 +106,15 @@ flowchart TD
 | `submission_return_review` | 1 | `return_review` | `proponent` | aberta pela IA ou pela triagem | 168 h |
 | `assign_sponsor` | 2 | `role_assignment` | `bracvam` | `triage_evaluation` | — |
 | `assign_group_manager` | 2 | `role_assignment` | `bracvam` | `triage_evaluation` | — |
-| `assign_sample_selection_group` | 2 | `role_assignment` | `bracvam` | `assign_group_manager` | — |
-| `assign_lead_laboratory` | 2 | `role_assignment` | `bracvam` | `assign_group_manager` | — |
-| `assign_participating_laboratory` | 2 | `role_assignment` | `bracvam` | `assign_group_manager` | — |
-| `assign_statistician` | 2 | `role_assignment` | `bracvam` | `assign_group_manager` | — |
-| `assign_collaborator` | 2 | `role_assignment` | `bracvam` | `assign_group_manager` | — |
-| `assign_adhoc_evaluator` | 2 | `role_assignment` | `bracvam` | `assign_group_manager` | — |
-| `sample_definition` | 2 | `sample_definition` | `sample_selection_group` | `assign_sample_selection_group` e `assign_participating_laboratory` | — |
+| `assign_sample_selection_group` | 2 | `role_assignment` | `bracvam`, `group_manager` | `triage_evaluation` | — |
+| `assign_lead_laboratory` | 2 | `role_assignment` | `bracvam`, `group_manager` | `triage_evaluation` | — |
+| `assign_participating_laboratory` | 2 | `role_assignment` | `bracvam`, `group_manager` | `triage_evaluation` | — |
+| `assign_statistician` | 2 | `role_assignment` | `bracvam`, `group_manager` | `triage_evaluation` | — |
+| `assign_collaborator` | 2 | `role_assignment` | `bracvam`, `group_manager` | `triage_evaluation` | — |
+| `assign_adhoc_evaluator` | 2 | `role_assignment` | `bracvam`, `group_manager` | `triage_evaluation` | — |
+| `sample_definition` | 2 | `sample_definition` | `bracvam`, `sample_selection_group` | `assign_sample_selection_group` e `assign_participating_laboratory` | — |
 | `statistical_plan` | 2 | `form` (`statistical_plan_v1`) | `statistician` | `assign_statistician` | — |
-| `structure_approval` | 2 | `structure_approval` | `bracvam` | as dez atividades acima da fase 2 | — |
+| `structure_approval` | 2 | `structure_approval` | `bracvam`, `group_manager` | as dez atividades acima da fase 2 | — |
 | `sample_receipt` | 3 | `sample_receipt`, por laboratório | `participating_laboratory` | `structure_approval` | — |
 | `sample_receipt_resolution` | 3 | `sample_receipt_resolution` | `sample_selection_group` | aberta quando um laboratório registra um frasco fora de ordem | — |
 

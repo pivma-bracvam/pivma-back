@@ -6,7 +6,7 @@ process_template:
   name: "[TESTE] Formulário Curto"
   description: "Tipo temporário, só para testes da equipe. Usa um formulário curto e será removido. Não use para propostas reais."
   display_order: 5
-  version: 3
+  version: 4
   is_active: true
 
 phases:
@@ -90,12 +90,12 @@ phases:
         order_index: 3
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "role_assignment"
         target_role_key: "sample_selection_group"
         dependencies:
-          - required_activity_key: "assign_group_manager"
+          - required_activity_key: "triage_evaluation"
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
@@ -104,12 +104,12 @@ phases:
         order_index: 4
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "role_assignment"
         target_role_key: "lead_laboratory"
         dependencies:
-          - required_activity_key: "assign_group_manager"
+          - required_activity_key: "triage_evaluation"
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
@@ -118,12 +118,12 @@ phases:
         order_index: 5
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "role_assignment"
         target_role_key: "participating_laboratory"
         dependencies:
-          - required_activity_key: "assign_group_manager"
+          - required_activity_key: "triage_evaluation"
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
@@ -132,12 +132,12 @@ phases:
         order_index: 6
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "role_assignment"
         target_role_key: "statistician"
         dependencies:
-          - required_activity_key: "assign_group_manager"
+          - required_activity_key: "triage_evaluation"
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
@@ -146,12 +146,12 @@ phases:
         order_index: 7
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "role_assignment"
         target_role_key: "collaborator"
         dependencies:
-          - required_activity_key: "assign_group_manager"
+          - required_activity_key: "triage_evaluation"
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
@@ -160,24 +160,25 @@ phases:
         order_index: 8
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "role_assignment"
         target_role_key: "adhoc_evaluator"
         dependencies:
-          - required_activity_key: "assign_group_manager"
+          - required_activity_key: "triage_evaluation"
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
       # Spec 031: cadastro das substâncias, códigos cegos por laboratório e
-      # etiquetas. Só o Grupo de Seleção de Amostras vê e edita o conteúdo;
-      # abre quando o Grupo e os Laboratórios Participantes estão atribuídos.
+      # etiquetas. O Grupo de Seleção de Amostras e o BraCVAM (Spec 050) veem
+      # e editam o conteúdo; abre quando o Grupo e os Laboratórios
+      # Participantes estão atribuídos.
       - key: "sample_definition"
         name: "Definição e Preparação das Amostras"
         order_index: 9
         assigned_role: "sample_selection_group"
         access:
-          edit: ["sample_selection_group"]
+          edit: ["bracvam", "sample_selection_group"]
           view: []
         activity_type: "sample_definition"
         dependencies:
@@ -203,7 +204,8 @@ phases:
             required_status: "COMPLETED"
             condition_type: "ACTIVITY_COMPLETED"
 
-      # Spec 042: homologação da estrutura pelo BraCVAM. Abre quando as dez
+      # Spec 042: homologação da estrutura pelo BraCVAM ou pelo Grupo Gestor
+      # (Spec 050). Abre quando as dez
       # atividades da etapa concluem; os pontos auditados são estas
       # dependências. A Etapa 3 só abre depois da aprovação.
       - key: "structure_approval"
@@ -211,7 +213,7 @@ phases:
         order_index: 11
         assigned_role: "bracvam"
         access:
-          edit: ["bracvam"]
+          edit: ["bracvam", "group_manager"]
           view: []
         activity_type: "structure_approval"
         dependencies:
@@ -247,9 +249,10 @@ phases:
             condition_type: "ACTIVITY_COMPLETED"
 
   # Spec 040: Etapa 3. O recebimento é por laboratório e abre quando o
-  # BraCVAM aprova a homologação da estrutura (Spec 042). A resolução de
-  # problemas no recebimento é do Grupo de Seleção de Amostras e só abre por
-  # evento, quando um laboratório registra um frasco fora de ordem.
+  # BraCVAM ou o Grupo Gestor aprova a homologação (Specs 042 e 050). A
+  # resolução de problemas no recebimento é do Grupo de Seleção de Amostras
+  # e só abre por evento, quando um laboratório registra um frasco fora de
+  # ordem.
   - key: "phase_3_validation_execution"
     name: "Execução da Validação"
     order_index: 3
