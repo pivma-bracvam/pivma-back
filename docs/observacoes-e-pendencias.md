@@ -386,3 +386,29 @@ Nomes no código: tabelas `collection_templates` e `collection_template_columns`
   5. **Processos existentes**: ficam como estão. As regras valem para processos criados com a versão nova dos templates.
   6. **Deliberação final (issue #34)**: será de BraCVAM e Grupo Gestor quando for implementada.
 - **Validação**: itens 1 a 6 aprovados pelo usuário em 2026-11-29. Substituem os itens correspondentes da decisão de 2026-11-18. Registrado em `specs/050-group-manager-governance/spec.md` (Clarifications). A equipe ainda vai validar o diagrama.
+
+## Matriz de acesso central (issue #87)
+
+### DECISÃO TÉCNICA
+
+- **Fonte**: a issue #87 pede que a equipe escolha, antes da spec, entre resolver as concessões de acesso na leitura ou copiá-las para cada processo e migrá-las a cada mudança de regra.
+- **Conflito**: `instantiate_process` copia `view_roles` e `edit_roles` do template para cada atividade (`resolve_activity_access`, `src/pivma/core/process_engine.py`). Cada mudança de regra pede versão nova dos cinco templates e uma migração de dados, como a Spec 049 fez com `e2f4a6c8b0d1`. A opção "resolver pela versão do template", como a issue a descreve, não leva a regra nova aos processos em andamento: o processo fica na versão em que nasceu até o fim.
+- **Decisão**:
+  1. **Leitura na consulta**: `/progress`, `/tasks`, a linha do tempo e `/participants` consultam a matriz a cada leitura. As atividades do processo deixam de guardar a concessão.
+  2. **Matriz central**: a matriz não depende da versão do template. Ela usa cargo, chave da atividade e nível, e uma mudança vale para todos os processos, inclusive os em andamento.
+  3. **Histórico**: a matriz fica versionada no repositório, e o git responde o que valia em cada data. Se a equipe precisar responder isso por processo, o sistema registra a versão da matriz em vigor a cada mudança.
+  4. **Sem pendência com o BraCVAM**: a equipe decide, implementa e apresenta. O retorno do BraCVAM entra depois como mudança da matriz.
+  5. **Formato**: cargo × atividade × nível, sem regra por fase. Três níveis: acompanhar, ver e editar. O resumo por tipo de atividade fica para a issue do resumo.
+  6. **Primeira versão**: reproduz o comportamento atual das quatro rotas. O andamento usa acompanhar; `/tasks`, linha do tempo e rotas de atividade usam ver; agir e alerts usam editar.
+  7. **Participantes**: `/participants` continua mostrando só a própria designação a quem não gerencia participantes. Quem gerencia sai do nível editar das atribuições de cargo na matriz.
+  8. **Negação por padrão**: template ou versão salva com atividade fora da matriz falha na carga ou na inicialização.
+  9. **Evento de dispensa**: `LABORATORY_WAIVED` aparece só para a gestão do processo (Admin, BraCVAM ou `group_manager` efetivo, `is_process_manager`), que é quem dispensa. O research R11 e o contrato da spec previam quem gerencia participantes. A equipe manteve a regra de quem dispensa: num template sem atividades de atribuição de cargo, o Grupo Gestor dispensaria um laboratório e não veria o próprio evento. Nos templates padrão os dois grupos coincidem.
+  10. **Frascos para Admin e BraCVAM**: a lista de frascos do recebimento segue o escopo "todos os laboratórios" da matriz, o mesmo de `/tasks`. Admin e BraCVAM veem os frascos de todos os laboratórios (código, lote, manuseio, registro e fotos), sem nome químico, CAS nem SDS e sem poder registrar. O usuário confirmou: o cargo Admin vai para membros do BraCVAM com função administrativa.
+  11. **Sigilo químico fora do alcance da matriz**: a aplicação não sobe se a matriz der edição em `sample_definition` ou `sample_receipt_resolution` a um cargo além de `bracvam` e `sample_selection_group`, porque essas rotas mostram nome químico, CAS e SDS a quem edita (constituição III).
+  12. **Autor na linha do tempo**: o autor designado segue a regra de identidade da matriz, a mesma do andamento, aplicada a cada designação. Antes, quem identificava o proponente via todos os autores, inclusive o avaliador cego.
+- **Motivos**: as regras ainda vão mudar com as respostas do BraCVAM, e com a cópia cada resposta vira versão de template mais migração. A divergência entre `/progress` e `/tasks` vem de regras guardadas em vários lugares. O critério de aceite da #87 ("mudar quem acompanha uma atividade é editar a matriz") só se cumpre sem migração. O banco do preview é descartável e a produção começa vazia, então remover a cópia não põe dado real em risco. Sistemas de workflow costumam prender a instância à versão do fluxo e manter a permissão central, como os esquemas de permissão do Jira.
+- **Riscos que a spec trata**:
+  1. Uma mudança na matriz que libere conteúdo cego chega na hora aos processos em andamento. Os testes gerados da matriz cobrem o cegamento e o isolamento por laboratório.
+  2. A matriz cobre as atividades de versões antigas dos templates enquanto houver processo nelas. Sem isso, a negação por padrão as esconde.
+  3. Uma regra própria de um processo pediria uma camada de exceção. Nenhuma fonte pede isso hoje.
+- **Validação**: itens 1 a 4 decididos pelo usuário em 2026-12-02; itens 5 a 9, 11 e 12 decididos pela equipe de backend no mesmo dia, sob o item 4; item 10 confirmado pelo usuário no mesmo dia. A explicação vai na descrição da PR da feature. Registrado em `specs/051-access-matrix/spec.md` (Clarifications).
