@@ -29,12 +29,14 @@ curl -s $API/processes/$PID/sample-receipt/vials -H "Authorization: Bearer $TOKE
 ```
 
 Lista paginada dos frascos dos laboratórios pelos quais você é participante
-efetivo, por laboratório e código. Cada item traz `status`, lote, instruções
+efetivo, por laboratório e código. Admin e BraCVAM, que a
+[matriz](../referencia/matriz-de-acesso.md) deixa ver o recebimento em todos
+os laboratórios, recebem os frascos de todos, sem poder registrar. Cada item traz `status`, lote, instruções
 de manuseio, pictogramas GHS, regime e faixa de temperatura, o registro
 (`receipt`), as fotos e, depois da decisão do Grupo de Seleção, a orientação
-dele ao laboratório (`lab_guidance`). Frascos de outros laboratórios nunca aparecem, nem
-na busca: `?search=K2Z4` filtra por trecho do código, sem diferenciar
-maiúsculas.
+dele ao laboratório (`lab_guidance`). O laboratório nunca vê frascos de
+outro laboratório, nem na busca: `?search=K2Z4` filtra por trecho do código,
+sem diferenciar maiúsculas.
 
 | `status` | Significado |
 |---|---|

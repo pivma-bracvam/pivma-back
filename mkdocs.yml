@@ -98,6 +98,7 @@ nav:
       - Listagens e referências: referencia/listagens-e-referencias.md
       - Estados: referencia/estados.md
       - Perfis, permissões e cargos: referencia/perfis-permissoes-cargos.md
+      - Matriz de acesso: referencia/matriz-de-acesso.md
       - Eventos da linha do tempo: referencia/eventos.md
       - Templates de processo: referencia/templates.md
       - Sintaxe dos templates (YAML): referencia/templates-yaml.md

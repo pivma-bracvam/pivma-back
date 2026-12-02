@@ -77,8 +77,9 @@ aceito. `proponent` é dado a quem cria o processo.
 | `peer_reviewer` | Revisor | — | Só por designação direta |
 | `regulatory_observer` | Observador regulatório | — | Só por designação direta |
 
-`admin` e `bracvam` também aparecem em `view`/`edit` dos templates, mas não
-são designáveis: vêm do perfil global.
+`admin` e `bracvam` também aparecem na
+[matriz de acesso](matriz-de-acesso.md), mas não são designáveis: vêm do
+perfil global. A matriz diz o que cada cargo acompanha, vê e edita.
 
 ## Quem designa cada cargo
 

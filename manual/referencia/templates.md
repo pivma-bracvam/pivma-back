@@ -118,8 +118,8 @@ flowchart TD
 | `sample_receipt` | 3 | `sample_receipt`, por laboratório | `participating_laboratory` | `structure_approval` | — |
 | `sample_receipt_resolution` | 3 | `sample_receipt_resolution` | `sample_selection_group` | aberta quando um laboratório registra um frasco fora de ordem | — |
 
-Nenhuma atividade dos templates lista cargos em `view`: cada atividade é vista
-pelos cargos que a editam, por Admin e por BraCVAM.
+A coluna de edição repete a [matriz de acesso](matriz-de-acesso.md), que é a
+fonte das concessões. O template não declara quem vê ou edita.
 
 `sample_receipt` é a única atividade executada por laboratório: cada
 laboratório congelado em `sample_definition` ganha a própria execução. Veja
