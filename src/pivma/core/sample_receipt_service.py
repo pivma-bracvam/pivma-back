@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core import alert_service
+from pivma.core.access_matrix import Level, current_access_matrix
 from pivma.core.attachment_service import (
     attachment_abspath,
     attachment_relpath,
@@ -34,6 +35,7 @@ from pivma.core.authorization import (
     PARTICIPATING_LABORATORY_ROLE_KEY,
     effective_assignment_clause,
     effective_laboratory_ids,
+    user_cargos,
 )
 from pivma.core.database.models import (
     ActivityInstance,
@@ -213,11 +215,21 @@ async def _activity(
 
 
 async def _receipt_access(
-    session: AsyncSession, process_id: UUID, user_id: UUID, level: str
-) -> tuple[ActivityInstance, set[UUID]]:
-    """Atividade do recebimento e os laboratórios efetivos do usuário."""
+    session: AsyncSession, process_id: UUID, user_id: UUID, level: Level
+) -> tuple[ActivityInstance, set[UUID] | None]:
+    """Atividade do recebimento e os laboratórios que o usuário alcança.
+
+    `None` quando a matriz dá o nível em todos os laboratórios; senão, os
+    laboratórios em que o usuário é participante efetivo. É o escopo de
+    `/tasks` para a mesma execução (FR-008).
+    """
     act = await _activity(session, process_id, RECEIPT_KEY)
     await require_activity_access(session, user_id, act, level)
+    cargos = await user_cargos(session, user_id, process_id)
+    if current_access_matrix().reaches_all_laboratories(
+        cargos, RECEIPT_KEY, level
+    ):
+        return act, None
     return act, await effective_laboratory_ids(session, user_id, process_id)
 
 
@@ -238,11 +250,14 @@ async def _resolution_access(
 async def _vial_rows(
     session: AsyncSession,
     process_id: UUID,
-    laboratory_ids: set[UUID],
+    laboratory_ids: set[UUID] | None,
     code: str | None = None,
 ) -> list[tuple[BlindSampleCode, SampleReceipt | None, Any]]:
-    """Frascos dos laboratórios: códigos ativos e substituídos com registro."""
-    if not laboratory_ids:
+    """Frascos dos laboratórios: códigos ativos e substituídos com registro.
+
+    `laboratory_ids` `None` alcança todos os laboratórios do processo.
+    """
+    if laboratory_ids is not None and not laboratory_ids:
         return []
     stmt = (
         select(BlindSampleCode, SampleReceipt, SampleReceiptNonconformity)
@@ -258,12 +273,13 @@ async def _vial_rows(
         )
         .where(
             BlindSampleCode.process_instance_id == process_id,
-            BlindSampleCode.laboratory_id.in_(laboratory_ids),
             BlindSampleCode.deleted_at.is_(None)
             | SampleReceipt.id.is_not(None),
         )
         .execution_options(skip_soft_delete_filter=True)
     )
+    if laboratory_ids is not None:
+        stmt = stmt.where(BlindSampleCode.laboratory_id.in_(laboratory_ids))
     if code is not None:
         # O código ativo vem antes de um substituído com o mesmo texto.
         stmt = stmt.where(BlindSampleCode.code == code).order_by(
@@ -368,10 +384,10 @@ async def list_vials(
     user_id: UUID,
     search: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Frascos dos laboratórios do usuário, por laboratório e código.
+    """Frascos que o usuário alcança, por laboratório e código.
 
     `search` filtra por trecho do código, sem diferenciar maiúsculas; a busca
-    só alcança os frascos do próprio laboratório.
+    só alcança esses mesmos frascos.
     """
     _act, laboratories = await _receipt_access(
         session, process_id, user_id, 'view'
@@ -456,7 +472,7 @@ async def _pending_vial(
     session: AsyncSession,
     process_id: UUID,
     act: ActivityInstance,
-    laboratories: set[UUID],
+    laboratories: set[UUID] | None,
     code: str,
 ) -> tuple[BlindSampleCode, ActivityRun, StudySubstance]:
     """Frasco ativo do laboratório, sem registro, com o recebimento aberto."""
@@ -1292,7 +1308,10 @@ async def get_photo(
         _act, laboratories = await _receipt_access(
             session, process_id, user_id, 'view'
         )
-        if receipt.laboratory_id not in laboratories:
+        if (
+            laboratories is not None
+            and receipt.laboratory_id not in laboratories
+        ):
             raise NotFoundError('Foto não encontrada.') from None
     path = attachment_abspath(settings, artifact.file_path)
     if not path.is_file():

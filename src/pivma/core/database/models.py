@@ -744,14 +744,6 @@ class ActivityInstance(AuditMixin):
         Text, nullable=True, default=None
     )
     activity_type: Mapped[str] = mapped_column(String(32), default='form')
-    # Concessões por cargo (Spec 030): quem vê e quem edita a atividade.
-    # Copiadas do template na instanciação; `admin` e `bracvam` sempre veem.
-    view_roles: Mapped[list[str]] = mapped_column(
-        ARRAY(String(64)), nullable=False, default_factory=list
-    )
-    edit_roles: Mapped[list[str]] = mapped_column(
-        ARRAY(String(64)), nullable=False, default_factory=list
-    )
     # Execução por laboratório (Spec 036): copiadas do template na
     # instanciação. `process` = uma execução no processo inteiro.
     execution_scope: Mapped[str] = mapped_column(

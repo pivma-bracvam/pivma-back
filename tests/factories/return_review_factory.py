@@ -50,7 +50,6 @@ PROBE_TEMPLATE = {
                     'name': 'Submissão da Proposta',
                     'order_index': 1,
                     'assigned_role': 'proponent',
-                    'access': {'edit': ['proponent'], 'view': []},
                     'form_template_key': FORM_KEY,
                     'dependencies': [],
                 },
@@ -59,7 +58,6 @@ PROBE_TEMPLATE = {
                     'name': 'Triagem',
                     'order_index': 2,
                     'assigned_role': 'bracvam',
-                    'access': {'edit': ['bracvam'], 'view': []},
                     'dependencies': [
                         {'required_activity_key': 'proposal_submission'}
                     ],
@@ -69,7 +67,6 @@ PROBE_TEMPLATE = {
                     'name': 'Revisão do Retorno',
                     'order_index': 3,
                     'assigned_role': 'proponent',
-                    'access': {'edit': ['proponent'], 'view': []},
                     'activity_type': 'return_review',
                     'sla_hours': 168,
                     'dependencies': [],

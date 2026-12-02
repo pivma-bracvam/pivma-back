@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.authorization import (
     effective_assignment_clause,
     global_cargo_holder_ids,
@@ -172,8 +173,9 @@ async def alert_task_opened(
     """`task_opened` para quem pode agir na tarefa nova (research R3).
 
     Candidatos: designações ativas no processo e perfis globais cujo cargo
-    está em `edit_roles`. Fica quem passa na mesma regra de `can_act` de
-    `GET /tasks`, que já trata laboratório e conflito de interesse.
+    edita a atividade na matriz de acesso. Fica quem passa na mesma regra de
+    `can_act` de `GET /tasks`, que já trata laboratório e conflito de
+    interesse.
     """
     run = await session.get(ActivityRun, task.activity_run_id)
     act = await session.get(ActivityInstance, run.activity_instance_id)
@@ -186,7 +188,9 @@ async def alert_task_opened(
                 Assignment.deleted_at.is_(None),
             )
         )
-    ) | await global_cargo_holder_ids(session, act.edit_roles)
+    ) | await global_cargo_holder_ids(
+        session, current_access_matrix().roles(act.key, 'edit')
+    )
     candidates.discard(actor_id)
     recipients = [
         user_id

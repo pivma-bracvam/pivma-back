@@ -98,10 +98,11 @@ async def test_facets_respect_visibility(client, session):
     authenticate(client, owner)
     body = _list(client, [('include', 'facets')])
 
-    # O proponente vê só as próprias submissões e revisões; a triagem é do
-    # BraCVAM e não tem concessão de ver para ele.
+    # O proponente vê só as tarefas dos próprios processos, inclusive a
+    # triagem, que a matriz de acesso lhe deixa ver (Spec 049 e 051).
     assert body['facets']['activity_key'] == {
         'proposal_submission': 2,
+        'triage_evaluation': 3,
         'submission_return_review': 1,
     }
 

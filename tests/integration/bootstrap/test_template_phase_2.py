@@ -12,6 +12,7 @@ from pivma.bootstrap_process_templates import (
     load_yaml_template,
     sync_template_from_dict,
 )
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.database.models import (
     ActivityInstance,
     ActivityRun,
@@ -36,10 +37,10 @@ NEW_VERSIONS = {
     'validated_method_dossier': 10,
 }
 PHASE_2 = 'phase_2_role_assignment'
+PLAN = 'statistical_plan'
 COMPARED_KEYS = (
     'key',
     'assigned_role',
-    'access',
     'activity_type',
     'target_role_key',
     'dependencies',
@@ -83,15 +84,17 @@ def test_all_role_assignments_depend_only_on_triage(template_key):
         ], (template_key, key)
 
 
-@pytest.mark.parametrize('template_key', list(TEMPLATE_FILES))
-def test_group_manager_edits_the_six_role_assignments(template_key):
-    """Spec 050, FR-002: Patrocinador e Grupo Gestor só com o BraCVAM."""
+def test_group_manager_edits_the_six_role_assignments():
+    """Spec 050, FR-002: Patrocinador e Grupo Gestor só com o BraCVAM.
+
+    A concessão vem da matriz de acesso (Spec 051)."""
     only_bracvam = {'assign_sponsor', 'assign_group_manager'}
-    for key, activity in _assign_activities(_template(template_key)).items():
-        expected = ['bracvam']
+    matrix = current_access_matrix()
+    for key in _assign_activities(_template('pre_validated_method')):
+        expected = {'bracvam'}
         if key not in only_bracvam:
-            expected.append('group_manager')
-        assert activity['access'] == {'edit': expected, 'view': []}, key
+            expected.add('group_manager')
+        assert matrix.roles(key, 'edit') == expected, key
 
 
 @pytest.mark.parametrize('template_key', list(TEMPLATE_FILES))
@@ -103,9 +106,9 @@ def test_all_templates_declare_sample_definition_in_phase_2(template_key):
     sample = activities['sample_definition']
     assert sample['activity_type'] == 'sample_definition'
     assert sample['assigned_role'] == 'sample_selection_group'
-    assert sample['access'] == {
-        'edit': ['bracvam', 'sample_selection_group'],
-        'view': [],
+    assert current_access_matrix().roles('sample_definition', 'edit') == {
+        'bracvam',
+        'sample_selection_group',
     }
     assert sorted(
         (
@@ -132,9 +135,9 @@ def test_all_templates_end_phase_2_with_structure_approval(template_key):
     assert approval['key'] == 'structure_approval'
     assert approval['activity_type'] == 'structure_approval'
     assert approval['assigned_role'] == 'bracvam'
-    assert approval['access'] == {
-        'edit': ['bracvam', 'group_manager'],
-        'view': [],
+    assert current_access_matrix().roles('structure_approval', 'edit') == {
+        'bracvam',
+        'group_manager',
     }
     assert sorted(
         (
@@ -160,7 +163,7 @@ def test_all_templates_declare_the_statistical_plan_in_phase_2(template_key):
 
     plan = activities['statistical_plan']
     assert plan['assigned_role'] == 'statistician'
-    assert plan['access'] == {'edit': ['statistician'], 'view': []}
+    assert current_access_matrix().roles(PLAN, 'edit') == {'statistician'}
     assert plan['form_template_key'] == 'statistical_plan_v1'
     assert [
         (
@@ -196,9 +199,7 @@ async def _latest_version(session, template_key):
 
 
 @pytest.mark.asyncio
-async def test_sample_definition_instantiates_for_bracvam_and_sample_group(
-    session,
-):
+async def test_sample_definition_instantiates_blocked(session):
     await bootstrap_all_templates(session)
     creator = await _creator(session)
 
@@ -214,8 +215,6 @@ async def test_sample_definition_instantiates_for_bracvam_and_sample_group(
             )
         )
         assert act.status == 'BLOCKED', template_key
-        assert act.edit_roles == ['bracvam', 'sample_selection_group']
-        assert act.view_roles == ['admin', 'bracvam', 'sample_selection_group']
 
 
 @pytest.mark.asyncio
@@ -241,8 +240,35 @@ async def test_structure_approval_instantiates_blocked_for_bracvam(session):
         )
         assert act.status == 'BLOCKED', template_key
         assert runs == 0
-        assert act.edit_roles == ['bracvam', 'group_manager']
-        assert act.view_roles == ['admin', 'bracvam', 'group_manager']
+
+
+@pytest.mark.asyncio
+async def test_new_process_keeps_no_grant_in_its_activities(session):
+    """Spec 051, FR-006: a atividade criada não guarda concessão, e a
+    criação funciona nos cinco templates."""
+    assert {'view_roles', 'edit_roles'}.isdisjoint(
+        ActivityInstance.__table__.columns.keys()
+    )
+    await bootstrap_all_templates(session)
+    creator = await _creator(session)
+
+    for template_key in TEMPLATE_FILES:
+        version = await _latest_version(session, template_key)
+        process = await instantiate_process(
+            session, version, f'Processo {template_key}', creator.id
+        )
+        count = await session.scalar(
+            select(func.count())
+            .select_from(ActivityInstance)
+            .where(ActivityInstance.process_instance_id == process.id)
+        )
+        assert count == len(_activities_of(_template(template_key))), (
+            template_key
+        )
+
+
+def _activities_of(data):
+    return [a for phase in data['phases'] for a in phase['activities']]
 
 
 def _previous_version(template_key):

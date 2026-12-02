@@ -6,7 +6,6 @@ laboratório, uma avaliação estatística única e um retorno por laboratório
 que só é ativado depois da estatística.
 """
 
-from copy import deepcopy
 from types import SimpleNamespace
 
 from sqlalchemy import select
@@ -53,10 +52,6 @@ LAB_RUN_TEMPLATE = {
                     'order_index': 1,
                     'assigned_role': LAB_ROLE,
                     'execution_scope': 'per_laboratory',
-                    'access': {
-                        'edit': [LAB_ROLE, 'group_manager', 'admin'],
-                        'view': ['statistician', 'lead_laboratory'],
-                    },
                     'dependencies': [
                         {'required_activity_key': 'sample_definition'}
                     ],
@@ -69,7 +64,6 @@ LAB_RUN_TEMPLATE = {
                     'execution_scope': 'per_laboratory',
                     'sla_hours': 48,
                     'form_template_key': 'lab_results_v1',
-                    'access': {'edit': [LAB_ROLE], 'view': ['group_manager']},
                     'dependencies': [{'required_activity_key': 'receipt'}],
                 },
                 {
@@ -79,7 +73,6 @@ LAB_RUN_TEMPLATE = {
                     'assigned_role': LAB_ROLE,
                     'execution_scope': 'per_laboratory',
                     'custody': True,
-                    'access': {'edit': [LAB_ROLE], 'view': ['group_manager']},
                     'dependencies': [
                         {'required_activity_key': 'receipt'},
                         {'required_activity_key': 'upload'},
@@ -98,7 +91,6 @@ LAB_RUN_TEMPLATE = {
                     'order_index': 5,
                     'assigned_role': LAB_ROLE,
                     'execution_scope': 'per_laboratory',
-                    'access': {'edit': [LAB_ROLE], 'view': ['group_manager']},
                     'dependencies': [{'required_activity_key': 'statistics'}],
                 },
             ],
@@ -130,16 +122,11 @@ LAB_RUN_TEMPLATE = {
 }
 
 
-# Spec 037 (R4): o recebimento concede ver a cargos que não veem execuções de
-# laboratório, para que a matriz prove o filtro de laboratório e não o da
-# atividade.
-LAB_ACCESS_TEMPLATE = deepcopy(LAB_RUN_TEMPLATE)
-LAB_ACCESS_TEMPLATE['process_template']['key'] = 'lab_access_probe'
-LAB_ACCESS_TEMPLATE['phases'][1]['activities'][0]['access']['view'] = [
-    'statistician',
-    'lead_laboratory',
-    'sample_selection_group',
-]
+def selector_views_receipt(raw) -> None:
+    """Spec 037 (R4): o recebimento concede ver a cargos que não veem
+    execuções de laboratório, para que o teste prove o filtro de
+    laboratório e não o da atividade. Alteração para `use_access_matrix`."""
+    raw['activities']['receipt']['view'].append('sample_selection_group')
 
 
 async def freeze_samples(session, ctx) -> None:
@@ -214,17 +201,18 @@ async def activity(session, process_id, key) -> ActivityInstance:
     )
 
 
-async def lab_view_only(session, process_id, key='receipt') -> None:
-    """Tira o laboratório de `edit_roles` e o deixa em `view_roles` (#86).
+def lab_view_only(raw) -> None:
+    """Tira o laboratório do editar do recebimento e o deixa no ver (#86).
 
-    `validate_execution_scopes` recusa esse template, então o teste muda a
-    instância direto no banco para provar que `can_act` não depende dessa
-    validação.
+    `validate_execution_scopes` recusa esse template, então o teste troca a
+    matriz para provar que `can_act` não depende dessa validação.
+    Alteração para `use_access_matrix`.
     """
-    act = await activity(session, process_id, key)
-    act.edit_roles = ['group_manager', 'admin']
-    act.view_roles = [LAB_ROLE]
-    await session.commit()
+    receipt = raw['activities']['receipt']
+    receipt['edit'] = ['group_manager', 'admin']
+    receipt['view'] = [LAB_ROLE]
+    receipt['all_laboratories']['view'] = ['admin', 'group_manager']
+    receipt['all_laboratories']['edit'] = ['admin']
 
 
 async def runs_by_lab(session, process_id, key) -> dict:

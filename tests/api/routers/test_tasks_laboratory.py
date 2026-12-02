@@ -45,10 +45,12 @@ async def test_lab_user_can_act_on_own_task(client, session):
 
 
 @pytest.mark.asyncio
-async def test_lab_user_without_edit_role_cannot_act(client, session):
-    """Issue #86: ser do laboratório não basta sem cargo em `edit_roles`."""
+async def test_lab_user_without_edit_role_cannot_act(
+    client, session, use_access_matrix
+):
+    """Issue #86: ser do laboratório não basta sem o editar da matriz."""
     ctx = await frozen_lab_process(session)
-    await lab_view_only(session, ctx.process_id)
+    use_access_matrix(lab_view_only)
 
     tasks = _receipt_tasks(client, ctx.lab_users[0])
 
@@ -57,11 +59,11 @@ async def test_lab_user_without_edit_role_cannot_act(client, session):
 
 @pytest.mark.asyncio
 async def test_lab_user_without_edit_role_has_no_actionable_task(
-    client, session
+    client, session, use_access_matrix
 ):
     """Issue #86: a caixa de ação segue `can_act`."""
     ctx = await frozen_lab_process(session)
-    await lab_view_only(session, ctx.process_id)
+    use_access_matrix(lab_view_only)
     authenticate(client, ctx.lab_users[0])
 
     resp = client.get(
@@ -73,10 +75,12 @@ async def test_lab_user_without_edit_role_has_no_actionable_task(
 
 
 @pytest.mark.asyncio
-async def test_lab_user_with_other_edit_role_can_act(client, session):
-    """Issue #86: membro do laboratório com outro cargo em `edit_roles`."""
+async def test_lab_user_with_other_edit_role_can_act(
+    client, session, use_access_matrix
+):
+    """Issue #86: membro do laboratório com outro cargo que edita."""
     ctx = await frozen_lab_process(session)
-    await lab_view_only(session, ctx.process_id)
+    use_access_matrix(lab_view_only)
     await grant_cargo(
         session,
         process_id=ctx.process_id,

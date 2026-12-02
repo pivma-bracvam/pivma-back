@@ -200,3 +200,42 @@ async def test_other_lab_never_sees_guidance_of_a_decision(session, client):
         body, ensure_ascii=False
     )
     assert {v['lab_guidance'] for v in body['data']} == {None}
+
+
+@pytest.fixture(params=['bracvam_user', 'ai_eval_admin'])
+def all_laboratories_viewer(request):
+    """Cargos com o nível ver do recebimento em todos os laboratórios."""
+    return request.getfixturevalue(request.param)
+
+
+@pytest.mark.asyncio
+async def test_all_laboratories_viewer_lists_vials_of_every_lab(
+    session, client, all_laboratories_viewer
+):
+    """Mesmo escopo de `/tasks`, que lhe mostra os dois recebimentos."""
+    ctx = await lab_ready(session, client)
+    register(client, ctx.process_id, ctx.codes[0])
+    every_code = ctx.codes + await codes_of(session, ctx, 1)
+    authenticate(client, all_laboratories_viewer)
+
+    response = client.get(vials_url(ctx.process_id))
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    vials = response.json()['data']
+    assert sorted(v['code'] for v in vials) == sorted(every_code)
+    assert {v['laboratory']['id'] for v in vials} == {
+        str(lab.id) for lab in ctx.labs
+    }
+    _assert_blind(response.json(), ctx)
+
+
+@pytest.mark.asyncio
+async def test_all_laboratories_viewer_cannot_register(
+    session, client, all_laboratories_viewer
+):
+    ctx = await lab_ready(session, client)
+    authenticate(client, all_laboratories_viewer)
+
+    response = register(client, ctx.process_id, ctx.codes[0])
+
+    assert response.status_code == HTTPStatus.FORBIDDEN, response.text

@@ -15,9 +15,6 @@ phases:
         name: "Submissão da Proposta"
         order_index: 1
         assigned_role: "proponent"
-        access:
-          edit: ["proponent"]
-          view: []
         sla_hours: 168  # 7 dias corridos para preencher e submeter (Spec 018)
         form_template_key: "submission_me_too_v1"
         dependencies: []
@@ -26,9 +23,6 @@ phases:
         name: "Triagem e Decisão BraCVAM"
         order_index: 2
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam"]
-          view: ["proponent"]
         sla_hours: 72  # 3 dias corridos para a triagem decidir (Spec 018)
         dependencies:
           - required_activity_key: "proposal_submission"
@@ -39,9 +33,6 @@ phases:
         name: "Revisão do Retorno"
         order_index: 3
         assigned_role: "proponent"
-        access:
-          edit: ["proponent"]
-          view: []
         activity_type: "return_review"
         sla_hours: 168  # 7 dias corridos para o proponente decidir (Spec 030)
         dependencies: []  # aberta por evento (retorno da IA ou da triagem)
@@ -58,9 +49,6 @@ phases:
         name: "Definir o Patrocinador"
         order_index: 1
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "sponsor"
         dependencies:
@@ -72,9 +60,6 @@ phases:
         name: "Definir os integrantes do Grupo Gestor"
         order_index: 2
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "group_manager"
         dependencies:
@@ -86,9 +71,6 @@ phases:
         name: "Definir o Grupo de Seleção de Amostras"
         order_index: 3
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "sample_selection_group"
         dependencies:
@@ -100,9 +82,6 @@ phases:
         name: "Definir o Laboratório Líder"
         order_index: 4
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "lead_laboratory"
         dependencies:
@@ -114,9 +93,6 @@ phases:
         name: "Definir os Laboratórios Participantes"
         order_index: 5
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "participating_laboratory"
         dependencies:
@@ -128,9 +104,6 @@ phases:
         name: "Definir o Estatístico"
         order_index: 6
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "statistician"
         dependencies:
@@ -142,9 +115,6 @@ phases:
         name: "Definir Colaboradores e Observadores"
         order_index: 7
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "collaborator"
         dependencies:
@@ -156,9 +126,6 @@ phases:
         name: "Definir Especialistas Temáticos (Comitê ADHOC)"
         order_index: 8
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "role_assignment"
         target_role_key: "adhoc_evaluator"
         dependencies:
@@ -174,9 +141,6 @@ phases:
         name: "Definição e Preparação das Amostras"
         order_index: 9
         assigned_role: "sample_selection_group"
-        access:
-          edit: ["bracvam", "sample_selection_group"]
-          view: []
         activity_type: "sample_definition"
         dependencies:
           - required_activity_key: "assign_sample_selection_group"
@@ -192,9 +156,6 @@ phases:
         name: "Plano Estatístico"
         order_index: 10
         assigned_role: "statistician"
-        access:
-          edit: ["statistician"]
-          view: []
         form_template_key: "statistical_plan_v1"
         dependencies:
           - required_activity_key: "assign_statistician"
@@ -209,9 +170,6 @@ phases:
         name: "Homologação da Estrutura do Estudo"
         order_index: 11
         assigned_role: "bracvam"
-        access:
-          edit: ["bracvam", "group_manager"]
-          view: []
         activity_type: "structure_approval"
         dependencies:
           - required_activity_key: "assign_sponsor"
@@ -258,9 +216,6 @@ phases:
         name: "Confirmação de Recebimento de Amostras"
         order_index: 1
         assigned_role: "participating_laboratory"
-        access:
-          edit: ["participating_laboratory"]
-          view: []
         activity_type: "sample_receipt"
         execution_scope: "per_laboratory"
         dependencies:
@@ -272,9 +227,6 @@ phases:
         name: "Resolver problemas no recebimento de amostras"
         order_index: 2
         assigned_role: "sample_selection_group"
-        access:
-          edit: ["sample_selection_group"]
-          view: []
         activity_type: "sample_receipt_resolution"
         dependencies: []
 

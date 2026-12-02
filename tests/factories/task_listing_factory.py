@@ -9,6 +9,7 @@ definidos.
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import sync_template_from_dict
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.database.models import (
     ActivityInstance,
     ActivityRun,
@@ -19,13 +20,12 @@ from pivma.core.database.models import (
 from pivma.core.process_engine import instantiate_process
 
 
-def _activity(key, name, order, edit_role, **extra):
+def _activity(key, name, order, role, **extra):
     return {
         'key': key,
         'name': name,
         'order_index': order,
-        'assigned_role': edit_role,
-        'access': {'edit': [edit_role], 'view': []},
+        'assigned_role': role,
         'dependencies': [],
         **extra,
     }
@@ -126,7 +126,7 @@ async def add_task(  # noqa: PLR0913
     task = Task(
         activity_run_id=run.id,
         title=activity.name,
-        assigned_role=activity.edit_roles[0],
+        assigned_role=min(current_access_matrix().roles(activity_key, 'edit')),
         status=status,
         due_date=due_date,
     )

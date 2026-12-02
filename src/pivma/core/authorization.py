@@ -1,11 +1,11 @@
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, any_, exists, func, or_, select
-from sqlalchemy.dialects.postgresql import array
+from sqlalchemy import ColumnElement, and_, exists, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from pivma.core.access_matrix import Level, current_access_matrix
 from pivma.core.database.models import (
     AccessProfile,
     AccessProfilePermission,
@@ -59,30 +59,6 @@ LABORATORY_ROLE_KEYS = frozenset({
 })
 GROUP_MANAGER_ROLE_KEY = 'group_manager'
 PROPONENT_ROLE_KEY = 'proponent'
-
-# Cargo declarado por uma atividade de processo (`Task.assigned_role` / YAML
-# do template): o vocabulário contextual de `ParticipantRole` (resolvido via
-# `Assignment` ativa no processo) mais dois cargos globais reservados
-# (resolvidos via `AccessProfile`, nunca por processo) — Spec 018.
-GLOBAL_ACTIVITY_CARGOS = frozenset({'admin', 'bracvam'})
-ACTIVITY_CARGOS = (
-    frozenset({
-        'group_manager',
-        'study_manager',
-        'statistician',
-        'adhoc_evaluator',
-        'peer_reviewer',
-        'lead_laboratory',
-        'participating_laboratory',
-        'proponent',
-        # Issue #41 — mesma adição de ParticipantRole em schemas.py.
-        'sponsor',
-        'sample_selection_group',
-        'regulatory_observer',
-        'collaborator',
-    })
-    | GLOBAL_ACTIVITY_CARGOS
-)
 
 
 async def _all_active_permission_codes(session: AsyncSession) -> list[str]:
@@ -513,8 +489,8 @@ async def is_process_manager(
 ) -> bool:
     """Gestão do processo: Admin, BraCVAM ou `group_manager` efetivo.
 
-    Vê toda execução de laboratório (Spec 037, R1). A versão SQL da mesma
-    regra, para o filtro de `/tasks`, é `laboratory_run_visibility_clause`.
+    Dispensa um laboratório e reabre uma execução (Spec 037, R1). Quem vê
+    cada execução sai da matriz de acesso, não desta regra (Spec 051, R11).
     """
     return await has_platform_wide_access(
         session, user_id
@@ -523,26 +499,58 @@ async def is_process_manager(
 
 async def laboratory_run_visibility_clause(
     session: AsyncSession, user_id: UUID
-) -> ColumnElement[bool] | None:
-    """Quem vê a tarefa de uma execução de laboratório (Spec 036, R13).
+) -> ColumnElement[bool]:
+    """Escopo de laboratório da tarefa no nível ver (Spec 051, FR-008).
 
-    `None` para Admin/BraCVAM. Os demais veem tarefas de execução única e,
-    de execução de laboratório, só as do próprio laboratório, salvo o
-    `group_manager` efetivo do processo, que vê todas (FR-035, FR-036).
-    Mesma regra de `is_process_manager`, em SQL.
+    Execução única passa. A de um laboratório passa para quem é do
+    laboratório ou tem cargo que vê a atividade em todos os laboratórios
+    (`all_laboratories.view` da matriz). Junto com `activity_view_clause`,
+    é `AccessMatrix.allows(..., 'view', ...)` em SQL.
     """
-    if await has_platform_wide_access(session, user_id):
-        return None
-    manager = exists(
+    cargos = await global_cargos(session, user_id)
+    return matrix_laboratory_clause(user_id, cargos, 'view')
+
+
+def matrix_grant_clause(
+    user_id: UUID,
+    cargos: Collection[str],
+    level: Level,
+    *,
+    all_laboratories: bool = False,
+) -> ColumnElement[bool]:
+    """Algum cargo do usuário tem o nível na atividade (Spec 051, R5).
+
+    Correlaciona com `ActivityInstance`. `cargos` são os cargos globais do
+    usuário (`global_cargos`); os de processo vêm das designações efetivas
+    no processo da atividade. Com `all_laboratories`, só os cargos que têm
+    o nível em todos os laboratórios.
+    """
+    pairs = current_access_matrix().grant_pairs(
+        level, all_laboratories=all_laboratories
+    )
+    global_keys = sorted({key for cargo, key in pairs if cargo in cargos})
+    by_assignment = exists(
         process_cargos_scope(user_id).where(
             Assignment.process_instance_id
             == ActivityInstance.process_instance_id,
-            Assignment.role_key == GROUP_MANAGER_ROLE_KEY,
+            tuple_(Assignment.role_key, ActivityInstance.key).in_(pairs),
         )
     )
+    return or_(ActivityInstance.key.in_(global_keys), by_assignment)
+
+
+def matrix_laboratory_clause(
+    user_id: UUID, cargos: Collection[str], level: Level
+) -> ColumnElement[bool]:
+    """Escopo de laboratório da execução no nível (Spec 051, R3).
+
+    Correlaciona com `ActivityInstance` e `ActivityRun`. Execução única não
+    tem escopo; a de um laboratório exige um cargo com o nível em todos os
+    laboratórios ou que o usuário seja do laboratório da execução.
+    """
     return or_(
         ActivityRun.laboratory_id.is_(None),
-        manager,
+        matrix_grant_clause(user_id, cargos, level, all_laboratories=True),
         laboratory_member_clause(user_id),
     )
 
@@ -618,7 +626,7 @@ async def user_cargos(
     """Cargos efetivos do usuário no processo (Spec 030, R4).
 
     Atribuições ativas no processo mais os cargos globais do perfil. É o
-    conjunto comparado com `view_roles`/`edit_roles` das atividades.
+    conjunto consultado na matriz de acesso (Spec 051).
     """
     process_roles = set(
         await session.scalars(
@@ -645,12 +653,12 @@ async def _is_active_user(session: AsyncSession, user_id: UUID) -> bool:
 
 async def _role_assignment_editors(
     session: AsyncSession, process_id: UUID
-) -> dict[str, list[str]]:
+) -> dict[str, frozenset[str]]:
     """Cargo designado por atribuição do processo → cargos que a editam.
 
     A atribuição de cada cargo vem da versão do template do processo, como em
-    `process_engine._find_role_assignment_activity`; as concessões vêm da
-    instância, copiadas na criação (Spec 050, research R1).
+    `process_engine._find_role_assignment_activity`; quem a edita vem da
+    matriz de acesso (Spec 051, FR-012).
     """
     payload = await session.scalar(
         select(ProcessTemplateVersion.definition_payload)
@@ -660,22 +668,13 @@ async def _role_assignment_editors(
         )
         .where(ProcessInstance.id == process_id)
     )
-    targets = {
-        a['key']: a['target_role_key']
+    matrix = current_access_matrix()
+    return {
+        a['target_role_key']: matrix.roles(a['key'], 'edit')
         for p in (payload or {}).get('phases', [])
         for a in p.get('activities', [])
         if a.get('activity_type') == 'role_assignment'
     }
-    if not targets:
-        return {}
-    rows = await session.execute(
-        select(ActivityInstance.key, ActivityInstance.edit_roles).where(
-            ActivityInstance.process_instance_id == process_id,
-            ActivityInstance.key.in_(targets),
-            ActivityInstance.deleted_at.is_(None),
-        )
-    )
-    return {targets[key]: edit_roles for key, edit_roles in rows}
 
 
 async def can_manage_participants(
@@ -693,7 +692,7 @@ async def can_manage_participants(
     if not editors:
         return False
     cargos = await user_cargos(session, user_id, process_id)
-    return any(cargos & set(roles) for roles in editors.values())
+    return any(cargos & roles for roles in editors.values())
 
 
 async def can_manage_role_assignment(
@@ -715,7 +714,7 @@ async def can_manage_role_assignment(
     )
     if not editors:
         return False
-    if not await user_cargos(session, user_id, process_id) & set(editors):
+    if not await user_cargos(session, user_id, process_id) & editors:
         return False
     return not await has_current_conflict(session, user_id, process_id)
 
@@ -910,39 +909,19 @@ async def can_manage_process_templates(
 
 
 async def task_can_act_clause(
-    session: AsyncSession, user_id
+    session: AsyncSession, user_id: UUID
 ) -> ColumnElement[bool]:
     """O usuário pode agir na atividade da tarefa (Spec 032, R1).
 
-    Mesma regra de `require_activity_access(..., 'edit')`: algum cargo do
-    usuário (atribuição ativa no processo ou cargo global) está em
-    `edit_roles`, e ele não tem conflito de interesse vigente no processo.
-    Na execução de um laboratório, o usuário também tem de ser desse
-    laboratório (Spec 036, R8), como em `require_laboratory_run_access`
-    (issue #86).
+    `AccessMatrix.allows(..., 'edit', ...)` em SQL, como
+    `require_activity_access(..., 'edit')` e `require_laboratory_run_access`:
+    algum cargo do usuário edita a atividade na matriz, no escopo de
+    laboratório da execução (issue #86), e ele não tem conflito de interesse
+    vigente no processo.
     """
-    by_role = exists(
-        process_cargos_scope(user_id).where(
-            Assignment.process_instance_id
-            == ActivityInstance.process_instance_id,
-            Assignment.role_key == any_(ActivityInstance.edit_roles),
-        )
-    )
-    by_assignment = or_(
-        and_(ActivityRun.laboratory_id.is_(None), by_role),
-        and_(
-            ActivityRun.laboratory_id.is_not(None),
-            by_role,
-            laboratory_member_clause(user_id),
-        ),
-    )
     cargos = await global_cargos(session, user_id)
-    granted = (
-        or_(
-            ActivityInstance.edit_roles.overlap(array(sorted(cargos))),
-            by_assignment,
-        )
-        if cargos
-        else by_assignment
+    return and_(
+        matrix_grant_clause(user_id, cargos, 'edit'),
+        matrix_laboratory_clause(user_id, cargos, 'edit'),
+        ~current_conflict_clause(user_id),
     )
-    return and_(granted, ~current_conflict_clause(user_id))

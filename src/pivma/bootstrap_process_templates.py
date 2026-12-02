@@ -7,6 +7,7 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.database.models import (
     FormField,
     FormTemplate,
@@ -16,7 +17,6 @@ from pivma.core.database.models import (
 from pivma.core.process_engine import (
     ValidationError,
     _prune_evaluation_assignments,
-    resolve_activity_access,
     validate_execution_scopes,
 )
 from pivma.core.settings import get_settings
@@ -212,18 +212,64 @@ async def _sync_process_template_and_version(
     return process_template, version
 
 
-def _validate_activity_access(data: dict[str, Any]) -> None:
-    """Recusa o template antes de gravar se alguma atividade tiver
-    concessões inválidas (Spec 030, FR-013)."""
+def _activities(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        activity
+        for phase in payload.get('phases', [])
+        for activity in phase.get('activities', [])
+    ]
+
+
+def validate_activity_access(data: dict[str, Any]) -> None:
+    """Recusa o template antes de gravar se alguma atividade estiver fora da
+    matriz de acesso ou declarar `access` (Spec 051, FR-006 e FR-010)."""
     template_key = data.get('process_template', {}).get('key')
-    for phase in data.get('phases', []):
-        for activity in phase.get('activities', []):
-            try:
-                resolve_activity_access(activity)
-            except ValidationError as exc:
+    matrix = current_access_matrix()
+    for activity in _activities(data):
+        key = activity.get('key')
+        if 'access' in activity:
+            raise ValidationError(
+                f'Template {template_key!r}: atividade {key!r} declara '
+                "'access'; as concessões ficam na matriz de acesso."
+            )
+        if key not in matrix.grants:
+            raise ValidationError(
+                f'Template {template_key!r}: atividade {key!r} fora da '
+                'matriz de acesso.'
+            )
+
+
+async def validate_saved_versions(session: AsyncSession) -> None:
+    """Toda versão salva e não excluída tem só atividades da matriz.
+
+    Processos antigos ficam em versões sem YAML; sem a linha na matriz, a
+    atividade deles some para todos (Spec 051, FR-010, research R7).
+    """
+    matrix = current_access_matrix()
+    rows = await session.execute(
+        select(
+            ProcessTemplate.key,
+            ProcessTemplateVersion.version_number,
+            ProcessTemplateVersion.definition_payload,
+        )
+        .select_from(ProcessTemplateVersion)
+        .join(
+            ProcessTemplate,
+            ProcessTemplate.id == ProcessTemplateVersion.template_id,
+        )
+        .where(ProcessTemplateVersion.deleted_at.is_(None))
+        .order_by(ProcessTemplate.key, ProcessTemplateVersion.version_number)
+        # O template aposentado fica excluído, e as versões dele continuam
+        # servindo aos processos que nasceram nelas.
+        .execution_options(skip_soft_delete_filter=True)
+    )
+    for template_key, version_number, payload in rows:
+        for activity in _activities(payload or {}):
+            if activity.get('key') not in matrix.grants:
                 raise ValidationError(
-                    f'Template {template_key!r}: {exc}'
-                ) from exc
+                    f'Template {template_key!r} v{version_number}: atividade '
+                    f'{activity.get("key")!r} fora da matriz de acesso.'
+                )
 
 
 def validate_display_order(data: dict[str, Any]) -> None:
@@ -241,7 +287,7 @@ def validate_display_order(data: dict[str, Any]) -> None:
 async def sync_template_from_dict(
     session: AsyncSession, data: dict[str, Any]
 ) -> tuple[ProcessTemplate, ProcessTemplateVersion, list[FormTemplate]]:
-    _validate_activity_access(data)
+    validate_activity_access(data)
     validate_execution_scopes(data)
     synced_forms, edited_form_keys = await _sync_forms(
         session, data.get('forms', [])
@@ -298,6 +344,7 @@ async def bootstrap_all_templates(session: AsyncSession) -> None:
             ft.deleted_at = datetime.now(UTC)
 
     await session.commit()
+    await validate_saved_versions(session)
 
 
 async def main() -> None:

@@ -106,9 +106,7 @@ async def _summary(session, user_id, process_id) -> TaskListSummary:
     visibility = await process_visibility_clause(session, user_id)
     if visibility is not None:
         stmt = stmt.where(visibility)
-    activity_visibility = await activity_view_clause(session, user_id)
-    if activity_visibility is not None:
-        stmt = stmt.where(activity_visibility)
+    stmt = stmt.where(await activity_view_clause(session, user_id))
     if process_id:
         stmt = stmt.where(EvaluationRun.process_instance_id == process_id)
     return TaskListSummary(
@@ -159,16 +157,12 @@ async def list_tasks(  # noqa: PLR0913, PLR0917
     visibility = await process_visibility_clause(session, current_user.id)
     if visibility is not None:
         filtered = filtered.where(visibility)
-    activity_visibility = await activity_view_clause(session, current_user.id)
-    if activity_visibility is not None:
-        filtered = filtered.where(activity_visibility)
-    # Spec 036 (R13): tarefa de execução de laboratório só para o próprio
-    # laboratório e os gestores do processo.
-    laboratory_visibility = await laboratory_run_visibility_clause(
-        session, current_user.id
+    # Spec 051: o nível ver da matriz de acesso, com o escopo de laboratório
+    # da execução.
+    filtered = filtered.where(
+        await activity_view_clause(session, current_user.id),
+        await laboratory_run_visibility_clause(session, current_user.id),
     )
-    if laboratory_visibility is not None:
-        filtered = filtered.where(laboratory_visibility)
     if status:
         filtered = filtered.where(Task.status.in_(status))
     if activity_key:
@@ -307,11 +301,9 @@ async def get_task_detail(
     visibility = await process_visibility_clause(session, current_user.id)
     if visibility is not None:
         stmt = stmt.where(visibility)
-    laboratory_visibility = await laboratory_run_visibility_clause(
-        session, current_user.id
+    stmt = stmt.where(
+        await laboratory_run_visibility_clause(session, current_user.id)
     )
-    if laboratory_visibility is not None:
-        stmt = stmt.where(laboratory_visibility)
     t = (await session.execute(stmt)).scalar_one_or_none()
     if not t:
         raise http_error(HTTPStatus.NOT_FOUND, 'Tarefa não encontrada.')
