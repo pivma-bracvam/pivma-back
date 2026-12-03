@@ -51,8 +51,8 @@ vier `submission_return_review`.
 - Quem fez a ação não recebe o alert dela. A liberação feita pela
   pré-avaliação por IA não tem autor: o proponente recebe a devolução e a ida
   para a triagem.
-- Conta desativada não recebe. Quem tem dois cargos que qualificam recebe um
-  alert só.
+- Conta desativada não recebe. Quem soma o cargo do processo ao perfil Admin
+  ou BraCVAM e se qualifica pelos dois recebe um alert só.
 - O alert é gravado na mesma transação da operação. Se a operação falhar,
   nenhum alert fica gravado. A configuração do e-mail não interfere.
 - Concluir, cancelar ou reabrir a tarefa não muda o alert. Se uma colega
