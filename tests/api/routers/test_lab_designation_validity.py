@@ -312,28 +312,6 @@ async def test_ended_affiliation_gets_not_found_on_timeline(client, world):
 
 
 @pytest.mark.asyncio
-async def test_other_effective_cargo_keeps_its_access(client, session, world):
-    await grant_cargo(
-        session,
-        process_id=world.process.id,
-        user=world.lab_user,
-        role_key='statistician',
-    )
-
-    end_affiliation(client, world)
-
-    assert await can_view(
-        session, world.lab_user, world.process, 'stats_review'
-    )
-    assert not await can_view(session, world.lab_user, world.process)
-    authenticate(client, world.lab_user)
-    assert (
-        client.get(f'/processes/{world.process.id}').status_code
-        == HTTPStatus.OK
-    )
-
-
-@pytest.mark.asyncio
 async def test_ended_affiliation_keeps_designation_and_task(
     client, session, world
 ):

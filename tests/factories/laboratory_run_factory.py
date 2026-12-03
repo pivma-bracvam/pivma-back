@@ -364,13 +364,3 @@ async def lead_of_lab(session, ctx, index):
         user=user,
     )
     return user
-
-
-async def lead_and_participant(session, ctx, lead_index, participant_index):
-    """Líder por um laboratório e participante por outro (Spec 037)."""
-    user = await lead_of_lab(session, ctx, lead_index)
-    await affiliate(session, user, ctx.labs[participant_index])
-    await assign_lab(
-        session, ctx.process_id, ctx.labs[participant_index], user=user
-    )
-    return user

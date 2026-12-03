@@ -175,7 +175,7 @@
           "assigned_by": "proponent",
           "effective": true,
           "has_conflict": null,
-          "id": "assignment_lead_laboratory_lab_a",
+          "id": "assignment_lead_laboratory_lead_laboratory",
           "laboratory": {
             "active": true,
             "id": "lab_a",
@@ -195,9 +195,9 @@
           "revoked_at": null,
           "role_key": "lead_laboratory",
           "user": {
-            "full_name": "lab_a",
-            "id": "lab_a",
-            "username": "lab_a"
+            "full_name": "lead_laboratory",
+            "id": "lead_laboratory",
+            "username": "lead_laboratory"
           }
         },
         {
@@ -505,7 +505,7 @@
           "assigned_by": "proponent",
           "effective": true,
           "has_conflict": null,
-          "id": "assignment_lead_laboratory_lab_a",
+          "id": "assignment_lead_laboratory_lead_laboratory",
           "laboratory": {
             "active": true,
             "id": "lab_a",
@@ -525,9 +525,9 @@
           "revoked_at": null,
           "role_key": "lead_laboratory",
           "user": {
-            "full_name": "lab_a",
-            "id": "lab_a",
-            "username": "lab_a"
+            "full_name": "lead_laboratory",
+            "id": "lead_laboratory",
+            "username": "lead_laboratory"
           }
         },
         {
@@ -874,7 +874,7 @@
           "assigned_by": "proponent",
           "effective": true,
           "has_conflict": null,
-          "id": "assignment_lead_laboratory_lab_a",
+          "id": "assignment_lead_laboratory_lead_laboratory",
           "laboratory": {
             "active": true,
             "id": "lab_a",
@@ -894,9 +894,9 @@
           "revoked_at": null,
           "role_key": "lead_laboratory",
           "user": {
-            "full_name": "lab_a",
-            "id": "lab_a",
-            "username": "lab_a"
+            "full_name": "lead_laboratory",
+            "id": "lead_laboratory",
+            "username": "lead_laboratory"
           }
         },
         {
@@ -1100,37 +1100,6 @@
             "id": "lab_a",
             "username": "lab_a"
           }
-        },
-        {
-          "active": true,
-          "assigned_at": "<data>",
-          "assigned_by": "proponent",
-          "effective": true,
-          "has_conflict": null,
-          "id": "assignment_lead_laboratory_lab_a",
-          "laboratory": {
-            "active": true,
-            "id": "lab_a",
-            "institution": {
-              "active": true,
-              "id": "institution_a",
-              "name": "Instituição A"
-            },
-            "name": "Laboratório A"
-          },
-          "latest_declared_at": null,
-          "process": {
-            "code": "process_code",
-            "id": "process",
-            "title": "Estudo cego de irritação ocular"
-          },
-          "revoked_at": null,
-          "role_key": "lead_laboratory",
-          "user": {
-            "full_name": "lab_a",
-            "id": "lab_a",
-            "username": "lab_a"
-          }
         }
       ],
       "filters_applied": {},
@@ -1139,7 +1108,7 @@
         "has_prev": false,
         "page": 1,
         "per_page": 100,
-        "total_items": 2,
+        "total_items": 1,
         "total_pages": 1
       },
       "sort": {
@@ -1178,6 +1147,54 @@
             "full_name": "lab_b",
             "id": "lab_b",
             "username": "lab_b"
+          }
+        }
+      ],
+      "filters_applied": {},
+      "pagination": {
+        "has_next": false,
+        "has_prev": false,
+        "page": 1,
+        "per_page": 100,
+        "total_items": 1,
+        "total_pages": 1
+      },
+      "sort": {
+        "by": "assigned_at",
+        "order": "desc"
+      }
+    },
+    "lead_laboratory": {
+      "data": [
+        {
+          "active": true,
+          "assigned_at": "<data>",
+          "assigned_by": "proponent",
+          "effective": true,
+          "has_conflict": null,
+          "id": "assignment_lead_laboratory_lead_laboratory",
+          "laboratory": {
+            "active": true,
+            "id": "lab_a",
+            "institution": {
+              "active": true,
+              "id": "institution_a",
+              "name": "Instituição A"
+            },
+            "name": "Laboratório A"
+          },
+          "latest_declared_at": null,
+          "process": {
+            "code": "process_code",
+            "id": "process",
+            "title": "Estudo cego de irritação ocular"
+          },
+          "revoked_at": null,
+          "role_key": "lead_laboratory",
+          "user": {
+            "full_name": "lead_laboratory",
+            "id": "lead_laboratory",
+            "username": "lead_laboratory"
           }
         }
       ],
@@ -1940,9 +1957,9 @@
                 "name": "Laboratório A"
               },
               "user": {
-                "full_name": "lab_a",
-                "id": "lab_a",
-                "username": "lab_a"
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
               }
             }
           ],
@@ -2319,9 +2336,9 @@
                 "name": "Laboratório A"
               },
               "user": {
-                "full_name": "lab_a",
-                "id": "lab_a",
-                "username": "lab_a"
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
               }
             }
           ],
@@ -2929,9 +2946,9 @@
                 "name": "Laboratório A"
               },
               "user": {
-                "full_name": "lab_a",
-                "id": "lab_a",
-                "username": "lab_a"
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
               }
             }
           ],
@@ -3056,20 +3073,6 @@
         "order": 3
       },
       "my_roles": [
-        {
-          "assigned_at": "<data>",
-          "laboratory": {
-            "active": true,
-            "id": "lab_a",
-            "institution": {
-              "active": true,
-              "id": "institution_a",
-              "name": "Instituição A"
-            },
-            "name": "Laboratório A"
-          },
-          "role_key": "lead_laboratory"
-        },
         {
           "assigned_at": "<data>",
           "laboratory": {
@@ -3282,9 +3285,9 @@
                 "name": "Laboratório A"
               },
               "user": {
-                "full_name": "lab_a",
-                "id": "lab_a",
-                "username": "lab_a"
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
               }
             }
           ],
@@ -3574,6 +3577,249 @@
             }
           ],
           "role_key": "participating_laboratory"
+        },
+        {
+          "occupied": true,
+          "people": [
+            {
+              "laboratory": null,
+              "user": {
+                "full_name": "proponent",
+                "id": "proponent",
+                "username": "proponent"
+              }
+            }
+          ],
+          "role_key": "proponent"
+        },
+        {
+          "occupied": true,
+          "people": [
+            {
+              "laboratory": null,
+              "user": {
+                "full_name": "sponsor",
+                "id": "sponsor",
+                "username": "sponsor"
+              }
+            }
+          ],
+          "role_key": "sponsor"
+        }
+      ]
+    },
+    "lead_laboratory": {
+      "current_phase": {
+        "key": "phase_3_validation_execution",
+        "name": "Execução da Validação",
+        "order": 3
+      },
+      "my_roles": [
+        {
+          "assigned_at": "<data>",
+          "laboratory": {
+            "active": true,
+            "id": "lab_a",
+            "institution": {
+              "active": true,
+              "id": "institution_a",
+              "name": "Instituição A"
+            },
+            "name": "Laboratório A"
+          },
+          "role_key": "lead_laboratory"
+        }
+      ],
+      "phases": [
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "proposal_submission",
+              "name": "Submissão da Proposta",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "triage_evaluation",
+              "name": "Triagem e Decisão BraCVAM",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": true,
+              "key": "submission_return_review",
+              "name": "Revisão do Retorno",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_1_submission_triage",
+          "name": "Fase 1: Submissão e Triagem",
+          "order": 1,
+          "status": "COMPLETED"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "assign_sponsor",
+              "name": "Definir o Patrocinador",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_group_manager",
+              "name": "Definir os integrantes do Grupo Gestor",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_sample_selection_group",
+              "name": "Definir o Grupo de Seleção de Amostras",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_lead_laboratory",
+              "name": "Definir o Laboratório Líder",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_participating_laboratory",
+              "name": "Definir os Laboratórios Participantes",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_statistician",
+              "name": "Definir o Estatístico",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_collaborator",
+              "name": "Definir Colaboradores e Observadores",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "assign_adhoc_evaluator",
+              "name": "Definir Especialistas Temáticos (Comitê ADHOC)",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "sample_definition",
+              "name": "Definição e Preparação das Amostras",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "statistical_plan",
+              "name": "Plano Estatístico",
+              "open_runs": [],
+              "status": "COMPLETED"
+            },
+            {
+              "conditional": false,
+              "key": "structure_approval",
+              "name": "Homologação da Estrutura do Estudo",
+              "open_runs": [],
+              "status": "COMPLETED"
+            }
+          ],
+          "key": "phase_2_role_assignment",
+          "name": "Fase 2: Composição da Governança",
+          "order": 2,
+          "status": "COMPLETED"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "sample_receipt",
+              "name": "Confirmação de Recebimento de Amostras",
+              "open_runs": [],
+              "status": "IN_PROGRESS"
+            },
+            {
+              "conditional": true,
+              "key": "sample_receipt_resolution",
+              "name": "Resolver problemas no recebimento de amostras",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_3_validation_execution",
+          "name": "Execução da Validação",
+          "order": 3,
+          "status": "IN_PROGRESS"
+        }
+      ],
+      "process_id": "process",
+      "roles": [
+        {
+          "occupied": true,
+          "people": [
+            {
+              "laboratory": null,
+              "user": {
+                "full_name": "group_manager",
+                "id": "group_manager",
+                "username": "group_manager"
+              }
+            }
+          ],
+          "role_key": "group_manager"
+        },
+        {
+          "occupied": true,
+          "people": [
+            {
+              "laboratory": null,
+              "user": {
+                "full_name": "study_manager",
+                "id": "study_manager",
+                "username": "study_manager"
+              }
+            }
+          ],
+          "role_key": "study_manager"
+        },
+        {
+          "occupied": true,
+          "people": [
+            {
+              "laboratory": {
+                "active": true,
+                "id": "lab_a",
+                "institution": {
+                  "active": true,
+                  "id": "institution_a",
+                  "name": "Instituição A"
+                },
+                "name": "Laboratório A"
+              },
+              "user": {
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
+              }
+            }
+          ],
+          "role_key": "lead_laboratory"
         },
         {
           "occupied": true,
@@ -4742,9 +4988,9 @@
                 "name": "Laboratório A"
               },
               "user": {
-                "full_name": "lab_a",
-                "id": "lab_a",
-                "username": "lab_a"
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
               }
             }
           ],
@@ -5352,9 +5598,9 @@
                 "name": "Laboratório A"
               },
               "user": {
-                "full_name": "lab_a",
-                "id": "lab_a",
-                "username": "lab_a"
+                "full_name": "lead_laboratory",
+                "id": "lead_laboratory",
+                "username": "lead_laboratory"
               }
             }
           ],
@@ -6527,6 +6773,31 @@
         "order": "asc"
       }
     },
+    "lead_laboratory": {
+      "data": [],
+      "filters_applied": {
+        "actionable": false,
+        "activity_key": [],
+        "current_run": true,
+        "overdue": false,
+        "phase_order": null,
+        "process_id": "process",
+        "role": null,
+        "status": []
+      },
+      "pagination": {
+        "has_next": false,
+        "has_prev": false,
+        "page": 1,
+        "per_page": 100,
+        "total_items": 0,
+        "total_pages": 0
+      },
+      "sort": {
+        "by": "due_date",
+        "order": "asc"
+      }
+    },
     "peer_reviewer": {
       "data": [],
       "filters_applied": {
@@ -7107,9 +7378,9 @@
         {
           "activity_run_id": null,
           "context_data": {
-            "assignment_id": "assignment_lead_laboratory_lab_a",
+            "assignment_id": "assignment_lead_laboratory_lead_laboratory",
             "laboratory_id": "lab_a",
-            "participant_user_id": "lab_a",
+            "participant_user_id": "lead_laboratory",
             "result": "success",
             "role_key": "lead_laboratory",
             "source": "api"
@@ -7521,9 +7792,9 @@
         {
           "activity_run_id": null,
           "context_data": {
-            "assignment_id": "assignment_lead_laboratory_lab_a",
+            "assignment_id": "assignment_lead_laboratory_lead_laboratory",
             "laboratory_id": "lab_a",
-            "participant_user_id": "lab_a",
+            "participant_user_id": "lead_laboratory",
             "result": "success",
             "role_key": "lead_laboratory",
             "source": "api"
@@ -7922,9 +8193,9 @@
         {
           "activity_run_id": null,
           "context_data": {
-            "assignment_id": "assignment_lead_laboratory_lab_a",
+            "assignment_id": "assignment_lead_laboratory_lead_laboratory",
             "laboratory_id": "lab_a",
-            "participant_user_id": "lab_a",
+            "participant_user_id": "lead_laboratory",
             "result": "success",
             "role_key": "lead_laboratory",
             "source": "api"
@@ -8030,21 +8301,6 @@
         {
           "activity_run_id": null,
           "context_data": {
-            "assignment_id": "assignment_lead_laboratory_lab_a",
-            "laboratory_id": "lab_a",
-            "participant_user_id": "lab_a",
-            "result": "success",
-            "role_key": "lead_laboratory",
-            "source": "api"
-          },
-          "event_type": "PARTICIPANT_ASSIGNED",
-          "id": "event_21",
-          "occurred_at": "<data>",
-          "user_id": "proponent"
-        },
-        {
-          "activity_run_id": null,
-          "context_data": {
             "assignment_id": "assignment_participating_laboratory_lab_a",
             "laboratory_id": "lab_a",
             "participant_user_id": "lab_a",
@@ -8076,7 +8332,7 @@
         "has_prev": false,
         "page": 1,
         "per_page": 100,
-        "total_items": 4,
+        "total_items": 3,
         "total_pages": 1
       },
       "sort": {
@@ -8109,6 +8365,61 @@
           },
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_24",
+          "occurred_at": "<data>",
+          "user_id": "proponent"
+        },
+        {
+          "activity_run_id": null,
+          "context_data": {
+            "activity_key": "sample_receipt",
+            "activity_type": "sample_receipt",
+            "unblocked_by": "structure_approval"
+          },
+          "event_type": "ACTIVITY_UNBLOCKED",
+          "id": "event_30",
+          "occurred_at": "<data>",
+          "user_id": "bracvam"
+        }
+      ],
+      "filters_applied": {},
+      "pagination": {
+        "has_next": false,
+        "has_prev": false,
+        "page": 1,
+        "per_page": 100,
+        "total_items": 3,
+        "total_pages": 1
+      },
+      "sort": {
+        "by": "occurred_at",
+        "order": "asc"
+      }
+    },
+    "lead_laboratory": {
+      "data": [
+        {
+          "activity_run_id": null,
+          "context_data": {
+            "code": "process_code",
+            "title": "Estudo cego de irritação ocular"
+          },
+          "event_type": "PROCESS_CREATED",
+          "id": "event_1",
+          "occurred_at": "<data>",
+          "user_id": "proponent"
+        },
+        {
+          "activity_run_id": null,
+          "context_data": {
+            "assignment_id": "assignment_lead_laboratory_lead_laboratory",
+            "laboratory_id": "lab_a",
+            "participant_user_id": "lead_laboratory",
+            "result": "success",
+            "role_key": "lead_laboratory",
+            "source": "api"
+          },
+          "event_type": "PARTICIPANT_ASSIGNED",
+          "id": "event_21",
           "occurred_at": "<data>",
           "user_id": "proponent"
         },

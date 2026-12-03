@@ -144,8 +144,9 @@ async def _rename_laboratories(session, ctx) -> None:
 async def matrix_process(session, client, admin, bracvam) -> SimpleNamespace:
     """O processo de teste e quem vê o quê nele, por rótulo de cargo.
 
-    `lab_a` é laboratório líder e participante em A, como na fábrica;
-    `lab_b` é participante em B. `admin` e `bracvam` vêm do perfil.
+    `lead_laboratory` é o laboratório líder em A, `lab_a` e `lab_b` são os
+    participantes em A e B, como na fábrica. `admin` e `bracvam` vêm do
+    perfil.
     """
     ctx = await structure_process(session, bracvam)
     await _rename_laboratories(session, ctx)
@@ -163,6 +164,7 @@ async def matrix_process(session, client, admin, bracvam) -> SimpleNamespace:
         'statistician': ctx.statistician,
         'collaborator': ctx.collaborator,
         'adhoc_evaluator': ctx.adhoc,
+        'lead_laboratory': ctx.lead_user,
         'lab_a': ctx.lab_users[0],
         'lab_b': ctx.lab_users[1],
     }
@@ -176,13 +178,14 @@ async def matrix_process(session, client, admin, bracvam) -> SimpleNamespace:
         ctx.viewers[role_key] = user
     # Cargos e laboratórios de cada um, para a matriz prever a resposta.
     ctx.cargos = {label: frozenset({label}) for label in ctx.viewers}
-    ctx.cargos['lab_a'] = frozenset({'lead_laboratory', LAB_ROLE})
+    ctx.cargos['lab_a'] = frozenset({LAB_ROLE})
     ctx.cargos['lab_b'] = frozenset({LAB_ROLE})
     ctx.laboratory_ids = {label: frozenset() for label in ctx.viewers}
     for label, laboratory in zip(
         LABORATORY_LABELS, ctx.laboratories, strict=True
     ):
         ctx.laboratory_ids[label] = frozenset({laboratory.id})
+    ctx.laboratory_ids['lead_laboratory'] = frozenset({ctx.laboratories[0].id})
     return ctx
 
 

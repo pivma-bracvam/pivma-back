@@ -17,7 +17,6 @@ from tests.factories.laboratory_run_factory import (
     runs_by_lab,
     waive,
 )
-from tests.factories.participant_factory import grant_cargo
 from tests.factories.sample_factory import assign_lab, new_laboratory
 
 
@@ -130,23 +129,6 @@ async def test_bracvam_sees_every_lab_task(client, session, bracvam_user):
         activity_key='receipt',
         process_id=str(ctx.process_id),
     )
-
-    assert body['pagination']['total_items'] == 3
-
-
-@pytest.mark.asyncio
-async def test_lab_user_who_is_also_group_manager_sees_every_lab(
-    client, session
-):
-    ctx = await frozen_lab_process(session)
-    await grant_cargo(
-        session,
-        process_id=ctx.process_id,
-        user=ctx.lab_users[0],
-        role_key='group_manager',
-    )
-
-    body = _tasks(client, ctx.lab_users[0], activity_key='receipt')
 
     assert body['pagination']['total_items'] == 3
 

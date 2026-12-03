@@ -236,34 +236,6 @@ async def test_later_false_declaration_removes_conflict_of_same_cycle(
 
 
 @pytest.mark.asyncio
-async def test_true_conflict_in_other_active_cycle_prevails_over_false(
-    session, user
-):
-    process = await create_process(session)
-    false_assignment = AssignmentFactory(
-        process=process, user=user, assigner=user, role_key='study_manager'
-    )
-    true_assignment = AssignmentFactory(
-        process=process, user=user, assigner=user, role_key='statistician'
-    )
-    session.add_all([false_assignment, true_assignment])
-    await session.flush()
-    session.add(
-        ConflictInterestDeclarationFactory(
-            assignment=false_assignment, has_conflict=False
-        )
-    )
-    session.add(
-        ConflictInterestDeclarationFactory(
-            assignment=true_assignment, has_conflict=True
-        )
-    )
-    await session.commit()
-
-    assert await has_current_conflict(session, user.id, process.id)
-
-
-@pytest.mark.asyncio
 async def test_conflict_of_revoked_cycle_is_ignored_by_calculation(
     session, user
 ):

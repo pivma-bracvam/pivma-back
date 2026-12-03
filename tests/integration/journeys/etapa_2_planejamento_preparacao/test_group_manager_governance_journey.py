@@ -9,11 +9,12 @@ Personas:
 - Estela, a estatística. Envia o plano estatístico.
 - Thiago, analista do laboratório participante. Só começa o recebimento
   depois da homologação.
+- A líder, do mesmo laboratório, designada como Laboratório Líder.
 
 Estado inicial: deploy novo com perfis, permissões, templates e
 administrador canônicos. Os atores se cadastram pela API; o administrador
-concede o perfil BraCVAM a Helena e cadastra o laboratório e o vínculo de
-Thiago. Cada troca de ator usa logout/login públicos.
+concede o perfil BraCVAM a Helena e cadastra o laboratório e os vínculos de
+Thiago e da líder. Cada troca de ator usa logout/login públicos.
 
 Passos:
 
@@ -98,8 +99,8 @@ def _tarefas(client, process_id):
     return {task['activity_key']: task for task in data}
 
 
-def _laboratorio_de(client, user):
-    """O administrador cadastra o laboratório e o vínculo do analista."""
+def _laboratorio_de(client, *users):
+    """O administrador cadastra o laboratório e o vínculo de cada pessoa."""
     _administrador(client)
     institution = ok(
         client.post('/institutional/institutions', json={'name': 'Lab A'}),
@@ -114,16 +115,17 @@ def _laboratorio_de(client, user):
             HTTPStatus.CREATED,
         )
     )
-    ok(
-        client.post(
-            f'/institutional/users/{user.id}/affiliations',
-            json={
-                'institution_id': institution['id'],
-                'laboratory_id': laboratory.id,
-            },
-        ),
-        HTTPStatus.CREATED,
-    )
+    for user in users:
+        ok(
+            client.post(
+                f'/institutional/users/{user.id}/affiliations',
+                json={
+                    'institution_id': institution['id'],
+                    'laboratory_id': laboratory.id,
+                },
+            ),
+            HTTPStatus.CREATED,
+        )
     return laboratory
 
 
@@ -145,6 +147,7 @@ async def test_grupo_gestor_compoe_a_equipe_e_homologa_a_estrutura(  # noqa: PLR
             ('colaboradora', 'colaboradora'),
             ('avaliadora', 'avaliadora'),
             ('thiago', 'thiago'),
+            ('lider', 'lider'),
         )
     })
     _administrador(client)
@@ -152,7 +155,7 @@ async def test_grupo_gestor_compoe_a_equipe_e_homologa_a_estrutura(  # noqa: PLR
         f'/rbac/users/{team.helena.id}/profiles/{BRACVAM_PROFILE_ID}'
     )
     assert granted.status_code == HTTPStatus.CREATED, granted.text
-    laboratory = _laboratorio_de(client, team.thiago)
+    laboratory = _laboratorio_de(client, team.thiago, team.lider)
 
     # 1. O proponente envia a proposta e Helena aprova a triagem: as oito
     #    designações abrem juntas.
@@ -208,8 +211,13 @@ async def test_grupo_gestor_compoe_a_equipe_e_homologa_a_estrutura(  # noqa: PLR
         (team.avaliadora, 'adhoc_evaluator'),
     ):
         designate(client, process_id, user, role)
-    for role in ('participating_laboratory', 'lead_laboratory'):
-        designate(client, process_id, team.thiago, role, laboratory)
+    # Um cargo por pessoa no processo (Spec 052): Thiago representa o
+    # laboratório como participante, e outra pessoa dele é a líder.
+    for user, role in (
+        (team.thiago, 'participating_laboratory'),
+        (team.lider, 'lead_laboratory'),
+    ):
+        designate(client, process_id, user, role, laboratory)
     refused = client.post(
         f'/processes/{process_id}/participants',
         json={'user_id': str(team.ricardo.id), 'role_key': 'sponsor'},

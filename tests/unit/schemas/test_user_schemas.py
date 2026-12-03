@@ -316,3 +316,21 @@ def test_reset_password_request_rejects_extra_field():
         )
 
     assert [error['loc'] for error in exc_info.value.errors()] == [('email',)]
+
+
+@pytest.mark.parametrize(
+    'build',
+    [
+        lambda email: make_user(email=email),
+        lambda email: UserUpdate(email=email),
+        lambda email: ForgotPasswordRequest(email=email),
+    ],
+    ids=['create', 'update', 'forgot_password'],
+)
+def test_email_with_display_name_is_rejected(build):
+    """Spec 052, R12: o nome antes do endereço faria o e-mail gravado não
+    bater com o da conta."""
+    with pytest.raises(ValidationError) as exc_info:
+        build('Maria Silva <maria@exemplo.org>')
+
+    assert [error['loc'] for error in exc_info.value.errors()] == [('email',)]

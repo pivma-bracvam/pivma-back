@@ -14,6 +14,9 @@ from tests.integration.migrations.test_secure_user_registration import (
 
 PERMISSION_ID = '00000000-0000-0000-0000-000000000107'
 ADMIN_PROFILE_ID = '00000000-0000-0000-0000-000000000009'
+# O grafo semeado tem um usuário proponente e gestor no mesmo processo, que
+# a migração de um cargo por processo (Spec 052) recusa.
+BEFORE_SINGLE_ROLE = 'f3b5d7e9a1c4'
 
 
 @pytest_asyncio.fixture
@@ -151,7 +154,7 @@ async def _seed_process_graph(connection):
 @pytest.mark.asyncio
 async def test_upgrade_adds_optional_laboratory_column(migration_database):
     await run_migration('5e31a8c7d204')
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         columns = {
             row.column_name: row.is_nullable
@@ -171,7 +174,7 @@ async def test_upgrade_adds_optional_laboratory_column(migration_database):
 @pytest.mark.asyncio
 async def test_upgrade_adds_laboratory_fk_without_cascade(migration_database):
     await run_migration('5e31a8c7d204')
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         row = (
             await connection.execute(
@@ -189,7 +192,7 @@ async def test_upgrade_creates_conflict_declarations_table(
     migration_database,
 ):
     await run_migration('5e31a8c7d204')
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         tables = set(
             await connection.scalars(
@@ -205,7 +208,7 @@ async def test_upgrade_creates_conflict_declarations_table(
 @pytest.mark.asyncio
 async def test_upgrade_creates_latest_declaration_index(migration_database):
     await run_migration('5e31a8c7d204')
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         indexes = set(
             await connection.scalars(
@@ -224,7 +227,7 @@ async def test_upgrade_normalizes_legacy_proponent_role(migration_database):
     async with migration_database.begin() as connection:
         seed = await _seed_process_graph(connection)
 
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         role = await connection.scalar(
             sa.text('SELECT role_key FROM assignments WHERE id = :id'),
@@ -244,7 +247,7 @@ async def test_upgrade_preserves_preexisting_records(
     async with migration_database.begin() as connection:
         seed = await _seed_process_graph(connection)
 
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         if record_type == 'process':
             count = await connection.scalar(
@@ -277,7 +280,7 @@ async def test_upgrade_does_not_create_implicit_backfill(migration_database):
     async with migration_database.begin() as connection:
         await _seed_process_graph(connection)
 
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         declarations = await connection.scalar(
             sa.text('SELECT count(*) FROM conflict_interest_declarations')
@@ -293,7 +296,7 @@ async def test_upgrade_creates_participant_structures(
     migration_database,
 ):
     await run_migration('5e31a8c7d204')
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     async with migration_database.connect() as connection:
         columns = set(
             await connection.scalars(
@@ -319,7 +322,7 @@ async def test_downgrade_removes_only_feature_structures_and_seed(
     migration_database,
 ):
     await run_migration('5e31a8c7d204')
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     await run_downgrade('5e31a8c7d204')
 
     async with migration_database.connect() as connection:
@@ -358,7 +361,7 @@ async def test_downgrade_restores_local_proponent_designations(
     async with migration_database.begin() as connection:
         seed = await _seed_process_graph(connection)
 
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     await run_downgrade('5e31a8c7d204')
 
     async with migration_database.connect() as connection:
@@ -380,7 +383,7 @@ async def test_downgrade_preserves_preexisting_records(
     async with migration_database.begin() as connection:
         seed = await _seed_process_graph(connection)
 
-    await run_migration('head')
+    await run_migration(BEFORE_SINGLE_ROLE)
     await run_downgrade('5e31a8c7d204')
 
     async with migration_database.connect() as connection:

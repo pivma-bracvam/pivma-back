@@ -35,7 +35,6 @@ from tests.factories.access_matrix_factory import (
 )
 from tests.factories.participant_factory import (
     ConflictInterestDeclarationFactory,
-    grant_cargo,
 )
 from tests.factories.sample_factory import lab_user
 from tests.factories.structure_approval_factory import structure_process
@@ -416,26 +415,6 @@ async def test_atividade_por_laboratorio_sem_execucao_aparece_sem_execucao(
     ]
     assert receipt['status'] == 'BLOCKED'
     assert receipt['open_runs'] == []
-
-
-@pytest.mark.asyncio
-async def test_patrocinador_e_laboratorio_a_ve_a_uniao_dos_cargos(
-    client, session, ctx
-):
-    lab_a = ctx.viewers['lab_a']
-    await grant_cargo(
-        session, process_id=ctx.process_id, user=lab_a, role_key='sponsor'
-    )
-    authenticate(client, lab_a)
-
-    progress = _progress(client, ctx.process_id)
-    tasks = _tasks_route(client, ctx.process_id)
-
-    receipts = [lab for key, lab in _shown_runs(progress) if key == RECEIPT]
-    assert receipts == _labs(ctx)
-    assert [
-        (t['activity_key'], t['laboratory']['id'], t['can_act']) for t in tasks
-    ] == [(RECEIPT, str(ctx.laboratories[0].id), True)]
 
 
 # ------------------------------------------------- desvios da US3

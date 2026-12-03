@@ -9,15 +9,31 @@ via API, Spec 017/028).
 
 from datetime import datetime
 from http import HTTPStatus
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import func, select
 
+from pivma.core.database.models import (
+    Alert,
+    Assignment,
+    AuditEvent,
+    Notification,
+    ProcessInstance,
+    User,
+)
 from tests.api.routers.test_participant_router import (
     ORIGIN,
     _process_in_planning_phase,
     authenticate,
+    create_participant,
     create_process,
     grant_participants_management,
+    process_records,
+)
+from tests.factories.institutional_factory import (
+    InstitutionFactory,
+    LaboratoryFactory,
 )
 from tests.factories.user_factory import UserFactory
 
@@ -130,6 +146,27 @@ async def test_laboratory_role_invite_without_laboratory_id_is_422(
         client, process_id, 'lab@exemplo.org', 'lead_laboratory'
     )
     assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+@pytest.mark.asyncio
+async def test_invite_with_display_name_in_email_is_422(
+    client, session, bracvam_user
+):
+    """Spec 052, R12: o convite não grava um e-mail que nunca bateria com a
+    conta, e nada fica registrado."""
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    authenticate(client, bracvam_user)
+    before = await process_records(session, process_id)
+
+    resp = create_invite(
+        client, process_id, 'Maria Silva <maria@exemplo.org>', 'sponsor'
+    )
+
+    assert resp.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert [f['field'] for f in resp.json()['detail']['fields']] == ['email']
+    assert await process_records(session, process_id) == before
 
 
 @pytest.mark.asyncio
@@ -689,3 +726,507 @@ async def test_revoking_the_only_invite_keeps_empty_role_open(
         },
     ).json()['data']
     assert [task['status'] for task in tasks] == ['READY']
+
+
+# --- Spec 052: convite para o e-mail de uma conta ativa (US2) ---
+#
+# A designação imediata depende de a conta comprovar a posse do e-mail
+# (`contact_verification`, research R11). Hoje nenhuma comprova: os dois
+# primeiros testes cobrem esse estado. Os demais simulam um canal de
+# verificação adotado com `verified_email_ownership`.
+
+
+async def _account(session, email):
+    account = UserFactory(email=email)
+    session.add(account)
+    await session.commit()
+    return account.id
+
+
+async def _laboratory(session, *, deleted_at=None):
+    institution = InstitutionFactory()
+    session.add(institution)
+    await session.flush()
+    laboratory = LaboratoryFactory(institution=institution)
+    session.add(laboratory)
+    await session.commit()
+    laboratory_id = laboratory.id
+    if deleted_at is not None:
+        # Depois do insert, como em `test_inactive_target_returns_409`.
+        laboratory.deleted_at = deleted_at
+        await session.commit()
+    return laboratory_id
+
+
+async def _active_roles(session, process_id, user_id):
+    return list(
+        await session.scalars(
+            select(Assignment.role_key).where(
+                Assignment.process_instance_id == process_id,
+                Assignment.user_id == user_id,
+                Assignment.revoked_at.is_(None),
+            )
+        )
+    )
+
+
+async def _kinds_queued(session, process_id):
+    return sorted(
+        await session.scalars(
+            select(Notification.kind).where(
+                Notification.process_instance_id == process_id
+            )
+        )
+    )
+
+
+async def _assignment_alerts(session, process_id, user_id):
+    return await session.scalar(
+        select(func.count())
+        .select_from(Alert)
+        .where(
+            Alert.process_instance_id == process_id,
+            Alert.user_id == user_id,
+            Alert.kind == 'assignment_created',
+        )
+    )
+
+
+async def _planning_process_with_account(client, session, bracvam_user, email):
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    account_id = await _account(session, email)
+    authenticate(client, bracvam_user)
+    return process_id, account_id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('channel', ['link', 'email'])
+async def test_invite_to_account_without_proven_email_stays_pending(
+    client, session, bracvam_user, email_invite_settings, channel
+):
+    """R11: quem cadastrou o e-mail não ganha o cargo sem o token do convite.
+
+    O cadastro não comprova a posse do e-mail, então a conta pode ser de
+    outra pessoa. O convite segue o caminho de quem não tem conta.
+    """
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'conta@exemplo.org'
+    )
+
+    resp = create_invite(
+        client, process_id, 'conta@exemplo.org', 'sponsor', channel=channel
+    )
+
+    assert resp.status_code == HTTPStatus.CREATED, resp.text
+    assert resp.json()['status'] == 'pending'
+    assert resp.json()['accepted_by'] is None
+    assert await _active_roles(session, process_id, account_id) == []
+    assert await _assignment_alerts(session, process_id, account_id) == 0
+    assert await _kinds_queued(session, process_id) == (
+        ['invite_email'] if channel == 'email' else []
+    )
+
+
+@pytest.mark.asyncio
+async def test_invite_to_account_with_a_role_does_not_reveal_it(
+    client, session, bracvam_user
+):
+    """R11: sem a posse comprovada, a criação não busca o cargo da conta;
+    o `409 role_already_held` fica para o aceite."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'ocupada@exemplo.org'
+    )
+    create_participant(client, process_id, account_id, 'sponsor')
+
+    resp = create_invite(
+        client, process_id, 'ocupada@exemplo.org', 'group_manager'
+    )
+
+    assert resp.status_code == HTTPStatus.CREATED, resp.text
+    assert resp.json()['status'] == 'pending'
+    assert await _active_roles(session, process_id, account_id) == ['sponsor']
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+@pytest.mark.parametrize('channel', ['link', 'email'])
+async def test_invite_to_existing_account_designates_it(
+    client, session, bracvam_user, email_invite_settings, channel
+):
+    """US2-5, FR-019, FR-020: o convite volta `accepted` e já designa."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'conta@exemplo.org'
+    )
+
+    resp = create_invite(
+        client, process_id, 'conta@exemplo.org', 'sponsor', channel=channel
+    )
+
+    assert resp.status_code == HTTPStatus.CREATED, resp.text
+    body = resp.json()
+    assert body['status'] == 'accepted'
+    assert body['accepted_by'] == str(account_id)
+    assert body['accepted_at'] is not None
+    assert body['token']
+    assert body['delivery'] is None
+    assert await _active_roles(session, process_id, account_id) == ['sponsor']
+    assert await _assignment_alerts(session, process_id, account_id) == 1
+    assert await _kinds_queued(session, process_id) == ['assignment_email']
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_matches_account_email_ignoring_case(
+    client, session, bracvam_user
+):
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'Maria.Silva@exemplo.org'
+    )
+
+    resp = create_invite(
+        client, process_id, 'MARIA.SILVA@EXEMPLO.ORG', 'sponsor'
+    )
+
+    assert resp.json()['status'] == 'accepted'
+    assert resp.json()['accepted_by'] == str(account_id)
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_conversion_without_email_configuration_only_alerts(
+    client, session, bracvam_user
+):
+    """FR-013, FR-016: sem e-mail configurado, só o alert."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'sem-email@exemplo.org'
+    )
+
+    resp = create_invite(
+        client, process_id, 'sem-email@exemplo.org', 'sponsor'
+    )
+
+    assert resp.status_code == HTTPStatus.CREATED, resp.text
+    assert resp.json()['status'] == 'accepted'
+    assert await _assignment_alerts(session, process_id, account_id) == 1
+    assert await _kinds_queued(session, process_id) == []
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_conversion_records_assignment_creation_and_acceptance(
+    client, session, bracvam_user
+):
+    """FR-021: três eventos, nesta ordem, com quem convidou como autor."""
+    process_id, _ = await _planning_process_with_account(
+        client, session, bracvam_user, 'eventos@exemplo.org'
+    )
+    bracvam_id = bracvam_user.id
+    query = (
+        select(AuditEvent)
+        .where(
+            AuditEvent.process_instance_id == process_id,
+            AuditEvent.event_type.in_([
+                'PARTICIPANT_ASSIGNED',
+                'INVITE_CREATED',
+                'INVITE_ACCEPTED',
+            ]),
+        )
+        .order_by(AuditEvent.occurred_at, AuditEvent.id)
+    )
+    before = {event.id for event in await session.scalars(query)}
+
+    resp = create_invite(client, process_id, 'eventos@exemplo.org', 'sponsor')
+
+    invite_id = resp.json()['id']
+    events = [e for e in await session.scalars(query) if e.id not in before]
+    assigned, created, accepted = events
+    assert [e.event_type for e in events] == [
+        'PARTICIPANT_ASSIGNED',
+        'INVITE_CREATED',
+        'INVITE_ACCEPTED',
+    ]
+    assert {e.user_id for e in events} == {bracvam_id}
+    assert assigned.context_data['source'] == 'invite'
+    assert created.context_data == {
+        'invite_id': invite_id,
+        'role_key': 'sponsor',
+        'email': 'eventos@exemplo.org',
+        'channel': 'link',
+    }
+    assert accepted.context_data == {
+        'invite_id': invite_id,
+        'role_key': 'sponsor',
+        'assignment_id': assigned.context_data['assignment_id'],
+        'existing_account': True,
+    }
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_converted_invite_token_neither_previews_nor_accepts(
+    client, session, bracvam_user
+):
+    """US2-6: o token do convite convertido não tem uso."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'token@exemplo.org'
+    )
+    token = create_invite(
+        client, process_id, 'token@exemplo.org', 'sponsor'
+    ).json()['token']
+    account = await session.get(User, account_id)
+    authenticate(client, account)
+
+    preview = client.get(f'/invites/{token}')
+    accepted = client.post(f'/invites/{token}/accept', headers=ORIGIN)
+
+    assert preview.status_code == HTTPStatus.NOT_FOUND
+    assert accepted.status_code == HTTPStatus.CONFLICT
+    assert accepted.json()['detail']['code'] == 'invite_not_pending'
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_to_account_with_a_role_records_nothing(
+    client, session, bracvam_user, email_invite_settings
+):
+    """US2-7, FR-022."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'ocupada@exemplo.org'
+    )
+    create_participant(client, process_id, account_id, 'sponsor')
+    before = await process_records(session, process_id)
+
+    resp = create_invite(
+        client,
+        process_id,
+        'ocupada@exemplo.org',
+        'group_manager',
+        None,
+        'email',
+    )
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'role_already_held'
+    assert await process_records(session, process_id) == before
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_to_account_without_affiliation_records_nothing(
+    client, session, bracvam_user
+):
+    """US2-8, FR-022: o 409 atual da designação sem vínculo."""
+    process_id, _ = await _planning_process_with_account(
+        client, session, bracvam_user, 'sem-vinculo@exemplo.org'
+    )
+    laboratory_id = await _laboratory(session)
+    before = await process_records(session, process_id)
+
+    resp = create_invite(
+        client,
+        process_id,
+        'sem-vinculo@exemplo.org',
+        'lead_laboratory',
+        laboratory_id,
+    )
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'conflict'
+    assert await process_records(session, process_id) == before
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+@pytest.mark.parametrize('deactivated_account', [True, False])
+async def test_invite_without_active_account_stays_pending(
+    client, session, bracvam_user, deactivated_account
+):
+    """US2-9, FR-023: conta desativada ou e-mail sem conta."""
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    if deactivated_account:
+        account = UserFactory(email='inativa@exemplo.org')
+        account.deleted_at = datetime.now()
+        session.add(account)
+        await session.commit()
+    authenticate(client, bracvam_user)
+
+    resp = create_invite(client, process_id, 'inativa@exemplo.org', 'sponsor')
+
+    assert resp.status_code == HTTPStatus.CREATED, resp.text
+    assert resp.json()['status'] == 'pending'
+    assert resp.json()['accepted_by'] is None
+
+
+# Checagens que vêm antes da busca da conta (FR-019, Edge Cases): em cada
+# caso, o e-mail é de uma conta ativa e nenhuma designação é criada.
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_by_non_manager_is_forbidden_before_lookup(
+    client, session, bracvam_user
+):
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'guardada@exemplo.org'
+    )
+    stranger = UserFactory()
+    session.add(stranger)
+    await session.commit()
+    authenticate(client, stranger)
+
+    resp = create_invite(client, process_id, 'guardada@exemplo.org', 'sponsor')
+
+    assert resp.status_code == HTTPStatus.FORBIDDEN
+    assert resp.json()['detail']['code'] == 'forbidden'
+    assert await _active_roles(session, process_id, account_id) == []
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_on_closed_process_is_refused_before_lookup(
+    client, session, bracvam_user
+):
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'guardada@exemplo.org'
+    )
+    process = await session.get(ProcessInstance, process_id)
+    process.status = 'CLOSED'
+    await session.commit()
+
+    resp = create_invite(client, process_id, 'guardada@exemplo.org', 'sponsor')
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'process_closed'
+    assert await _active_roles(session, process_id, account_id) == []
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_email_invite_without_channel_is_refused_before_lookup(
+    client, session, bracvam_user
+):
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'guardada@exemplo.org'
+    )
+
+    resp = create_invite(
+        client, process_id, 'guardada@exemplo.org', 'sponsor', None, 'email'
+    )
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'channel_unavailable'
+    assert await _active_roles(session, process_id, account_id) == []
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_with_unknown_laboratory_is_refused_before_lookup(
+    client, session, bracvam_user
+):
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'guardada@exemplo.org'
+    )
+
+    resp = create_invite(
+        client, process_id, 'guardada@exemplo.org', 'lead_laboratory', uuid4()
+    )
+
+    assert resp.status_code == HTTPStatus.NOT_FOUND
+    assert resp.json()['detail']['code'] == 'not_found'
+    assert await _active_roles(session, process_id, account_id) == []
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_invite_with_inactive_laboratory_is_refused_before_lookup(
+    client, session, bracvam_user
+):
+    """O filtro global de soft delete esconde o laboratório excluído: pela
+    API ele é recusado como inexistente (`404`), antes da busca da conta."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'guardada@exemplo.org'
+    )
+    laboratory_id = await _laboratory(session, deleted_at=datetime.now())
+
+    resp = create_invite(
+        client,
+        process_id,
+        'guardada@exemplo.org',
+        'lead_laboratory',
+        laboratory_id,
+    )
+
+    assert resp.status_code == HTTPStatus.NOT_FOUND
+    assert await _active_roles(session, process_id, account_id) == []
+
+
+def _sponsor_task(client, process_id):
+    tasks = client.get(
+        '/tasks',
+        params={'process_id': process_id, 'activity_key': 'assign_sponsor'},
+    ).json()['data']
+    return [task['status'] for task in tasks]
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_new_invite_converts_while_old_pending_one_keeps_role_open(
+    client, session, bracvam_user
+):
+    """Edge Cases e FR-023: o convite pendente de antes da conta continua
+    pendente, bloqueia a conclusão e é reenviado como hoje."""
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    authenticate(client, bracvam_user)
+    old = create_invite(client, process_id, 'antiga@exemplo.org', 'sponsor')
+    await _account(session, 'antiga@exemplo.org')
+
+    new = create_invite(client, process_id, 'antiga@exemplo.org', 'sponsor')
+    resent = resend_invite_req(client, process_id, old.json()['id'])
+
+    assert new.status_code == HTTPStatus.CREATED, new.text
+    assert new.json()['status'] == 'accepted'
+    assert resent.status_code == HTTPStatus.OK, resent.text
+    assert resent.json()['status'] == 'pending'
+    assert _sponsor_task(client, process_id) == ['READY']
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_conversion_closes_first_run_like_direct_designation(
+    client, session, bracvam_user
+):
+    """US2-10."""
+    process_id, _ = await _planning_process_with_account(
+        client, session, bracvam_user, 'fecha@exemplo.org'
+    )
+    assert _sponsor_task(client, process_id) == ['READY']
+
+    create_invite(client, process_id, 'fecha@exemplo.org', 'sponsor')
+
+    assert _sponsor_task(client, process_id) == ['COMPLETED']
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_inviting_own_email_converts_without_notifying(
+    client, session, bracvam_user, email_invite_settings
+):
+    """FR-015: quem convida o próprio e-mail não recebe alert nem e-mail."""
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    bracvam_id, email = bracvam_user.id, bracvam_user.email
+    authenticate(client, bracvam_user)
+
+    resp = create_invite(client, process_id, email, 'sponsor')
+
+    assert resp.json()['status'] == 'accepted'
+    assert resp.json()['accepted_by'] == str(bracvam_id)
+    assert await _assignment_alerts(session, process_id, bracvam_id) == 0
+    assert await _kinds_queued(session, process_id) == []

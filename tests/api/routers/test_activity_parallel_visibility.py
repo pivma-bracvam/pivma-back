@@ -115,21 +115,22 @@ async def test_phase1_completed_after_triage_approval(
 
 
 @pytest.mark.asyncio
-async def test_parallel_activities_both_in_progress_for_user_with_both_grants(
+async def test_parallel_activities_both_in_progress_for_their_grants(
     client, session
 ):
+    """Cada cargo vê a sua tarefa; a mesma pessoa não ocupa os dois cargos
+    no processo (Spec 052)."""
     process_id = await _parallel_process(session)
-    both = await _user(session)
-    for role_key in ('statistician', 'peer_reviewer'):
+    for role_key, title in (
+        ('statistician', 'Preencher Plano estatístico'),
+        ('peer_reviewer', 'Preencher Revisão por pares'),
+    ):
+        holder = await _user(session)
         await grant_cargo(
-            session, process_id=process_id, user=both, role_key=role_key
+            session, process_id=process_id, user=holder, role_key=role_key
         )
-    authenticate(client, both)
-
-    assert _task_titles(client, process_id) == {
-        'Preencher Plano estatístico',
-        'Preencher Revisão por pares',
-    }
+        authenticate(client, holder)
+        assert _task_titles(client, process_id) == {title}
     statuses = {
         act.key: act.status
         for act in await session.scalars(

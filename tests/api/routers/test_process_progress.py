@@ -317,27 +317,6 @@ async def test_lista_sem_filtro_traz_os_dois_processos_com_os_cargos(
 
 
 @pytest.mark.asyncio
-async def test_lista_mostra_processo_uma_vez_com_dois_cargos(
-    client, session, process_retirement_factory
-):
-    user = await _new_user(session)
-    process = await _sponsored_draft(session, process_retirement_factory, user)
-    await grant_cargo(
-        session, process_id=process.id, user=user, role_key='proponent'
-    )
-    authenticate(client, user)
-
-    body = _items(client)
-
-    assert [i['id'] for i in body['data']] == [str(process.id)]
-    assert body['pagination']['total_items'] == 1
-    assert [r['role_key'] for r in body['data'][0]['my_roles']] == [
-        'sponsor',
-        'proponent',
-    ]
-
-
-@pytest.mark.asyncio
 async def test_lista_mostra_processo_encerrado_sem_fase(
     client, session, bracvam_user
 ):

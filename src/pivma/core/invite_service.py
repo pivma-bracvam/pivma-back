@@ -1,11 +1,14 @@
 """Convite de designação por link (Spec 028).
 
-Um convite oferece um papel de processo a um e-mail antes de a pessoa
-necessariamente ter conta no sistema. O aceite cria uma `Assignment` pelo
-mesmo caminho da designação direta (Spec 006) — este módulo nunca duplica
-essa regra, só resolve o que é específico do convite: token, expiração,
-correspondência de e-mail e o ciclo pending/accepted/revoked de uma única
-linha mutável (research.md R1/R2).
+Um convite oferece um papel de processo a um e-mail de quem ainda não tem
+conta. O aceite cria uma `Assignment` pelo mesmo caminho da designação
+direta (Spec 006) — este módulo nunca duplica essa regra, só resolve o que é
+específico do convite: token, expiração, correspondência de e-mail e o ciclo
+pending/accepted/revoked de uma única linha mutável (research.md R1/R2).
+
+O convite para o e-mail de uma conta ativa que comprovou a posse do e-mail
+designa a conta na hora e nasce `accepted` (Spec 052, research R6 e R11).
+Sem essa prova, que hoje nenhuma conta tem, o convite fica pendente.
 """
 
 import hashlib
@@ -13,10 +16,11 @@ import secrets
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.core import contact_verification
 from pivma.core.authorization import LABORATORY_ROLE_KEYS
 from pivma.core.database.models import (
     AuditEvent,
@@ -25,7 +29,10 @@ from pivma.core.database.models import (
     RoleAssignmentInvite,
     User,
 )
-from pivma.core.participant_service import create_assignment
+from pivma.core.participant_service import (
+    create_assignment,
+    queue_assignment_email,
+)
 from pivma.core.process_engine import (
     ConflictError,
     NotFoundError,
@@ -226,6 +233,12 @@ async def create_invite(  # noqa: PLR0913, PLR0917
     Retorna o convite e o token bruto — quem chama devolve o token só nesta
     resposta (e na de reenvio); ele nunca é lido de volta do banco. Com o
     canal `email`, registra também o envio do link (Spec 036).
+
+    Se o e-mail é de uma conta ativa com posse do e-mail comprovada
+    (`contact_verification`), a conta é designada pelo caminho da
+    designação direta e o convite nasce `accepted`, com o e-mail da
+    designação no lugar do link (Spec 052, research R6). Os erros da
+    designação saem antes de qualquer linha do convite.
     """
     if channel == EMAIL_CHANNEL:
         _require_email_channel(settings)
@@ -236,6 +249,27 @@ async def create_invite(  # noqa: PLR0913, PLR0917
         if laboratory.deleted_at is not None:
             raise ConflictError('Laboratório inativo.', code='inactive_entity')
 
+    account = await session.scalar(
+        select(User).where(
+            func.lower(User.email) == email.lower(), User.deleted_at.is_(None)
+        )
+    )
+    if account is not None and not (
+        contact_verification.email_ownership_verified(account)
+    ):
+        account = None
+    assignment = None
+    if account is not None:
+        assignment = await create_assignment(
+            session,
+            process,
+            user_id=account.id,
+            role_key=role_key,
+            laboratory_id=laboratory_id,
+            actor_id=actor_id,
+            source='invite',
+        )
+
     token = generate_invite_token()
     invite = RoleAssignmentInvite(
         process_instance_id=process.id,
@@ -245,8 +279,11 @@ async def create_invite(  # noqa: PLR0913, PLR0917
         expires_at=compute_expires_at(expiration_hours),
         laboratory_id=laboratory_id,
         channel=channel,
-        status=PENDING,
+        status=PENDING if account is None else ACCEPTED,
     )
+    if account is not None:
+        invite.accepted_at = datetime.utcnow()
+        invite.accepted_by = account.id
     invite.set_creation_audit(actor_id)
     session.add(invite)
     try:
@@ -272,7 +309,24 @@ async def create_invite(  # noqa: PLR0913, PLR0917
             },
         )
     )
-    if channel == EMAIL_CHANNEL:
+    if assignment is not None:
+        session.add(
+            AuditEvent(
+                process_instance_id=process.id,
+                user_id=actor_id,
+                event_type='INVITE_ACCEPTED',
+                context_data={
+                    'invite_id': str(invite.id),
+                    'role_key': role_key,
+                    'assignment_id': str(assignment.id),
+                    'existing_account': True,
+                },
+            )
+        )
+        await queue_assignment_email(
+            session, settings, assignment, process, actor_id
+        )
+    elif channel == EMAIL_CHANNEL:
         await _queue_invite_email(
             session, settings, invite, process, token, actor_id
         )

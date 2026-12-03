@@ -36,8 +36,10 @@ from pivma.core.listing import (
     paginate_query,
 )
 from pivma.core.participant_service import (
+    ASSIGNMENT_SUBJECT,
     complete_role_assignment,
     create_assignment,
+    queue_assignment_email,
 )
 from pivma.core.process_engine import (
     IMMUTABLE_PROCESS_STATUSES,
@@ -54,7 +56,10 @@ from pivma.dependencies import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.notifications import ChannelUnavailableError
+from pivma.notifications import (
+    ChannelUnavailableError,
+    cancel_pending_notifications,
+)
 from pivma.schemas import (
     ConflictDeclarationCreate,
     ConflictDeclarationPublic,
@@ -214,6 +219,7 @@ async def create_participant(
     payload: ParticipantAssignmentCreate,
     session: Session,
     current_user: CurrentUser,
+    settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
     if not await can_manage_role_assignment(
@@ -246,6 +252,9 @@ async def create_participant(
         raise not_found(str(e)) from e
     except ConflictError as e:
         raise domain_conflict(e) from e
+    await queue_assignment_email(
+        session, settings, assignment, process, current_user.id
+    )
 
     await session.commit()
     await session.refresh(assignment)
@@ -316,6 +325,12 @@ async def revoke_participant(
     )
     await alert_service.alert_assignment(
         session, alert_service.ASSIGNMENT_REVOKED, assignment, current_user.id
+    )
+    await cancel_pending_notifications(
+        session,
+        subject=(ASSIGNMENT_SUBJECT, assignment.id),
+        reason='cancelled_revoked',
+        actor_id=current_user.id,
     )
     # Na primeira execução, a atribuição fecha na revogação se o cargo
     # continua com alguém designado (Spec 042, research R8 e R14).
