@@ -1,19 +1,25 @@
 <!--
 Sync Impact Report
-- Versão: 1.0.0 → 1.1.0 (MINOR: regra ampliada)
-- Princípios modificados:
-  - III. Segurança, autorização e sigilo: nome químico, CAS e SDS ficam
-    restritos ao Grupo de Seleção de Amostras e ao BraCVAM. Antes, só ao
-    Grupo de Seleção. O Administrador continua sem acesso.
+- Versão: 1.1.0 → 1.2.0 (MINOR: regra nova)
+- Princípios modificados: nenhum
+- Seções modificadas:
+  - Restrições técnicas: regra nova sobre o formato das respostas
+    (referência resumida em vez de identificador solto, listagem sem
+    auditoria quando há detalhe, detalhe com auditoria como referência) e
+    sobre remoção ou
+    troca de tipo de campo de resposta (campo `deprecated` numa entrega
+    anterior e comunicado formal ao frontend).
 - Seções adicionadas: nenhuma
 - Seções removidas: nenhuma
 - Templates: nenhum precisou de alteração; plan-template.md lê a
   constituição no "Constitution Check".
 - Observações:
-  - Emenda aprovada pelo usuário em 2026-11-29 para a Spec 050, que dá ao
-    BraCVAM a edição da Definição e Preparação das Amostras. O usuário pediu
-    a emenda no mesmo PR da Spec 050, como exceção à regra de PR próprio da
-    seção Governança.
+  - Emenda aprovada pelo usuário em 2026-12-04 para as Specs 053 e 054
+    (referências nas respostas da API, em duas fases). A convenção
+    detalhada e as exceções ficam em
+    `manual/referencia/listagens-e-referencias.md`, que a Spec 053 escreve.
+  - A regra substitui a Spec 033 (FR-015), que mantinha os campos de
+    auditoria como identificadores.
 - TODOs: nenhum.
 -->
 
@@ -134,6 +140,14 @@ os agentes passam a confiar nela.
   permissões só muda por migração.
 - Erros DEVEM seguir o formato único `{"detail": {"code", "message"}}`, com
   `fields` nos de validação. Listagens DEVEM seguir o envelope paginado único.
+- Respostas DEVEM seguir a convenção de schemas de
+  `manual/referencia/listagens-e-referencias.md`. Entidade relacionada vem como
+  referência resumida, e não só o identificador, salvo as exceções listadas ali.
+  Item de listagem não traz campos de auditoria quando a entidade tem
+  resposta de detalhe; o detalhe os traz como referência.
+- Remover um campo de resposta ou trocar o tipo dele exige uma entrega anterior
+  com o campo marcado `deprecated` no OpenAPI e um comunicado formal ao
+  frontend, versionado na spec.
 - Envios assíncronos DEVEM ser gravados na mesma transação da operação de negócio.
 - Dependências: `pyproject.toml` é a fonte única; `poetry.lock` e `uv.lock` DEVEM
   estar atualizados.
@@ -165,4 +179,4 @@ os agentes passam a confiar nela.
   - PATCH: redação e correções sem efeito nas regras.
 - A revisão de cada PR DEVE checar o cumprimento desta constituição.
 
-**Version**: 1.1.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-11-29
+**Version**: 1.2.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-12-04
