@@ -412,3 +412,18 @@ Nomes no código: tabelas `collection_templates` e `collection_template_columns`
   2. A matriz cobre as atividades de versões antigas dos templates enquanto houver processo nelas. Sem isso, a negação por padrão as esconde.
   3. Uma regra própria de um processo pediria uma camada de exceção. Nenhuma fonte pede isso hoje.
 - **Validação**: itens 1 a 4 decididos pelo usuário em 2026-12-02; itens 5 a 9, 11 e 12 decididos pela equipe de backend no mesmo dia, sob o item 4; item 10 confirmado pelo usuário no mesmo dia. A explicação vai na descrição da PR da feature. Registrado em `specs/051-access-matrix/spec.md` (Clarifications).
+
+## Referências nas respostas (Specs 053 e 054)
+
+### DECISÃO TÉCNICA
+
+- **Fonte**: revisão dos schemas de resposta pedida pelo usuário em 2026-12-04.
+- **Conflito**: a Spec 033 (FR-015) manteve os campos de auditoria (`created_by`, `updated_by`, `deleted_by`, `assigned_by`, `accepted_by`, `revoked_by`, `actor_user_id` e o `user_id` da linha do tempo) como identificadores. O frontend não consegue mostrar nomes sem outras chamadas: a linha do tempo da triagem não mostra autor, e o detalhe da tarefa traz menos que o resumo da mesma tarefa. Os validadores do frontend descartam o item inteiro quando um campo muda de tipo.
+- **Decisão**:
+  1. **Duas fases**: a Spec 053 só acrescenta referências e marca os campos substituídos como `deprecated` no OpenAPI. A Spec 054 remove os obsoletos.
+  2. **Auditoria**: na Spec 053, cada `*_by` ganha um `*_by_user: UserRef` ao lado. Na Spec 054, `*_by` passa a ser `UserRef` e `*_by_user` sai.
+  3. **Deploy sincronizado**: a Spec 054 sobe junto com a versão do frontend que lê os campos novos, numa data combinada. A janela de quebra está aceita, sem etapa de alias.
+  4. **Resumo e detalhe**: item de listagem não traz auditoria; a resposta de um objeto só a traz como referência. Nos catálogos, a listagem mantém os `*_by` como obsoletos até a Spec 054.
+  5. **Regras no repositório**: a regra curta vai para a constituição (1.2.0, PR próprio); a convenção completa e as exceções ficam em `manual/referencia/listagens-e-referencias.md`; um teste de OpenAPI barra UUID solto novo fora das exceções.
+  6. **Comunicado**: o frontend recebe um comunicado formal em Markdown, versionado em `specs/053-response-refs/comunicado-frontend.md`.
+- **Validação**: itens 1 a 6 decididos pelo usuário em 2026-12-04. Substituem a Spec 033 FR-015. Registrado em `specs/053-response-refs/spec.md` (Clarifications).

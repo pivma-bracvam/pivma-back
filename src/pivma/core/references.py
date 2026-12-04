@@ -8,6 +8,7 @@ referência mostra a situação, não esconde o registro.
 from collections.abc import Iterable
 from uuid import UUID
 
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +38,38 @@ async def user_refs(
             id=row.id, username=row.username, full_name=row.full_name
         )
         for row in rows
+    }
+
+
+async def audit_detail[T: BaseModel](
+    session: AsyncSession, public: BaseModel, detail_cls: type[T], item
+) -> T:
+    """Schema de detalhe a partir do resumo, com a auditoria com nome.
+
+    Cada campo `<x>_by_user` do detalhe sai do `<x>_by` do registro, numa
+    consulta só (Spec 053, R3).
+    """
+    names = [
+        name.removesuffix('_user')
+        for name in detail_cls.model_fields
+        if name.endswith('_by_user')
+    ]
+    ids = {name: getattr(item, name) for name in names}
+    refs = await user_refs(session, ids.values())
+    return detail_cls(**public.model_dump(), **audit_user_refs(refs, **ids))
+
+
+def audit_user_refs(
+    refs: dict[UUID, UserRef], **ids: UUID | None
+) -> dict[str, UserRef | None]:
+    """Referências de auditoria (Spec 053): `created_by` → `created_by_user`.
+
+    Recebe o mapa já carregado por `user_refs`, para a página sair numa
+    consulta só.
+    """
+    return {
+        f'{name}_user': refs.get(value) if value is not None else None
+        for name, value in ids.items()
     }
 
 

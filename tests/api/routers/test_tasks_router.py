@@ -143,3 +143,34 @@ async def test_task_due_date_is_populated_from_template_sla(client, session):
     # `GET /tasks` e `GET /tasks/{id}` não podem divergir para a mesma
     # tarefa (FR-003 aplicado ao par de endpoints).
     assert datetime.fromisoformat(detail_due_date) == list_due_date
+
+
+@pytest.mark.asyncio
+async def test_task_detail_brings_same_process_and_phase_as_listing(
+    client, session
+):
+    """Spec 053, US2: o usuário abre a tarefa da lista e encontra o mesmo
+    processo e a mesma etapa, sem buscar o processo à parte."""
+    await bootstrap_all_templates(session)
+    user = UserFactory()
+    session.add(user)
+    await session.commit()
+    authenticate(client, user)
+    process_id = client.post(
+        '/processes',
+        json={'template_key': 'pre_validated_method', 'title': 'Detalhe'},
+        headers=TRUSTED_ORIGIN,
+    ).json()['id']
+
+    # 1. O usuário vê a tarefa na lista.
+    [listed] = client.get('/tasks', params={'process_id': process_id}).json()[
+        'data'
+    ]
+
+    # 2. Abre a tarefa e encontra o mesmo processo e a mesma etapa.
+    response = client.get(f'/tasks/{listed["id"]}')
+    assert response.status_code == HTTPStatus.OK, response.text
+    detail = response.json()
+    assert detail['process'] == listed['process']
+    assert detail['phase'] == listed['phase']
+    assert detail['process_id'] == detail['process']['id'] == process_id

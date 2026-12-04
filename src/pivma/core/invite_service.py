@@ -32,7 +32,7 @@ from pivma.core.process_engine import (
     _find_role_assignment_activity,  # noqa: PLC2701
     _maybe_close_role_assignment_activity,  # noqa: PLC2701
 )
-from pivma.core.references import laboratory_refs
+from pivma.core.references import audit_user_refs, laboratory_refs, user_refs
 from pivma.core.settings import Settings
 from pivma.notifications.channels import email_channel_available
 from pivma.notifications.renderers import INVITE_EMAIL
@@ -99,7 +99,8 @@ async def invite_public_kwargs(
     process = await session.get(ProcessInstance, invite.process_instance_id)
     laboratories = await laboratory_refs(session, [invite.laboratory_id])
     deliveries = await latest_by_subject(session, INVITE_SUBJECT, [invite.id])
-    return _invite_fields(invite, process, laboratories, deliveries)
+    people = await user_refs(session, _audit_ids([invite]))
+    return _invite_fields(invite, process, laboratories, deliveries, people)
 
 
 async def invite_publics(
@@ -114,11 +115,20 @@ async def invite_publics(
     deliveries = await latest_by_subject(
         session, INVITE_SUBJECT, [invite.id for invite in invites]
     )
+    people = await user_refs(session, _audit_ids(invites))
     return [
         InvitePublic(
-            **_invite_fields(invite, process, laboratories, deliveries)
+            **_invite_fields(invite, process, laboratories, deliveries, people)
         )
         for invite in invites
+    ]
+
+
+def _audit_ids(invites) -> list[UUID | None]:
+    return [
+        value
+        for invite in invites
+        for value in (invite.created_by, invite.accepted_by, invite.revoked_by)
     ]
 
 
@@ -135,7 +145,9 @@ def _delivery(notification) -> InviteDeliveryPublic | None:
     )
 
 
-def _invite_fields(invite, process, laboratories, deliveries) -> dict:
+def _invite_fields(  # noqa: PLR0913, PLR0917
+    invite, process, laboratories, deliveries, people
+) -> dict:
     return {
         'id': invite.id,
         'process': ProcessRef(
@@ -155,6 +167,12 @@ def _invite_fields(invite, process, laboratories, deliveries) -> dict:
         'revoked_at': invite.revoked_at,
         'revoked_by': invite.revoked_by,
         'delivery': _delivery(deliveries.get(invite.id)),
+        **audit_user_refs(
+            people,
+            created_by=invite.created_by,
+            accepted_by=invite.accepted_by,
+            revoked_by=invite.revoked_by,
+        ),
     }
 
 

@@ -293,9 +293,12 @@ async def get_task_detail(
         .join(ActivityInstance.process_instance)
         .where(Task.id == id, Task.deleted_at.is_(None))
         .options(
-            selectinload(Task.activity_run).selectinload(
-                ActivityRun.activity_instance
-            )
+            selectinload(Task.activity_run)
+            .selectinload(ActivityRun.activity_instance)
+            .selectinload(ActivityInstance.phase),
+            selectinload(Task.activity_run)
+            .selectinload(ActivityRun.activity_instance)
+            .selectinload(ActivityInstance.process_instance),
         )
     )
     visibility = await process_visibility_clause(session, current_user.id)
@@ -315,9 +318,14 @@ async def get_task_detail(
         raise http_error(HTTPStatus.NOT_FOUND, 'Tarefa não encontrada.') from e
     is_blocked = act.status == 'BLOCKED'
 
+    process = act.process_instance
     return TaskDetail(
         id=t.id,
-        process_id=act.process_instance_id,
+        process_id=process.id,
+        process=ProcessRef(
+            id=process.id, code=process.code, title=process.title
+        ),
+        phase=PhaseRef(key=act.phase.key, order=act.phase.order_index),
         activity_key=act.key,
         activity_run_number=t.activity_run.run_number,
         title=t.title,

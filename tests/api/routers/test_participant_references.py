@@ -11,10 +11,14 @@ from sqlalchemy.engine import Engine
 
 from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
 from pivma.core.database.models import User
-from tests.api.routers.test_invites_router import create_invite
+from tests.api.routers.test_invites_router import (
+    create_invite,
+    revoke_invite_req,
+)
 from tests.api.routers.test_participant_router import (
     ORIGIN,
     _process_in_planning_phase,
+    create_participant,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user
@@ -247,3 +251,120 @@ async def test_participant_list_queries_do_not_grow_with_items(
         _participants(client, large.id)
 
     assert len(large_selects) == len(small_selects)
+
+
+# --- Spec 053, US3: quem designou, convidou, aceitou e revogou ---
+
+
+def _person(user):
+    return {
+        'id': str(user.id),
+        'username': user.username,
+        'full_name': user.full_name,
+    }
+
+
+@pytest.mark.asyncio
+async def test_assignment_brings_who_assigned_without_email(
+    client, session, bracvam_user
+):
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    sponsor = await _user(session)
+    authenticate(client, bracvam_user)
+
+    created = create_participant(client, process_id, sponsor.id, 'sponsor')
+
+    assert created.status_code == HTTPStatus.CREATED, created.text
+    assert created.json()['assigned_by_user'] == _person(bracvam_user)
+    [listed] = [
+        p
+        for p in _participants(client, process_id)
+        if p['user']['id'] == str(sponsor.id)
+    ]
+    assert listed['assigned_by_user'] == _person(bracvam_user)
+    assert listed['assigned_by'] == listed['assigned_by_user']['id']
+    history = client.get(
+        f'/processes/{process_id}/participants/history'
+    ).json()['data']
+    [item] = [
+        h for h in history if h['assignment']['user']['id'] == str(sponsor.id)
+    ]
+    assert item['assignment']['assigned_by_user'] == _person(bracvam_user)
+    assert bracvam_user.email not in json.dumps(history)
+
+
+@pytest.mark.asyncio
+async def test_invite_brings_who_created_revoked_and_accepted(
+    client, session, bracvam_user
+):
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    authenticate(client, bracvam_user)
+
+    # Criado: quem convidou; ninguém aceitou nem revogou.
+    created = create_invite(
+        client, process_id, 'revogado@exemplo.org', 'sponsor'
+    ).json()
+    assert created['created_by_user'] == _person(bracvam_user)
+    assert created['accepted_by_user'] is None
+    assert created['revoked_by_user'] is None
+    [listed] = client.get(
+        f'/processes/{process_id}/participants/invites'
+    ).json()['data']
+    assert listed['created_by_user'] == _person(bracvam_user)
+
+    # Revogado: quem revogou.
+    revoked = revoke_invite_req(client, process_id, created['id']).json()
+    assert revoked['revoked_by_user'] == _person(bracvam_user)
+    assert revoked['revoked_by'] == revoked['revoked_by_user']['id']
+
+    # Aceito: a própria pessoa convidada.
+    token = create_invite(
+        client, process_id, 'aceito@exemplo.org', 'collaborator'
+    ).json()['token']
+    invitee = await _user(session, email='aceito@exemplo.org')
+    authenticate(client, invitee)
+    accepted = client.post(f'/invites/{token}/accept', headers=ORIGIN)
+    assert accepted.status_code == HTTPStatus.OK, accepted.text
+    assert accepted.json()['invite']['accepted_by_user'] == _person(invitee)
+
+
+@pytest.mark.asyncio
+async def test_invite_list_queries_do_not_grow_with_items(
+    client, session, manager
+):
+    small, _, laboratory, _ = await _process_with_lab(session)
+    large, _, _, _ = await _process_with_lab(session)
+    for process, count in ((small, 1), (large, 10)):
+        for _ in range(count):
+            creator = await _user(session)
+            invite = InviteFactory(
+                process=process,
+                laboratory=laboratory,
+                role_key='participating_laboratory',
+            )
+            invite.set_creation_audit(creator.id)
+            session.add(invite)
+    await session.commit()
+
+    # A autorização por convite já consulta por item (dívida fora da Spec
+    # 053); aqui contam só as consultas de pessoas das referências.
+    def _people(statements):
+        return [
+            s
+            for s in statements
+            if s.lstrip().startswith(
+                'SELECT users.id, users.username, users.full_name'
+            )
+        ]
+
+    authenticate(client, manager)
+    with _count_selects() as small_selects:
+        client.get(f'/processes/{small.id}/participants/invites')
+    with _count_selects() as large_selects:
+        client.get(f'/processes/{large.id}/participants/invites')
+
+    assert len(_people(large_selects)) == len(_people(small_selects)) == 1

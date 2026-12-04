@@ -6,6 +6,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_adhoc_evaluator_adhoc_evaluator",
@@ -45,6 +50,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "regulatory_observer",
+          "assigned_by_user": {
+            "full_name": "regulatory_observer",
+            "id": "regulatory_observer",
+            "username": "regulatory_observer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_regulatory_observer_regulatory_observer",
@@ -67,6 +77,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "peer_reviewer",
+          "assigned_by_user": {
+            "full_name": "peer_reviewer",
+            "id": "peer_reviewer",
+            "username": "peer_reviewer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_peer_reviewer_peer_reviewer",
@@ -89,6 +104,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "study_manager",
+          "assigned_by_user": {
+            "full_name": "study_manager",
+            "id": "study_manager",
+            "username": "study_manager"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_study_manager_study_manager",
@@ -111,6 +131,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_b",
@@ -142,6 +167,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_a",
@@ -173,6 +203,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_lead_laboratory_lab_a",
@@ -204,6 +239,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_adhoc_evaluator_adhoc_evaluator",
@@ -226,6 +266,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_collaborator_collaborator",
@@ -248,6 +293,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_statistician_statistician",
@@ -270,6 +320,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sample_selection_group_sample_selection_group",
@@ -292,6 +347,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sponsor_sponsor",
@@ -314,6 +374,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_group_manager_group_manager",
@@ -336,6 +401,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_proponent_proponent",
@@ -375,6 +445,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "regulatory_observer",
+          "assigned_by_user": {
+            "full_name": "regulatory_observer",
+            "id": "regulatory_observer",
+            "username": "regulatory_observer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_regulatory_observer_regulatory_observer",
@@ -397,6 +472,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "peer_reviewer",
+          "assigned_by_user": {
+            "full_name": "peer_reviewer",
+            "id": "peer_reviewer",
+            "username": "peer_reviewer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_peer_reviewer_peer_reviewer",
@@ -419,6 +499,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "study_manager",
+          "assigned_by_user": {
+            "full_name": "study_manager",
+            "id": "study_manager",
+            "username": "study_manager"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_study_manager_study_manager",
@@ -441,6 +526,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_b",
@@ -472,6 +562,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_a",
@@ -503,6 +598,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_lead_laboratory_lab_a",
@@ -534,6 +634,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_adhoc_evaluator_adhoc_evaluator",
@@ -556,6 +661,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_collaborator_collaborator",
@@ -578,6 +688,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_statistician_statistician",
@@ -600,6 +715,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sample_selection_group_sample_selection_group",
@@ -622,6 +742,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sponsor_sponsor",
@@ -644,6 +769,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_group_manager_group_manager",
@@ -666,6 +796,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_proponent_proponent",
@@ -705,6 +840,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_collaborator_collaborator",
@@ -744,6 +884,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "regulatory_observer",
+          "assigned_by_user": {
+            "full_name": "regulatory_observer",
+            "id": "regulatory_observer",
+            "username": "regulatory_observer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_regulatory_observer_regulatory_observer",
@@ -766,6 +911,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "peer_reviewer",
+          "assigned_by_user": {
+            "full_name": "peer_reviewer",
+            "id": "peer_reviewer",
+            "username": "peer_reviewer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_peer_reviewer_peer_reviewer",
@@ -788,6 +938,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "study_manager",
+          "assigned_by_user": {
+            "full_name": "study_manager",
+            "id": "study_manager",
+            "username": "study_manager"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_study_manager_study_manager",
@@ -810,6 +965,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_b",
@@ -841,6 +1001,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_a",
@@ -872,6 +1037,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_lead_laboratory_lab_a",
@@ -903,6 +1073,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_adhoc_evaluator_adhoc_evaluator",
@@ -925,6 +1100,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_collaborator_collaborator",
@@ -947,6 +1127,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_statistician_statistician",
@@ -969,6 +1154,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sample_selection_group_sample_selection_group",
@@ -991,6 +1181,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sponsor_sponsor",
@@ -1013,6 +1208,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_group_manager_group_manager",
@@ -1035,6 +1235,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_proponent_proponent",
@@ -1074,6 +1279,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_a",
@@ -1105,6 +1315,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_lead_laboratory_lab_a",
@@ -1153,6 +1368,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_participating_laboratory_lab_b",
@@ -1201,6 +1421,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "peer_reviewer",
+          "assigned_by_user": {
+            "full_name": "peer_reviewer",
+            "id": "peer_reviewer",
+            "username": "peer_reviewer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_peer_reviewer_peer_reviewer",
@@ -1240,6 +1465,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_proponent_proponent",
@@ -1279,6 +1509,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "regulatory_observer",
+          "assigned_by_user": {
+            "full_name": "regulatory_observer",
+            "id": "regulatory_observer",
+            "username": "regulatory_observer"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_regulatory_observer_regulatory_observer",
@@ -1318,6 +1553,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sample_selection_group_sample_selection_group",
@@ -1357,6 +1597,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_sponsor_sponsor",
@@ -1396,6 +1641,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "proponent",
+          "assigned_by_user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_statistician_statistician",
@@ -1435,6 +1685,11 @@
           "active": true,
           "assigned_at": "<data>",
           "assigned_by": "study_manager",
+          "assigned_by_user": {
+            "full_name": "study_manager",
+            "id": "study_manager",
+            "username": "study_manager"
+          },
           "effective": true,
           "has_conflict": null,
           "id": "assignment_study_manager_study_manager",
@@ -6802,6 +7057,7 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": null,
           "user_id": null
         },
         {
@@ -6817,6 +7073,7 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_20",
           "occurred_at": "<data>",
+          "user": null,
           "user_id": null
         },
         {
@@ -6829,6 +7086,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -6857,6 +7119,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -6872,6 +7139,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_2",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -6882,6 +7154,11 @@
           "event_type": "SUBMISSION_SUBMITTED",
           "id": "event_3",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -6894,6 +7171,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_4",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -6904,6 +7186,11 @@
           "event_type": "TRIAGE_APPROVED",
           "id": "event_5",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6916,6 +7203,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_6",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6928,6 +7220,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_7",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6940,6 +7237,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_8",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6952,6 +7254,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_9",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6964,6 +7271,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_10",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6976,6 +7288,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_11",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -6988,6 +7305,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_12",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7000,6 +7322,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_13",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7015,6 +7342,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_14",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7030,6 +7362,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_15",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7045,6 +7382,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_16",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7060,6 +7402,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_17",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7072,6 +7419,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_18",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7087,6 +7439,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_19",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7102,6 +7459,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_20",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7117,6 +7479,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_21",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7132,6 +7499,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_22",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7144,6 +7516,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_23",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7159,6 +7536,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_24",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7170,6 +7552,11 @@
           "event_type": "FORM_SUBMITTED",
           "id": "event_25",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "statistician",
+            "id": "statistician",
+            "username": "statistician"
+          },
           "user_id": "statistician"
         },
         {
@@ -7180,6 +7567,11 @@
           "event_type": "SAMPLE_SUBSTANCE_REGISTERED",
           "id": "event_26",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7195,6 +7587,11 @@
           "event_type": "SAMPLE_CODES_GENERATED",
           "id": "event_27",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7208,6 +7605,11 @@
           "event_type": "SAMPLE_DEFINITION_COMPLETED",
           "id": "event_28",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7220,6 +7622,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_29",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7232,6 +7639,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7243,6 +7655,11 @@
           "event_type": "STRUCTURE_APPROVED",
           "id": "event_31",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -7271,6 +7688,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7286,6 +7708,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_2",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7296,6 +7723,11 @@
           "event_type": "SUBMISSION_SUBMITTED",
           "id": "event_3",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7308,6 +7740,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_4",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7318,6 +7755,11 @@
           "event_type": "TRIAGE_APPROVED",
           "id": "event_5",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7330,6 +7772,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_6",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7342,6 +7789,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_7",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7354,6 +7806,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_8",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7366,6 +7823,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_9",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7378,6 +7840,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_10",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7390,6 +7857,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_11",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7402,6 +7874,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_12",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7414,6 +7891,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_13",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7429,6 +7911,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_14",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7444,6 +7931,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_15",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7459,6 +7951,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_16",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7474,6 +7971,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_17",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7486,6 +7988,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_18",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7501,6 +8008,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_19",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7516,6 +8028,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_20",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7531,6 +8048,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_21",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7546,6 +8068,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_22",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7558,6 +8085,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_23",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7573,6 +8105,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_24",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7584,6 +8121,11 @@
           "event_type": "FORM_SUBMITTED",
           "id": "event_25",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "statistician",
+            "id": "statistician",
+            "username": "statistician"
+          },
           "user_id": "statistician"
         },
         {
@@ -7594,6 +8136,11 @@
           "event_type": "SAMPLE_SUBSTANCE_REGISTERED",
           "id": "event_26",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7609,6 +8156,11 @@
           "event_type": "SAMPLE_CODES_GENERATED",
           "id": "event_27",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7622,6 +8174,11 @@
           "event_type": "SAMPLE_DEFINITION_COMPLETED",
           "id": "event_28",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7634,6 +8191,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_29",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7646,6 +8208,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7657,6 +8224,11 @@
           "event_type": "STRUCTURE_APPROVED",
           "id": "event_31",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -7685,6 +8257,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7700,6 +8277,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_19",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7712,6 +8294,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -7740,6 +8327,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7755,6 +8347,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_2",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7767,6 +8364,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_8",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7779,6 +8381,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_9",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7791,6 +8398,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_10",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7803,6 +8415,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_11",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7815,6 +8432,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_12",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7827,6 +8449,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_13",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7842,6 +8469,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_14",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7857,6 +8489,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_15",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7872,6 +8509,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_16",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7887,6 +8529,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_17",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7902,6 +8549,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_19",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7917,6 +8569,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_20",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7932,6 +8589,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_21",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7947,6 +8609,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_22",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7962,6 +8629,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_24",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -7974,6 +8646,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_29",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -7986,6 +8663,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         },
         {
@@ -7997,6 +8679,11 @@
           "event_type": "STRUCTURE_APPROVED",
           "id": "event_31",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8025,6 +8712,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8040,6 +8732,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_21",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8055,6 +8752,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_22",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8067,6 +8769,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8095,6 +8802,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8110,6 +8822,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_24",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8122,6 +8839,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8150,6 +8872,7 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": null,
           "user_id": null
         },
         {
@@ -8162,6 +8885,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8190,6 +8918,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8205,6 +8938,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_2",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8215,6 +8953,11 @@
           "event_type": "SUBMISSION_SUBMITTED",
           "id": "event_3",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8227,6 +8970,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_4",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8237,6 +8985,7 @@
           "event_type": "TRIAGE_APPROVED",
           "id": "event_5",
           "occurred_at": "<data>",
+          "user": null,
           "user_id": null
         },
         {
@@ -8249,6 +8998,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8277,6 +9031,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8289,6 +9048,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8317,6 +9081,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8332,6 +9101,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_16",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8344,6 +9118,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_23",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8354,6 +9133,11 @@
           "event_type": "SAMPLE_SUBSTANCE_REGISTERED",
           "id": "event_26",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -8369,6 +9153,11 @@
           "event_type": "SAMPLE_CODES_GENERATED",
           "id": "event_27",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -8382,6 +9171,11 @@
           "event_type": "SAMPLE_DEFINITION_COMPLETED",
           "id": "event_28",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "sample_selection_group",
+            "id": "sample_selection_group",
+            "username": "sample_selection_group"
+          },
           "user_id": "sample_selection_group"
         },
         {
@@ -8394,6 +9188,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8422,6 +9221,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8437,6 +9241,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_15",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8449,6 +9258,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8477,6 +9291,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8492,6 +9311,11 @@
           "event_type": "PARTICIPANT_ASSIGNED",
           "id": "event_17",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8504,6 +9328,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_18",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8515,6 +9344,11 @@
           "event_type": "FORM_SUBMITTED",
           "id": "event_25",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "statistician",
+            "id": "statistician",
+            "username": "statistician"
+          },
           "user_id": "statistician"
         },
         {
@@ -8527,6 +9361,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],
@@ -8555,6 +9394,11 @@
           "event_type": "PROCESS_CREATED",
           "id": "event_1",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "proponent",
+            "id": "proponent",
+            "username": "proponent"
+          },
           "user_id": "proponent"
         },
         {
@@ -8567,6 +9411,11 @@
           "event_type": "ACTIVITY_UNBLOCKED",
           "id": "event_30",
           "occurred_at": "<data>",
+          "user": {
+            "full_name": "bracvam",
+            "id": "bracvam",
+            "username": "bracvam"
+          },
           "user_id": "bracvam"
         }
       ],

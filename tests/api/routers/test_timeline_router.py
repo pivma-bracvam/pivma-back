@@ -153,3 +153,48 @@ async def test_timeline_hides_events_of_activities_without_view_after_triage(
     assert any(
         e['event_type'] == 'SUBMISSION_SUBMITTED' for e in (proponent_events)
     )
+
+
+@pytest.mark.asyncio
+async def test_timeline_event_brings_author_ref_without_email(
+    client, session, bracvam_user
+):
+    """Spec 053, FR-001: o autor visível vem como referência resumida."""
+    await bootstrap_all_templates(session)
+    proponente = UserFactory()
+    session.add(proponente)
+    await session.commit()
+    authenticate(client, proponente)
+    process_id = client.post(
+        '/processes',
+        json={'template_key': 'pre_validated_method', 'title': 'Autor'},
+        headers=TRUSTED_ORIGIN,
+    ).json()['id']
+
+    authenticate(client, bracvam_user)
+    response = client.get(f'/processes/{process_id}/timeline')
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    [created] = [
+        e
+        for e in response.json()['data']
+        if e['event_type'] == 'PROCESS_CREATED'
+    ]
+    assert created['user'] == {
+        'id': str(proponente.id),
+        'username': proponente.username,
+        'full_name': proponente.full_name,
+    }
+    assert created['user_id'] == str(proponente.id)
+    assert proponente.email not in response.text
+
+
+def test_timeline_user_id_is_deprecated_in_openapi():
+    from pivma import app  # noqa: PLC0415
+
+    props = app.openapi()['components']['schemas']['TimelineEvent'][
+        'properties'
+    ]
+
+    assert props['user_id']['deprecated'] is True
+    assert 'deprecated' not in props['user']

@@ -416,19 +416,8 @@ async def _serialize(
         for c in await _active_codes(session, process_id)
         if c.substance_id in substance_ids
     ]
-    lab_ids = {c.laboratory_id for c in codes}
-    lab_names = (
-        dict(
-            (
-                await session.execute(
-                    select(Laboratory.id, Laboratory.name)
-                    .where(Laboratory.id.in_(lab_ids))
-                    .execution_options(skip_soft_delete_filter=True)
-                )
-            ).all()
-        )
-        if lab_ids
-        else {}
+    laboratories = await laboratory_refs(
+        session, {c.laboratory_id for c in codes}
     )
     artifact_ids = {s.sds_artifact_id for s in substances if s.sds_artifact_id}
     artifacts = (
@@ -443,7 +432,7 @@ async def _serialize(
     )
     codes_by_substance: dict[UUID, list[BlindSampleCode]] = {}
     for code in sorted(
-        codes, key=lambda c: (lab_names.get(c.laboratory_id, ''), c.code)
+        codes, key=lambda c: (laboratories[c.laboratory_id].name, c.code)
     ):
         codes_by_substance.setdefault(code.substance_id, []).append(code)
 
@@ -479,7 +468,8 @@ async def _serialize(
                 {
                     'code': code.code,
                     'laboratory_id': code.laboratory_id,
-                    'laboratory_name': lab_names.get(code.laboratory_id, ''),
+                    'laboratory_name': laboratories[code.laboratory_id].name,
+                    'laboratory': laboratories[code.laboratory_id],
                 }
                 for code in codes_by_substance.get(substance.id, [])
             ],

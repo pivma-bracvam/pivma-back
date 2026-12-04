@@ -1323,3 +1323,33 @@ async def test_list_substances_returns_reserve_and_new_fields(session, client):
     assert first['ghs_hazard_pictograms'] == ['GHS02']
     assert second['reserve_vials_count'] == 0
     assert second['ghs_hazard_pictograms'] == []
+
+
+# ---------------------------------------------------------------------------
+# Spec 053, US4 — laboratório do código cego como referência
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_selector_sees_blind_code_laboratory_as_reference(
+    session, client
+):
+    ctx = await _ready(session, client, lab_count=2)
+
+    # 1. O Grupo de Seleção cadastra a substância e os códigos saem.
+    _created(client, ctx.process_id)
+
+    # 2. Ao ler as substâncias, vê cada laboratório no formato de referência.
+    response = client.get(_url(ctx.process_id))
+    assert response.status_code == HTTPStatus.OK, response.text
+    [substance] = response.json()['substances']
+    labs = {str(lab.id): lab for lab in ctx.labs}
+    for code in substance['blind_codes']:
+        lab = labs[code['laboratory']['id']]
+        assert code['laboratory']['name'] == lab.name
+        assert code['laboratory']['active'] is True
+        assert code['laboratory']['institution']['id'] == str(
+            lab.institution_id
+        )
+        assert code['laboratory_id'] == code['laboratory']['id']
+        assert code['laboratory_name'] == code['laboratory']['name']

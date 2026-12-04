@@ -62,7 +62,7 @@ a triagem, mas não vê as atividades de designação da Fase 2.
 ## Quem aparece na linha do tempo
 
 A linha do tempo guarda o autor de cada evento, mas a resposta o omite
-(`user_id` nulo) em dois casos:
+(`user` e `user_id` nulos) em dois casos:
 
 - Sem a permissão `triage.review`, você não vê quem decidiu a triagem:
   `TRIAGE_APPROVED`, `TRIAGE_REJECTED`, `REVISION_REQUESTED`,

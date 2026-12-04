@@ -73,7 +73,7 @@ from pivma.core.process_progress import (
     viewer_assignments,
     viewer_roles,
 )
-from pivma.core.references import laboratory_refs, template_refs
+from pivma.core.references import laboratory_refs, template_refs, user_refs
 from pivma.dependencies import CurrentUser, Session, TrustedOrigin
 from pivma.schemas import (
     CreateProcessRequest,
@@ -963,21 +963,26 @@ async def get_process_timeline(
         per_page,
     )
     hidden_authors = await _hidden_authors(session, current_user, id)
+    # Uma regra só para `user_id` e `user`: a referência nunca mostra o
+    # autor que o identificador esconde (Spec 053, R5).
+    authors = {
+        e.id: (
+            None
+            if e.user_id in hidden_authors
+            or (not reviews_triage and e.event_type in TRIAGE_AUTHOR_EVENTS)
+            else e.user_id
+        )
+        for e in events
+    }
+    people = await user_refs(session, authors.values())
 
     return TimelineListResponse(
         data=[
             TimelineEvent(
                 id=e.id,
                 event_type=e.event_type,
-                user_id=(
-                    None
-                    if e.user_id in hidden_authors
-                    or (
-                        not reviews_triage
-                        and e.event_type in TRIAGE_AUTHOR_EVENTS
-                    )
-                    else e.user_id
-                ),
+                user_id=authors[e.id],
+                user=people.get(authors[e.id]),
                 activity_run_id=e.activity_run_id,
                 occurred_at=e.occurred_at,
                 context_data=e.context_data,
