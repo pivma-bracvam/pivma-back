@@ -17,6 +17,24 @@ from pydantic import (
 
 USERNAME_PATTERN = r'^[A-Za-z0-9._-]+$'
 email_adapter = TypeAdapter(EmailStr)
+
+
+def plain_email(value):
+    """Valida o e-mail e o devolve como digitado, sem espaços nas pontas.
+
+    Recusa a forma com nome (`Maria <maria@x.org>`): o `EmailStr` a aceita e
+    a reduz ao endereço, mas a string gravada inteira não bate com o e-mail
+    da conta no convite nem no login.
+    """
+    if not isinstance(value, str):
+        return value
+    trimmed = value.strip()
+    if '<' in trimmed:
+        raise ValueError('Informe só o endereço de e-mail, sem nome.')
+    email_adapter.validate_python(trimmed)
+    return trimmed
+
+
 FullNameValue = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=255),
@@ -133,11 +151,7 @@ class UserSchema(BaseModel):
     @field_validator('email', mode='before')
     @classmethod
     def validate_email_preserving_case(cls, value):
-        if not isinstance(value, str):
-            return value
-        trimmed = value.strip()
-        email_adapter.validate_python(trimmed)
-        return trimmed
+        return plain_email(value)
 
     @field_validator('password')
     @classmethod
@@ -176,11 +190,7 @@ class UserUpdate(BaseModel):
     @field_validator('email', mode='before')
     @classmethod
     def validate_email_preserving_case(cls, value):
-        if not isinstance(value, str):
-            return value
-        trimmed = value.strip()
-        email_adapter.validate_python(trimmed)
-        return trimmed
+        return plain_email(value)
 
     @field_validator('password')
     @classmethod
@@ -259,11 +269,7 @@ class ForgotPasswordRequest(BaseModel):
     @field_validator('email', mode='before')
     @classmethod
     def validate_email_preserving_case(cls, value):
-        if not isinstance(value, str):
-            return value
-        trimmed = value.strip()
-        email_adapter.validate_python(trimmed)
-        return trimmed
+        return plain_email(value)
 
 
 class ForgotPasswordResponse(BaseModel):
@@ -1176,11 +1182,7 @@ class InviteCreate(BaseModel):
     @field_validator('email', mode='before')
     @classmethod
     def validate_email_preserving_case(cls, value):
-        if not isinstance(value, str):
-            return value
-        trimmed = value.strip()
-        email_adapter.validate_python(trimmed)
-        return trimmed
+        return plain_email(value)
 
     @field_validator('laboratory_id')
     @classmethod

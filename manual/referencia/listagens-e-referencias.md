@@ -90,7 +90,10 @@ em andamento, que não têm tarefa aberta nesse intervalo.
 `GET /users/{id}/process-roles` traz um item por processo, com `process`
 (`id`, `code`, `title`, `status`) e `roles`. Cada cargo traz `id` (o da
 designação), `role_key`, `laboratory` (`null` fora dos cargos de
-laboratório), `assigned_at` e `revoked_at`.
+laboratório), `assigned_at` e `revoked_at`. Com `active=true`, `roles` tem
+um cargo por processo, porque cada pessoa ocupa no máximo um cargo ativo em
+cada processo. Com `active=false`, o processo pode trazer vários cargos
+revogados.
 
 | Filtro | Valores | Padrão |
 |---|---|---|

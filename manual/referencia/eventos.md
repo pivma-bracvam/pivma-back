@@ -26,8 +26,10 @@ flowchart TD
 - `FIELD_REVIEWED` só aparece para quem tem a permissão `triage.review`.
 - `INVITE_CREATED`, `INVITE_RESENT` e `INVITE_REVOKED` só aparecem para quem
   gerencia participantes. `INVITE_ACCEPTED` aparece também para quem aceitou.
-- `NOTIFICATION_*` do envio de um convite por e-mail só aparece para quem
-  gerencia participantes. O cancelamento no aceite traz o autor do aceite.
+- `NOTIFICATION_*` do envio de um convite ou de uma designação por e-mail
+  (`subject_type` `role_assignment_invite` ou `participant_assignment`) só
+  aparece para quem gerencia participantes. O cancelamento no aceite traz o
+  autor do aceite.
 
 - A execução de outro laboratório só aparece para cargo listado em
   `all_laboratories.view` da [matriz de acesso](matriz-de-acesso.md).
@@ -95,6 +97,7 @@ para quem precisa saber. Ler um alert não grava evento aqui.
 | `SAMPLE_RECEIPT_REGISTERED` | `laboratory_id`, `blind_sample_code_id`, `receipt_id`, `conforming`, `deviations` |
 | `SAMPLE_NONCONFORMITY_RESOLVED` | `nonconformity_id`, `laboratory_id`, `decision` |
 | `SAMPLE_VIAL_RESENT` | `nonconformity_id`, `laboratory_id`, `replacement_code_id`, `reserve_vials_count` |
-| `NOTIFICATION_*` | `notification_id`, `kind`, `channel`; nunca destinatário ou conteúdo |
+| `INVITE_ACCEPTED` | `invite_id`, `role_key`, `assignment_id`; `existing_account: true` quando o convite designa na hora uma conta que comprovou a posse do e-mail, o que hoje não acontece |
+| `NOTIFICATION_*` | `notification_id`, `kind`, `channel`, `subject_type`, `subject_id`; nunca destinatário ou conteúdo |
 
 Eventos de efetividade só são gravados em processos em andamento.

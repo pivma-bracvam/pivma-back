@@ -32,7 +32,11 @@ async def _user(session):
 
 
 async def study_team(session, *, lab_count: int) -> SimpleNamespace:
-    """Templates carregados e as pessoas dos oito cargos da Etapa 2."""
+    """Templates carregados e as pessoas dos oito cargos da Etapa 2.
+
+    O líder do primeiro laboratório é uma pessoa à parte: cada pessoa ocupa
+    um cargo no processo (Spec 052).
+    """
     await bootstrap_all_templates(session)
     laboratories = [await new_laboratory(session) for _ in range(lab_count)]
     return SimpleNamespace(
@@ -45,6 +49,7 @@ async def study_team(session, *, lab_count: int) -> SimpleNamespace:
         adhoc=await _user(session),
         laboratories=laboratories,
         lab_users=[await lab_user(session, lab) for lab in laboratories],
+        lead_user=await lab_user(session, laboratories[0]),
     )
 
 
@@ -136,7 +141,7 @@ def complete_study_team(client, team, process_id, bracvam_user) -> None:
     designate(
         client,
         process_id,
-        team.lab_users[0],
+        team.lead_user,
         'lead_laboratory',
         team.laboratories[0],
     )

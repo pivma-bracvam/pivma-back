@@ -14,10 +14,13 @@ from pivma.core.database.models import (
     AccessProfilePermission,
     ActivityInstance,
     ActivityRun,
+    Alert,
     Assignment,
     AuditEvent,
+    Notification,
     Permission,
     ProcessInstance,
+    RoleAssignmentInvite,
     UserAccessProfile,
 )
 from pivma.core.security import create_access_token
@@ -307,6 +310,7 @@ async def test_sequential_active_duplicate_returns_409(
         client, process.id, other_user.id, 'study_manager'
     )
     assert duplicate.status_code == HTTPStatus.CONFLICT
+    assert duplicate.json()['detail']['code'] == 'role_already_held'
 
 
 @pytest.mark.asyncio
@@ -636,7 +640,10 @@ async def test_history_orders_cycles_by_assignment_descending(
     await grant_participants_management(session, user)
     process = await create_process(session)
     authenticate(client, user)
-    create_participant(client, process.id, other_user.id, 'study_manager')
+    first = create_participant(
+        client, process.id, other_user.id, 'study_manager'
+    ).json()
+    revoke_participant(client, process.id, first['id'])
     create_participant(client, process.id, other_user.id, 'statistician')
 
     history = client.get(
@@ -696,7 +703,8 @@ async def test_history_pagination_applies_pages_without_repeats(
     process = await create_process(session)
     authenticate(client, user)
     for role in ('study_manager', 'statistician', 'peer_reviewer'):
-        create_participant(client, process.id, other_user.id, role)
+        created = create_participant(client, process.id, other_user.id, role)
+        revoke_participant(client, process.id, created.json()['id'])
 
     first_page = client.get(
         f'/processes/{process.id}/participants/history?page=1&per_page=1'
@@ -831,7 +839,10 @@ async def test_rejected_duplicate_assignment_does_not_record_new_event(
     process_id = process.id
     authenticate(client, user)
     create_participant(client, process_id, other_user.id, 'study_manager')
-    create_participant(client, process_id, other_user.id, 'study_manager')
+    duplicate = create_participant(
+        client, process_id, other_user.id, 'study_manager'
+    )
+    assert duplicate.json()['detail']['code'] == 'role_already_held'
 
     count = await session.scalar(
         select(func.count())
@@ -1303,6 +1314,33 @@ async def test_swap_designating_before_revoking_completes_with_only_the_new(
 
 
 @pytest.mark.asyncio
+async def test_person_moved_from_another_role_completes_reopened_role(
+    client, session, bracvam_user
+):
+    """Spec 052, US4-3 e FR-026: a Colaboradora deixa o cargo e passa a
+    Estatística na reexecução, que conclui pela declaração."""
+    key = 'assign_statistician'
+    ctx = await _reopened_role(client, session, bracvam_user, key)
+    [collaborator] = await _active_assignments(
+        session, ctx.process_id, 'collaborator'
+    )
+    person_id = collaborator.user_id
+
+    revoked = revoke_participant(client, ctx.process_id, collaborator.id)
+    assert revoked.status_code == HTTPStatus.NO_CONTENT, revoked.text
+    created = create_participant(
+        client, ctx.process_id, person_id, 'statistician'
+    )
+    assert created.status_code == HTTPStatus.CREATED, created.text
+    await _assert_still_open(session, ctx.process_id, key)
+    response = complete_role(client, ctx.process_id, 'statistician')
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()['status'] == 'COMPLETED'
+    assert (await runs(session, ctx.process_id, key))[1].status == 'COMPLETED'
+
+
+@pytest.mark.asyncio
 async def test_completion_records_who_declared_and_reopens_the_approval(
     client, session, bracvam_user
 ):
@@ -1452,3 +1490,302 @@ async def test_completion_on_a_closed_process_is_refused(
     assert response.status_code == HTTPStatus.CONFLICT
     assert response.json()['detail']['code'] == 'process_closed'
     await _assert_still_open(session, ctx.process_id, key)
+
+
+# ---------------------------------------------------------------------------
+# Um cargo por pessoa em cada processo (Spec 052, US1)
+# ---------------------------------------------------------------------------
+
+
+async def process_records(session, process_id):
+    """O que uma ação recusada não pode gravar no processo (FR-011).
+
+    Linhas de designação, convite, evento, alert e envio do processo, e a
+    situação das execuções das atividades. Conferido no banco porque o
+    usuário não observa alerts e envios de outra pessoa.
+    """
+
+    async def ids(model):
+        return set(
+            await session.scalars(
+                select(model.id).where(model.process_instance_id == process_id)
+            )
+        )
+
+    run_rows = await session.execute(
+        select(ActivityRun.id, ActivityRun.status, ActivityRun.completed_at)
+        .join(ActivityInstance)
+        .where(ActivityInstance.process_instance_id == process_id)
+    )
+    return {
+        'assignments': await ids(Assignment),
+        'invites': await ids(RoleAssignmentInvite),
+        'events': await ids(AuditEvent),
+        'alerts': await ids(Alert),
+        'notifications': await ids(Notification),
+        'runs': set(run_rows.all()),
+    }
+
+
+async def _grant_profile_of(session, source_user, target_user):
+    """Dá a `target_user` o perfil de acesso de `source_user`."""
+    profile_id = await session.scalar(
+        select(UserAccessProfile.profile_id).where(
+            UserAccessProfile.user_id == source_user.id
+        )
+    )
+    session.add(
+        UserAccessProfile(user_id=target_user.id, profile_id=profile_id)
+    )
+    await session.commit()
+
+
+async def _designated(session, client, user, other_user, role_key='sponsor'):
+    """Processo com `other_user` designado em `role_key` por `user`."""
+    await grant_participants_management(session, user)
+    process = await create_process(session)
+    process_id, target_id = process.id, other_user.id
+    authenticate(client, user)
+    created = create_participant(client, process_id, target_id, role_key)
+    assert created.status_code == HTTPStatus.CREATED, created.text
+    return process_id, target_id, created.json()
+
+
+@pytest.mark.asyncio
+async def test_second_role_returns_409_naming_held_role_and_records_nothing(
+    session, client, user, other_user
+):
+    process_id, target_id, _ = await _designated(
+        session, client, user, other_user
+    )
+    before = await process_records(session, process_id)
+
+    response = create_participant(
+        client, process_id, target_id, 'statistician'
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail'] == {
+        'code': 'role_already_held',
+        'message': 'O usuário já tem o cargo sponsor neste processo.',
+    }
+    assert await process_records(session, process_id) == before
+
+
+@pytest.mark.asyncio
+async def test_process_creator_cannot_receive_another_role(
+    client, session, bracvam_user
+):
+    """US1-2: o proponente que criou o processo já ocupa um cargo."""
+    await bootstrap_all_templates(session)
+    proponent = UserFactory()
+    session.add(proponent)
+    await session.commit()
+    proponent_id = proponent.id
+    authenticate(client, proponent)
+    created = client.post(
+        '/processes',
+        json={'template_key': 'validated_method_dossier', 'title': 'Método'},
+        headers=ORIGIN,
+    )
+    assert created.status_code == HTTPStatus.CREATED, created.text
+
+    authenticate(client, bracvam_user)
+    response = create_participant(
+        client, created.json()['id'], proponent_id, 'collaborator'
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'role_already_held'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ('role_key', 'lab_index'),
+    [('participating_laboratory', 0), ('lead_laboratory', 1)],
+)
+async def test_laboratory_designation_after_participating_returns_409(
+    session, client, other_user, role_key, lab_index
+):
+    """US1-4: participante por A, com vínculo vigente em A e em B."""
+    process_id, target_id = (await create_process(session)).id, other_user.id
+    labs = [
+        (await create_active_laboratory_affiliation(session, other_user))[0].id
+        for _ in range(2)
+    ]
+    manager = UserFactory()
+    session.add(manager)
+    await session.commit()
+    await grant_participants_management(session, manager)
+    authenticate(client, manager)
+    first = create_participant(
+        client, process_id, target_id, 'participating_laboratory', labs[0]
+    )
+    assert first.status_code == HTTPStatus.CREATED, first.text
+
+    response = create_participant(
+        client, process_id, target_id, role_key, labs[lab_index]
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'role_already_held'
+
+
+@pytest.mark.asyncio
+async def test_ineffective_active_designation_still_holds_the_role(
+    session, client, user, other_user
+):
+    """US1-5: vínculo vencido não libera um segundo cargo."""
+    await grant_participants_management(session, user)
+    process = await create_process(session)
+    process_id, target_id = process.id, other_user.id
+    laboratory, affiliation = await create_active_laboratory_affiliation(
+        session, other_user
+    )
+    authenticate(client, user)
+    first = create_participant(
+        client, process_id, target_id, 'lead_laboratory', laboratory.id
+    )
+    assert first.status_code == HTTPStatus.CREATED, first.text
+    affiliation.deleted_at = datetime.now(timezone.utc)
+    await session.commit()
+
+    response = create_participant(client, process_id, target_id, 'sponsor')
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'role_already_held'
+
+
+@pytest.mark.asyncio
+async def test_same_user_can_hold_a_role_in_another_process(
+    session, client, user, other_user
+):
+    """US1-6, FR-003."""
+    _, target_id, _ = await _designated(session, client, user, other_user)
+    other_process = await create_process(session)
+
+    response = create_participant(
+        client, other_process.id, target_id, 'statistician'
+    )
+
+    assert response.status_code == HTTPStatus.CREATED, response.text
+
+
+@pytest.mark.asyncio
+async def test_global_profile_does_not_count_as_process_role(
+    session, client, other_user, ai_eval_admin, bracvam_user
+):
+    """US1-7, FR-002: os perfis Admin e BraCVAM não ocupam cargo."""
+    await _grant_profile_of(session, ai_eval_admin, other_user)
+    await _grant_profile_of(session, bracvam_user, other_user)
+    process = await create_process(session)
+    authenticate(client, bracvam_user)
+
+    response = create_participant(client, process.id, other_user.id, 'sponsor')
+
+    assert response.status_code == HTTPStatus.CREATED, response.text
+
+
+@pytest.mark.asyncio
+async def test_inactive_user_with_role_gets_inactive_entity(
+    session, client, user, other_user
+):
+    """FR-009: a conta é conferida antes da regra do cargo."""
+    process_id, target_id, _ = await _designated(
+        session, client, user, other_user
+    )
+    other_user.deleted_at = datetime.now(timezone.utc)
+    await session.commit()
+
+    response = create_participant(
+        client, process_id, target_id, 'statistician'
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'inactive_entity'
+
+
+@pytest.mark.asyncio
+async def test_rule_comes_before_laboratory_affiliation(
+    session, client, user, other_user
+):
+    """FR-009: sem vínculo com o laboratório, a regra responde primeiro."""
+    process_id, target_id, _ = await _designated(
+        session, client, user, other_user
+    )
+    institution = InstitutionFactory()
+    session.add(institution)
+    await session.flush()
+    laboratory = LaboratoryFactory(institution=institution)
+    session.add(laboratory)
+    await session.commit()
+
+    response = create_participant(
+        client, process_id, target_id, 'lead_laboratory', laboratory.id
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'role_already_held'
+
+
+@pytest.mark.asyncio
+async def test_caller_who_does_not_manage_the_role_gets_403_first(
+    session, client, user, other_user
+):
+    """Edge Cases: o cargo ocupado não chega a quem não pode designar."""
+    process_id, target_id, _ = await _designated(
+        session, client, user, other_user
+    )
+    outsider = UserFactory()
+    session.add(outsider)
+    await session.commit()
+    authenticate(client, outsider)
+
+    response = create_participant(
+        client, process_id, target_id, 'statistician'
+    )
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert response.json()['detail']['code'] == 'forbidden'
+
+
+@pytest.mark.asyncio
+async def test_closed_process_answers_before_the_rule(
+    session, client, user, other_user
+):
+    process_id, target_id, _ = await _designated(
+        session, client, user, other_user
+    )
+    process = await session.get(ProcessInstance, process_id)
+    process.status = 'CLOSED'
+    await session.commit()
+
+    response = create_participant(
+        client, process_id, target_id, 'statistician'
+    )
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'process_closed'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('ended', ['revoked', 'deleted'])
+async def test_ended_designation_frees_the_person_for_another_role(
+    session, client, user, other_user, ended
+):
+    process_id, target_id, created = await _designated(
+        session, client, user, other_user
+    )
+    if ended == 'revoked':
+        revoked = revoke_participant(client, process_id, created['id'])
+        assert revoked.status_code == HTTPStatus.NO_CONTENT
+    else:
+        assignment = await session.get(Assignment, created['id'])
+        assignment.deleted_at = datetime.now(timezone.utc)
+        await session.commit()
+
+    response = create_participant(
+        client, process_id, target_id, 'statistician'
+    )
+
+    assert response.status_code == HTTPStatus.CREATED, response.text

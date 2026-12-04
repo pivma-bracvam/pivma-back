@@ -81,3 +81,13 @@ def test_invite_create_rejects_extra_field():
         InviteCreate(
             email='a@exemplo.org', role_key='statistician', extra_field=1
         )
+
+
+def test_invite_create_rejects_email_with_display_name():
+    """Spec 052, R12: com o nome, o convite não bateria com a conta."""
+    with pytest.raises(ValidationError) as exc_info:
+        InviteCreate(
+            email='Maria Silva <maria@exemplo.org>', role_key='statistician'
+        )
+
+    assert [error['loc'] for error in exc_info.value.errors()] == [('email',)]

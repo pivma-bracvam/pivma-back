@@ -15,6 +15,7 @@ from pivma.core.database.models import (
 )
 from pivma.core.security import create_access_token
 from pivma.core.settings import Settings
+from tests.factories import UserInstitutionalAffiliationFactory
 from tests.factories.user_factory import UserFactory
 
 ORIGIN = {'Origin': 'https://testserver'}
@@ -230,12 +231,17 @@ async def _invite_flow(client, session, bracvam_user):
         client, session, bracvam_user
     )
     gestor = UserFactory()
-    member_a = UserFactory(email='lab.a@exemplo.org')
-    member_b = UserFactory(email='lab.b@exemplo.org')
-    session.add_all([gestor, member_a, member_b])
+    session.add(gestor)
     await session.commit()
-    lab_a, _ = await create_active_laboratory_affiliation(session, member_a)
-    lab_b, _ = await create_active_laboratory_affiliation(session, member_b)
+    # Os laboratórios nascem com o vínculo do gestor; as contas dos membros
+    # só existem depois dos convites, que senão designariam na hora
+    # (Spec 052, FR-019).
+    lab_a, aff_a = await create_active_laboratory_affiliation(session, gestor)
+    lab_b, aff_b = await create_active_laboratory_affiliation(session, gestor)
+    labs = {
+        'lab.a@exemplo.org': (lab_a.id, aff_a.institution_id),
+        'lab.b@exemplo.org': (lab_b.id, aff_b.institution_id),
+    }
 
     authenticate(client, bracvam_user)
     assert (
@@ -255,21 +261,34 @@ async def _invite_flow(client, session, bracvam_user):
         == HTTPStatus.OK
     )
     tokens = {}
-    for member, lab in ((member_a, lab_a), (member_b, lab_b)):
+    for email, (lab_id, _) in labs.items():
         created = create_invite(
             client,
             process_id,
-            member.email,
+            email,
             'participating_laboratory',
-            laboratory_id=lab.id,
+            laboratory_id=lab_id,
         )
         assert created.status_code == HTTPStatus.CREATED, created.text
-        tokens[member.id] = created.json()['token']
-    for member in (member_a, member_b):
+        tokens[email] = created.json()['token']
+    members = []
+    for email, (lab_id, institution_id) in labs.items():
+        member = UserFactory(email=email)
+        session.add(member)
+        await session.flush()
+        session.add(
+            UserInstitutionalAffiliationFactory(
+                user=member,
+                institution_id=institution_id,
+                laboratory_id=lab_id,
+            )
+        )
+        await session.commit()
         authenticate(client, member)
-        accepted = accept_invite_req(client, tokens[member.id])
+        accepted = accept_invite_req(client, tokens[email])
         assert accepted.status_code == HTTPStatus.OK, accepted.text
-    return process_id, proponent, member_a, member_b
+        members.append(member)
+    return process_id, proponent, *members
 
 
 @pytest.mark.asyncio
@@ -379,14 +398,19 @@ async def _email_invite_accepted(client, session, bracvam_user):
     process_id, proponent = await _process_in_planning_phase(
         client, session, bracvam_user
     )
+    authenticate(client, bracvam_user)
+    created = create_invite(
+        client,
+        process_id,
+        'patrocinador@exemplo.org',
+        'sponsor',
+        channel='email',
+    )
+    assert created.status_code == HTTPStatus.CREATED, created.text
+    # A conta nasce depois do convite (Spec 052, FR-019).
     sponsor = UserFactory(email='patrocinador@exemplo.org')
     session.add(sponsor)
     await session.commit()
-    authenticate(client, bracvam_user)
-    created = create_invite(
-        client, process_id, sponsor.email, 'sponsor', channel='email'
-    )
-    assert created.status_code == HTTPStatus.CREATED, created.text
     authenticate(client, sponsor)
     accepted = accept_invite_req(client, created.json()['token'])
     assert accepted.status_code == HTTPStatus.OK, accepted.text

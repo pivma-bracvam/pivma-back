@@ -306,6 +306,16 @@ def email_invite_settings(use_settings):
 
 
 @pytest.fixture
+def verified_email_ownership(monkeypatch):
+    """Toda conta comprova a posse do e-mail, como se um canal de
+    verificação estivesse adotado (`contact_verification`, Spec 052 R11)."""
+    monkeypatch.setattr(
+        'pivma.core.contact_verification.email_ownership_verified',
+        lambda user: True,  # noqa: ARG005
+    )
+
+
+@pytest.fixture
 def return_email_settings(monkeypatch):
     """Devolução com canal falso e a mesma chave do worker (Spec 046, R3)."""
     settings = email_settings()

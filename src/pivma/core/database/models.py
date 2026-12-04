@@ -1135,7 +1135,6 @@ class Assignment(AuditMixin):
             'uq_assignments_active',
             'process_instance_id',
             'user_id',
-            'role_key',
             unique=True,
             postgresql_where=(
                 column('revoked_at').is_(None) & column('deleted_at').is_(None)

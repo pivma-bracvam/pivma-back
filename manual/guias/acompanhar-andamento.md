@@ -88,12 +88,13 @@ processo está aberto sem atividade em andamento (no template 1, depois do
 | Admin, BraCVAM, `group_manager`, `study_manager`, `sponsor` | Todos os cargos | Todas, de todos os laboratórios |
 | `proponent`, `statistician`, `collaborator`, `sample_selection_group`, `regulatory_observer` | `group_manager`, `study_manager`, `sponsor`, `proponent` e o próprio cargo | As de atividade única |
 | `participating_laboratory` | Os cargos acima e as pessoas do próprio laboratório | As de atividade única e as do próprio laboratório |
-| `lead_laboratory` sem `participating_laboratory` | Os cargos de coordenação e a própria designação | As de atividade única |
+| `lead_laboratory` | Os cargos de coordenação e a própria designação | As de atividade única |
 | `adhoc_evaluator`, `peer_reviewer` | `group_manager`, `study_manager`, `sponsor` e a própria designação | As de atividade única |
 
 A tabela resume a [matriz de acesso](../referencia/matriz-de-acesso.md):
 o nível acompanhar decide as execuções, e a identidade decide as pessoas.
-Quem tem mais de um cargo no processo vê a união do que cada cargo libera.
+Quem soma um cargo do processo ao perfil Admin ou BraCVAM vê a união do que
+cada um libera.
 O avaliador não vê o proponente nem outro avaliador, por causa da revisão
 cega. O proponente não vê avaliador nem laboratório. Cada laboratório vê só a
 própria execução, a mesma regra de `/tasks` e da linha do tempo.

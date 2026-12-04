@@ -27,7 +27,6 @@ from tests.factories.laboratory_run_factory import (
     complete_lab,
     end_affiliation,
     frozen_lab_process,
-    lead_and_participant,
     lead_of_lab,
     runs_by_lab,
     selector_views_receipt,
@@ -65,10 +64,6 @@ async def _complete(session, ctx, user_id, laboratory_id):
 
 async def _lead_of_lab_b(session, ctx):
     return await lead_of_lab(session, ctx, LAB_B)
-
-
-async def _lead_of_b_participant_of_a(session, ctx):
-    return await lead_and_participant(session, ctx, LAB_B, LAB_A)
 
 
 async def _unaffiliated_participant_of_b(session, ctx):
@@ -249,41 +244,13 @@ async def test_group_manager_with_conflict_reads_but_cannot_complete(
         await _complete(session, ctx, ctx.group_manager.id, ctx.labs[LAB_B].id)
 
 
-@pytest.mark.asyncio
-async def test_lead_of_b_and_participant_of_a_works_only_on_a(session):
-    ctx = await _process(session)
-    user = await _lead_of_b_participant_of_a(session, ctx)
-
-    await _read(session, ctx, user.id, LAB_A)
-    run = await _complete(session, ctx, user.id, ctx.labs[LAB_A].id)
-
-    assert run.status == 'COMPLETED'
-
-
-@pytest.mark.asyncio
-async def test_lead_of_b_and_participant_of_a_cannot_read_b(session):
-    ctx = await _process(session)
-    user = await _lead_of_b_participant_of_a(session, ctx)
-
-    with pytest.raises(NotFoundError):
-        await _read(session, ctx, user.id, LAB_B)
-
-
-@pytest.mark.asyncio
-async def test_lead_of_b_and_participant_of_a_cannot_complete_b(session):
-    ctx = await _process(session)
-    user = await _lead_of_b_participant_of_a(session, ctx)
-
-    with pytest.raises(NotFoundError):
-        await _complete(session, ctx, user.id, ctx.labs[LAB_B].id)
-
-
 # --- US4: uma designação de participante por usuário no processo ------------
 
 
 @pytest.mark.asyncio
-async def test_invite_for_second_participating_lab_is_duplicate(session):
-    """Regra existente: o índice único de designação ativa (research R3)."""
+async def test_invite_for_second_participating_lab_is_refused(session):
+    """Um cargo por pessoa em cada processo (Spec 052): a segunda designação
+    de participante é recusada antes de qualquer gravação."""
     ctx = await _process(session)
     user = ctx.lab_users[LAB_A]
     await affiliate(session, user, ctx.labs[LAB_B])
@@ -303,7 +270,7 @@ async def test_invite_for_second_participating_lab_is_duplicate(session):
     with pytest.raises(ConflictError) as denied:
         await accept_invite(session, invite, user)
 
-    assert denied.value.code == 'duplicate'
+    assert denied.value.code == 'role_already_held'
     designations = await session.scalars(
         select(Assignment.laboratory_id).where(
             Assignment.process_instance_id == process_id,

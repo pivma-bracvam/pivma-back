@@ -150,6 +150,20 @@ async def _equipe_montada(session, client, monkeypatch, *, plano=True):
     ]
     team.laboratories = [lab for lab, _ in pairs]
     team.lab_users = [user for _, user in pairs]
+    # Thiago representa o laboratório como participante; o líder é outra
+    # pessoa do mesmo laboratório (um cargo por processo, Spec 052).
+    team.lider = SimpleNamespace(**sign_up(client, 'lider'))
+    _administrador(client)
+    ok(
+        client.post(
+            f'/institutional/users/{team.lider.id}/affiliations',
+            json={
+                'institution_id': team.laboratories[0].institution['id'],
+                'laboratory_id': team.laboratories[0].id,
+            },
+        ),
+        HTTPStatus.CREATED,
+    )
 
     _entrar(client, team.proponent)
     team.process_id = ok(
@@ -205,7 +219,7 @@ async def _equipe_montada(session, client, monkeypatch, *, plano=True):
     designate(
         client,
         team.process_id,
-        team.lab_users[0],
+        team.lider,
         'lead_laboratory',
         team.laboratories[0],
     )

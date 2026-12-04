@@ -245,10 +245,13 @@ async def structure_process(  # noqa: PLR0913
     )
     for role_key, attribute in PERSON_ROLES.items():
         await designate(session, ctx, getattr(ctx, attribute), role_key)
+    # Um cargo por pessoa no processo (Spec 052): o líder do laboratório A
+    # não é a pessoa que o representa como participante.
+    ctx.lead_user = await lab_user(session, ctx.laboratories[0])
     await designate(
         session,
         ctx,
-        ctx.lab_users[0],
+        ctx.lead_user,
         'lead_laboratory',
         ctx.laboratories[0],
     )
