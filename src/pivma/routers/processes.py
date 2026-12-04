@@ -8,14 +8,14 @@ from fastapi import APIRouter, HTTPException, Path
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.authorization import (
     COLLECTION_TEMPLATES_MANAGE,
-    PROPONENT_ROLE_KEY,
     can_manage_participants,
     can_manage_process_templates,
     effective_laboratory_ids,
+    global_cargos,
     has_permission,
-    has_platform_wide_access,
     has_process_review_access,
     is_process_manager,
     user_cargos,
@@ -66,7 +66,6 @@ from pivma.core.process_engine import (
     update_process_submission,
 )
 from pivma.core.process_progress import (
-    BLIND_REVIEW_ROLES,
     build_progress,
     current_phase,
     open_runs,
@@ -164,87 +163,50 @@ def _normalize_definition_payload(payload: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
-async def _events_of_visible_activities(
+# Dispensa de um laboratório: só para a gestão do processo, que dispensa.
+LABORATORY_WAIVED_EVENT = 'LABORATORY_WAIVED'
+
+
+async def _events_of_visible_runs(
     session: Session,
-    user_id,
-    process_id,
+    user_id: UUID,
+    process_id: UUID,
     events: list[AuditEvent],
 ) -> list[AuditEvent]:
-    """Descarta eventos de execuções cuja atividade o usuário não vê
+    """Eventos de execução pela matriz de acesso, no nível ver (Spec 051).
 
-    (Spec 030, FR-021). Eventos sem execução (processo, participantes)
-    seguem as regras de `_visible_events`.
+    A atividade e o laboratório da execução seguem `AccessMatrix.allows`
+    (FR-011, Spec 036 R13). A dispensa de laboratório vai só para a gestão
+    do processo (`is_process_manager`), que é quem dispensa (Spec 036,
+    FR-038). Eventos sem execução (processo, participantes) seguem as
+    regras de `_visible_events`.
     """
+    if not await is_process_manager(session, user_id, process_id):
+        events = [e for e in events if e.event_type != LABORATORY_WAIVED_EVENT]
     run_ids = {e.activity_run_id for e in events if e.activity_run_id}
     if not run_ids:
         return events
+    matrix = current_access_matrix()
     cargos = await user_cargos(session, user_id, process_id)
+    laboratories = await effective_laboratory_ids(session, user_id, process_id)
     rows = await session.execute(
-        select(ActivityRun.id, ActivityInstance.view_roles)
+        select(ActivityRun.id, ActivityInstance.key, ActivityRun.laboratory_id)
         .join(
             ActivityInstance,
             ActivityInstance.id == ActivityRun.activity_instance_id,
         )
         .where(ActivityRun.id.in_(run_ids))
     )
-    hidden = {run_id for run_id, roles in rows if not cargos & set(roles)}
-    return [e for e in events if e.activity_run_id not in hidden]
-
-
-# Spec 036 (R13): eventos que expõem um laboratório aos demais.
-LABORATORY_WAIVED_EVENT = 'LABORATORY_WAIVED'
-LABORATORY_RUN_EVENT_TYPES = frozenset({
-    'LABORATORY_RUN_COMPLETED',
-    'LABORATORY_RUN_REOPENED',
-})
-
-
-async def _events_of_visible_laboratories(
-    session: Session,
-    user_id,
-    process_id,
-    events: list[AuditEvent],
-) -> list[AuditEvent]:
-    """Isola os eventos de execução de laboratório (Spec 036, R13).
-
-    Dispensa: só gestor do processo (FR-038). Evento de execução de
-    laboratório: gestor do processo ou o próprio laboratório (FR-037).
-    Demais eventos, inclusive os de designação, não mudam.
-    """
-    if await is_process_manager(session, user_id, process_id):
-        return events
-    run_ids = {e.activity_run_id for e in events if e.activity_run_id}
-    run_labs = (
-        dict(
-            (
-                await session.execute(
-                    select(ActivityRun.id, ActivityRun.laboratory_id).where(
-                        ActivityRun.id.in_(run_ids),
-                        ActivityRun.laboratory_id.is_not(None),
-                    )
-                )
-            ).all()
-        )
-        if run_ids
-        else {}
-    )
-    own_labs = {
-        str(lab_id)
-        for lab_id in await effective_laboratory_ids(
-            session, user_id, process_id
-        )
+    visible = {
+        run_id
+        for run_id, key, laboratory_id in rows
+        if matrix.allows(cargos, key, 'view', laboratory_id, laboratories)
     }
-    visible = []
-    for event in events:
-        if event.event_type == LABORATORY_WAIVED_EVENT:
-            continue
-        laboratory_id = run_labs.get(event.activity_run_id)
-        if event.event_type in LABORATORY_RUN_EVENT_TYPES:
-            laboratory_id = (event.context_data or {}).get('laboratory_id')
-        if laboratory_id is not None and str(laboratory_id) not in own_labs:
-            continue
-        visible.append(event)
-    return visible
+    return [
+        e
+        for e in events
+        if e.activity_run_id is None or e.activity_run_id in visible
+    ]
 
 
 async def _visible_events(
@@ -257,16 +219,10 @@ async def _visible_events(
 ) -> list[AuditEvent]:
     if not reviews_triage:
         events = [e for e in events if e.event_type != FIELD_REVIEWED_EVENT]
-    events = await _events_of_visible_activities(
+    events = await _events_of_visible_runs(
         session, current_user.id, process_id, events
     )
-    events = await _events_of_visible_laboratories(
-        session, current_user.id, process_id, events
-    )
-    manages_participants = await can_manage_participants(
-        session, current_user.id, process_id
-    )
-    if manages_participants:
+    if await can_manage_participants(session, current_user.id, process_id):
         return events
 
     visible = []
@@ -290,35 +246,37 @@ async def _visible_events(
     return visible
 
 
-async def _blind_hidden_authors(
+async def _hidden_authors(
     session: Session, current_user: UserModel, process_id: UUID
 ) -> set[UUID]:
-    """Autores que o avaliador cego não pode identificar (Spec 049, RF050).
+    """Autores de eventos que o usuário não identifica (Spec 049, RF050).
 
-    Só para quem tem apenas cargos de revisão cega no processo: o proponente
-    e os demais avaliadores cegos, com a designação ativa ou revogada.
-    A decisão é a do `ProgressView` (Spec 048): quem não vê o cargo de
-    proponente no andamento não vê o autor. Com outro cargo, vale a união.
-    Sem cargo nenhum, o cegamento vale: a designação pode ter sido revogada
-    depois da autorização desta leitura.
+    É a regra do andamento (`ProgressView.sees_person`), aplicada a cada
+    designação do processo, ativa ou revogada: some o ocupante de cargo
+    cego, o de cargo isolado em outro laboratório e o de cargo que o usuário
+    não identifica pela matriz de acesso. Quem tem mais de uma designação
+    some se alguma delas o esconde. Sem cargo nenhum, nenhum designado
+    aparece: a designação pode ter sido revogada depois da autorização
+    desta leitura.
     """
-    if await has_platform_wide_access(session, current_user.id):
-        return set()
     assignments = await viewer_assignments(
         session, current_user.id, [process_id]
     )
     view = progress_view(
-        current_user.id, False, assignments.get(process_id, [])
+        current_user.id,
+        await global_cargos(session, current_user.id),
+        assignments.get(process_id, []),
     )
-    if view.sees_role(PROPONENT_ROLE_KEY):
-        return set()
-    authors = await session.scalars(
-        select(Assignment.user_id).where(
-            Assignment.process_instance_id == process_id,
-            Assignment.role_key.in_({PROPONENT_ROLE_KEY, *BLIND_REVIEW_ROLES}),
-        )
+    rows = await session.execute(
+        select(
+            Assignment.user_id, Assignment.role_key, Assignment.laboratory_id
+        ).where(Assignment.process_instance_id == process_id)
     )
-    return set(authors) - {current_user.id}
+    return {
+        row.user_id
+        for row in rows
+        if not view.sees_person(row.role_key, row.user_id, row.laboratory_id)
+    }
 
 
 def _template_ref(
@@ -679,7 +637,7 @@ async def list_processes(  # noqa: PLR0913, PLR0917
         session, (process.template_version_id for process in items)
     )
     # Andamento da página em lote: três consultas, sem uma por item.
-    platform_wide = await has_platform_wide_access(session, current_user.id)
+    cargos = await global_cargos(session, current_user.id)
     mine_by_process = await viewer_assignments(
         session, current_user.id, [p.id for p in items]
     )
@@ -692,7 +650,7 @@ async def list_processes(  # noqa: PLR0913, PLR0917
     for process in items:
         mine_rows = mine_by_process.get(process.id, [])
         runs = runs_by_process.get(process.id, [])
-        view = progress_view(current_user.id, platform_wide, mine_rows)
+        view = progress_view(current_user.id, cargos, mine_rows)
         detail_items.append(
             ProcessListItem(
                 id=process.id,
@@ -709,7 +667,8 @@ async def list_processes(  # noqa: PLR0913, PLR0917
                 ),
                 current_phase=current_phase(runs),
                 open_activity_count=sum(
-                    view.sees_run(r.laboratory_id) for r in runs
+                    view.sees_run(r.activity_key, r.laboratory_id)
+                    for r in runs
                 ),
                 my_roles=viewer_roles(mine_rows, laboratories),
             )
@@ -783,7 +742,7 @@ async def get_process_progress(
         session,
         process,
         current_user.id,
-        platform_wide=visibility is None,
+        await global_cargos(session, current_user.id),
     )
 
 
@@ -1003,7 +962,7 @@ async def get_process_timeline(
         page,
         per_page,
     )
-    hidden_authors = await _blind_hidden_authors(session, current_user, id)
+    hidden_authors = await _hidden_authors(session, current_user, id)
 
     return TimelineListResponse(
         data=[

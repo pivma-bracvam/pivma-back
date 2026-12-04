@@ -26,6 +26,7 @@ from tests.api.routers.test_return_review import (
     _created_process,
 )
 from tests.api.routers.test_sample_receipt_router import lab_ready, register
+from tests.factories.access_matrix_factory import matrix_process
 from tests.factories.alert_factory import alerts_for, same_profile_user
 from tests.factories.laboratory_run_factory import (
     complete_lab,
@@ -194,10 +195,12 @@ async def test_two_qualifying_cargos_give_one_alert(session):
 
 
 @pytest.mark.asyncio
-async def test_lab_user_without_edit_role_gets_no_task_alert(session):
-    """Issue #86: o alert segue `edit_roles` na execução do laboratório."""
+async def test_lab_user_without_edit_role_gets_no_task_alert(
+    session, use_access_matrix
+):
+    """Issue #86: o alert segue o editar da matriz na execução do lab."""
     ctx = await frozen_lab_process(session, lab_count=1, freeze=False)
-    await lab_view_only(session, ctx.process_id)
+    use_access_matrix(lab_view_only)
     await freeze_samples(session, ctx)
 
     keys = _keys(await alerts_for(session, ctx.lab_users[0], TASK_OPENED))
@@ -315,7 +318,7 @@ async def test_receipt_problem_alerts_selection_group_once(session, client):
 async def test_proponent_gets_no_alert_for_triage_task_they_only_view(
     client, session, bracvam_user
 ):
-    """Spec 049: o alert segue `edit_roles`, não a visão da triagem."""
+    """Spec 049: o alert segue o editar da matriz, não o ver da triagem."""
     proponent, pid = await _created_process(client, session)
 
     _submit(client, pid)
@@ -323,3 +326,26 @@ async def test_proponent_gets_no_alert_for_triage_task_they_only_view(
     assert 'triage_evaluation' not in _keys(
         await alerts_for(session, proponent, TASK_OPENED)
     )
+
+
+@pytest.mark.asyncio
+async def test_task_alert_follows_the_access_matrix_edit_level(
+    client, session, ai_eval_admin, bracvam_user
+):
+    """Spec 051: o recebimento só para o laboratório da execução; a
+    homologação para o BraCVAM e o Grupo Gestor, que a editam na matriz."""
+    ctx = await matrix_process(session, client, ai_eval_admin, bracvam_user)
+
+    receivers = {}
+    for label, user in ctx.viewers.items():
+        for alert in await alerts_for(session, user, TASK_OPENED):
+            key = alert.params['activity_key']
+            if key in {'sample_receipt', 'structure_approval'}:
+                lab = alert.params.get('laboratory_name')
+                receivers.setdefault((key, lab), set()).add(label)
+
+    assert receivers == {
+        ('sample_receipt', 'Laboratório A'): {'lab_a'},
+        ('sample_receipt', 'Laboratório B'): {'lab_b'},
+        ('structure_approval', None): {'bracvam', 'group_manager'},
+    }

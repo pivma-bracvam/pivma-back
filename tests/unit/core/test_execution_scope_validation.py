@@ -54,11 +54,15 @@ def test_lab_activity_with_transitive_path_to_sample_definition_passes():
     validate_execution_scopes(copy.deepcopy(LAB_RUN_TEMPLATE))
 
 
-def test_lab_activity_not_editable_by_participating_lab_is_rejected():
-    data = _template(access={'edit': ['group_manager'], 'view': []})
+def test_lab_activity_not_editable_by_participating_lab_is_rejected(
+    use_access_matrix,
+):
+    use_access_matrix(
+        lambda raw: raw['activities']['upload'].update(edit=['group_manager'])
+    )
 
     with pytest.raises(ValidationError) as exc:
-        validate_execution_scopes(data)
+        validate_execution_scopes(copy.deepcopy(LAB_RUN_TEMPLATE))
 
     assert 'upload' in str(exc.value)
 

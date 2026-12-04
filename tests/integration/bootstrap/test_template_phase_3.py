@@ -9,6 +9,7 @@ from pivma.bootstrap_process_templates import (
     bootstrap_all_templates,
     load_yaml_template,
 )
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.database.models import (
     ActivityInstance,
     ActivityRun,
@@ -50,14 +51,19 @@ def test_phase_3_declares_receipt_and_resolution():
 
     receipt = activities['sample_receipt']
     assert receipt['execution_scope'] == 'per_laboratory'
-    assert receipt['access']['edit'] == ['participating_laboratory']
+    matrix = current_access_matrix()
+    assert matrix.roles('sample_receipt', 'edit') == {
+        'participating_laboratory'
+    }
     assert [d['required_activity_key'] for d in receipt['dependencies']] == [
         'structure_approval'
     ]
 
     resolution = activities['sample_receipt_resolution']
     assert resolution['activity_type'] == 'sample_receipt_resolution'
-    assert resolution['access']['edit'] == ['sample_selection_group']
+    assert matrix.roles('sample_receipt_resolution', 'edit') == {
+        'sample_selection_group'
+    }
     assert resolution['dependencies'] == []
 
 

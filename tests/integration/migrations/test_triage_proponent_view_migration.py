@@ -6,11 +6,7 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 import sqlalchemy as sa
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import ActivityInstance
-from pivma.core.process_engine import activity_view_clause
 from tests.integration.migrations.test_process_lifecycle_migration import (
     _insert,
     _seed_template,
@@ -176,28 +172,3 @@ async def test_downgrade_removes_grant(migration_database):
     )
     assert 'proponent' not in view
     assert edit == ['bracvam']
-
-
-async def _visible_activities(engine, user_id):
-    async with AsyncSession(engine) as session:
-        clause = await activity_view_clause(session, user_id)
-        return set(
-            await session.scalars(select(ActivityInstance.key).where(clause))
-        )
-
-
-@pytest.mark.asyncio
-async def test_upgrade_puts_triage_in_proponent_task_filter(
-    migration_database,
-):
-    """US1, cenário 8: o mesmo filtro de `GET /tasks`."""
-    user_id, _ = await _seeded(migration_database)
-    assert 'triage_evaluation' not in await _visible_activities(
-        migration_database, user_id
-    )
-
-    await run_migration(REVISION)
-
-    assert 'triage_evaluation' in await _visible_activities(
-        migration_database, user_id
-    )

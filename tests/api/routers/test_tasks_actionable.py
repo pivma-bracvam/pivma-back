@@ -160,7 +160,8 @@ async def test_process_cargo_grants_can_act(client, session, bracvam_user):
     as_bracvam = _can_act_by_id(_list(client))
 
     assert as_selector == {str(task.id): True}
-    assert as_bracvam == {str(task.id): False}
+    # A matriz também dá a edição das amostras ao BraCVAM (Spec 050 e 051).
+    assert as_bracvam == {str(task.id): True}
 
 
 @pytest.mark.asyncio

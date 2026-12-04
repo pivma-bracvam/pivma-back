@@ -2,8 +2,9 @@
 
 No ensaio interlaboratorial, cada laboratório executa o protocolo sem ver o
 trabalho dos outros. O backend tem um motor para isso: uma atividade pode ser
-executada uma vez por laboratório, e cada execução só é visível ao próprio
-laboratório e ao gestor do processo.
+executada uma vez por laboratório. Cada execução fica com o próprio
+laboratório e com os cargos que a [matriz de acesso](../referencia/matriz-de-acesso.md)
+põe em "todos os laboratórios".
 
 !!! note "Estado atual"
     Nos templates padrão, `sample_receipt` é a única atividade por
@@ -57,13 +58,20 @@ flowchart LR
 
 ## Quem vê e quem age
 
-| Quem | Lê a execução de um laboratório | Age nela |
-|---|---|---|
-| `participating_laboratory` efetivo pelo laboratório da execução | Sim | Sim, com concessão de edição |
-| `participating_laboratory` de outro laboratório | `404` | `404` |
-| `lead_laboratory`, `sample_selection_group`, `statistician` e demais | `404` | Não |
-| `group_manager` efetivo | Sim | `403` |
-| Admin, BraCVAM | Sim | Só se o template der edição a `admin`/`bracvam` |
+A matriz de acesso decide, por atividade e por nível, quem alcança a execução
+de um laboratório. O cargo precisa da concessão do nível na atividade. Além
+disso, você precisa ser `participating_laboratory` efetivo pelo laboratório
+da execução, ou ter um cargo listado em `all_laboratories` daquele nível.
+
+No `sample_receipt`, a única atividade por laboratório dos templates padrão:
+
+| Quem | Vê a execução no andamento | Lê a execução | Age nela |
+|---|---|---|---|
+| `participating_laboratory` efetivo pelo laboratório da execução | Sim | Sim | Sim |
+| `participating_laboratory` de outro laboratório | Não | `404` | `404` |
+| `group_manager`, `study_manager`, `sponsor` | Todos os laboratórios | `404` | `404` |
+| Admin, BraCVAM | Todos os laboratórios | Sim | `403` |
+| `lead_laboratory`, `sample_selection_group`, `statistician` e demais | Não | `404` | `404` |
 
 - Exceção do recebimento: o `sample_selection_group` lê as inconformidades e
   as fotos do registro de cada laboratório, com o laboratório identificado,
@@ -75,8 +83,9 @@ flowchart LR
   as execuções do segundo.
 - Um usuário tem no máximo uma designação ativa de `participating_laboratory`
   por processo.
-- `GET /tasks`, `GET /tasks/{id}` e a linha do tempo aplicam a mesma regra. O
-  evento de dispensa só aparece para o gestor.
+- `GET /tasks`, `GET /tasks/{id}` e a linha do tempo aplicam a regra do nível
+  ver; `can_act`, a do nível editar. O evento de dispensa só aparece para o
+  gestor do processo, que é quem dispensa.
 
 ## Intervenções do gestor
 

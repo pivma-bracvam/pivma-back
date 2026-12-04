@@ -1,5 +1,6 @@
 """O avaliador cego não identifica o proponente nem outro avaliador na
-linha do tempo (Spec 049, US4; RF050)."""
+linha do tempo (Spec 049, US4; RF050), e quem não identifica o avaliador
+cego não o vê como autor (Spec 051, regra de identidade da matriz)."""
 
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -9,7 +10,7 @@ import pytest
 from sqlalchemy import update
 
 from pivma.core.database.models import Assignment, AuditEvent
-from pivma.routers.processes import _blind_hidden_authors  # noqa: PLC2701
+from pivma.routers.processes import _hidden_authors  # noqa: PLC2701
 from tests.api.routers.test_participant_router import (
     _process_in_planning_phase,
     authenticate,
@@ -193,7 +194,7 @@ async def test_reader_without_role_stays_blind(client, session, bracvam_user):
     team = await _blind_team(client, session, bracvam_user)
     [revoked] = await _users(session, 1)
 
-    hidden = await _blind_hidden_authors(session, revoked, team.process_id)
+    hidden = await _hidden_authors(session, revoked, team.process_id)
 
     assert {team.proponent.id, team.adhoc_1.id, team.adhoc_2.id} <= hidden
 
@@ -241,3 +242,19 @@ async def test_roles_without_blind_review_keep_proponent_author(
     assert _event(response, 'PROCESS_CREATED')['user_id'] == str(
         team.proponent.id
     )
+
+
+@pytest.mark.asyncio
+async def test_proponent_gets_no_evaluator_author(
+    client, session, bracvam_user
+):
+    """O proponente identifica o próprio cargo, mas não o avaliador cego:
+    a linha do tempo esconde o autor como o andamento esconde o ocupante."""
+    team = await _blind_team(client, session, bracvam_user)
+    await _authored_by(session, team.process_id, team.adhoc_2)
+    authenticate(client, team.proponent)
+
+    response = _timeline(client, team.process_id)
+
+    assert _event(response, 'EVALUATION_NOTE')['user_id'] is None
+    assert str(team.adhoc_2.id) not in response.text

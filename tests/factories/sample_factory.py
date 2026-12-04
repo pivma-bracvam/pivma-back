@@ -36,11 +36,6 @@ SAMPLE_TEMPLATE = {
                     'name': 'Definição e Preparação das Amostras',
                     'order_index': 1,
                     'assigned_role': 'sample_selection_group',
-                    # Mesma concessão dos templates reais (Spec 050).
-                    'access': {
-                        'edit': ['bracvam', 'sample_selection_group'],
-                        'view': [],
-                    },
                     'activity_type': 'sample_definition',
                     'dependencies': [],
                 }

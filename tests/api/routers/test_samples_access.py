@@ -11,9 +11,7 @@ import json
 from http import HTTPStatus
 
 import pytest
-from sqlalchemy import update
 
-from pivma.core.database.models import ActivityInstance
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_samples_router import (
     ORIGIN,
@@ -211,20 +209,16 @@ async def test_bracvam_completes_sample_definition(
 
 
 @pytest.mark.asyncio
-async def test_previous_version_bracvam_gets_403_on_every_sample_route(
-    session, client, bracvam_user
+async def test_bracvam_without_matrix_edit_gets_403_on_every_sample_route(
+    session, client, bracvam_user, use_access_matrix
 ):
-    """Processo com a concessão da versão anterior: só o Grupo edita."""
+    """Matriz em que só o Grupo edita as amostras (Spec 051)."""
     ctx = await _prepared(session, client)
-    await session.execute(
-        update(ActivityInstance)
-        .where(
-            ActivityInstance.process_instance_id == ctx.process_id,
-            ActivityInstance.key == 'sample_definition',
+    use_access_matrix(
+        lambda raw: raw['activities']['sample_definition'].update(
+            edit=['sample_selection_group'], view=['admin', 'bracvam']
         )
-        .values(edit_roles=['sample_selection_group'])
     )
-    await session.commit()
     authenticate(client, bracvam_user)
 
     _assert_every_route(client, ctx, HTTPStatus.FORBIDDEN)

@@ -1,18 +1,18 @@
 """Andamento do processo por cargo (Spec 048).
 
-`ProgressView` é a única regra de quem vê quais pessoas e quais execuções no
-andamento. Todo participante vê as fases e as atividades com a situação: elas
-vêm do template e não dizem quem fez nem o conteúdo. A lista
-(`GET /processes`) e o detalhe (`GET /processes/{id}/progress`) usam as
-mesmas funções, para que o cartão e o detalhe mostrem a mesma fase e a mesma
-contagem.
+`ProgressView` aplica ao andamento a matriz de acesso (Spec 051): o nível
+acompanhar decide as atividades e as execuções, e a identidade decide as
+pessoas. Acompanhar mostra a situação da atividade, sem quem fez nem o
+conteúdo. A lista (`GET /processes`) e o detalhe
+(`GET /processes/{id}/progress`) usam as mesmas funções, para que o cartão e
+o detalhe mostrem a mesma fase e a mesma contagem.
 
 Ninguém vê aqui dado interno do estudo (FR-007), e o andamento não muda o
 acesso às atividades (FR-008).
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import get_args
 from uuid import UUID
@@ -20,11 +20,9 @@ from uuid import UUID
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.core.access_matrix import current_access_matrix
 from pivma.core.authorization import (
-    GROUP_MANAGER_ROLE_KEY,
-    LABORATORY_ROLE_KEYS,
     PARTICIPATING_LABORATORY_ROLE_KEY,
-    PROPONENT_ROLE_KEY,
     effective_assignment_clause,
     process_cargos_scope,
 )
@@ -55,70 +53,54 @@ from pivma.schemas import (
 
 RUN_IN_PROGRESS = 'IN_PROGRESS'
 
-# Veem todas as pessoas e todas as execuções, de todos os laboratórios:
-# quem coordena o estudo e o Patrocinador (decisão de 2026-11-23).
-FULL_VIEW_ROLES = frozenset({
-    GROUP_MANAGER_ROLE_KEY,
-    'study_manager',
-    'sponsor',
-})
-# Quem conduz o processo. Os demais cargos veem estas pessoas.
-COORDINATION_ROLES = FULL_VIEW_ROLES | {PROPONENT_ROLE_KEY}
-# Revisão cega (RF050): o avaliador não vê o proponente nem outro avaliador.
-BLIND_REVIEW_ROLES = frozenset({'adhoc_evaluator', 'peer_reviewer'})
-
 
 @dataclass(frozen=True)
 class ProgressView:
-    """O que um usuário vê no andamento de um processo.
+    """O que um usuário vê no andamento de um processo (Spec 051).
 
-    Com mais de um cargo no processo, vale a união do que cada um libera.
+    Lê a matriz de acesso: o nível acompanhar para atividades e execuções,
+    a identidade para pessoas e cargos. `cargos` são os cargos efetivos no
+    processo mais os globais; `laboratories`, onde o usuário é participante
+    efetivo. Com mais de um cargo, vale a união do que cada um libera.
     """
 
     user_id: UUID
-    full: bool
-    roles: frozenset[str]
+    cargos: frozenset[str]
     laboratories: frozenset[UUID]
 
+    def sees_activity(self, activity_key: str) -> bool:
+        return current_access_matrix().allows(
+            self.cargos, activity_key, 'track'
+        )
+
+    def sees_run(self, activity_key: str, laboratory_id: UUID | None) -> bool:
+        return current_access_matrix().allows(
+            self.cargos,
+            activity_key,
+            'track',
+            laboratory_id,
+            self.laboratories,
+        )
+
     def sees_role(self, role_key: str) -> bool:
-        if self.full or role_key in self.roles:
-            return True
-        if role_key in LABORATORY_ROLE_KEYS:
-            return bool(self.laboratories)
-        if role_key == PROPONENT_ROLE_KEY:
-            return not self.roles <= BLIND_REVIEW_ROLES
-        return role_key in COORDINATION_ROLES
+        return current_access_matrix().sees_role(self.cargos, role_key)
 
     def sees_person(
         self, role_key: str, user_id: UUID, laboratory_id: UUID | None
     ) -> bool:
-        if self.full or user_id == self.user_id:
-            return True
-        if role_key in LABORATORY_ROLE_KEYS:
-            # Isolamento por laboratório (constituição III, RF044).
-            return laboratory_id in self.laboratories
-        if role_key in BLIND_REVIEW_ROLES:
-            return False
-        return self.sees_role(role_key)
-
-    def sees_run(self, laboratory_id: UUID | None) -> bool:
-        """Mesma regra de `laboratory_run_visibility_clause`."""
-        return (
-            self.full
-            or laboratory_id is None
-            or laboratory_id in self.laboratories
+        return user_id == self.user_id or current_access_matrix().sees_person(
+            self.cargos, self.laboratories, role_key, laboratory_id
         )
 
 
 def progress_view(
-    user_id: UUID, platform_wide: bool, assignments: Sequence[Row]
+    user_id: UUID, global_cargos: Collection[str], assignments: Sequence[Row]
 ) -> ProgressView:
-    """`assignments` vem de `viewer_assignments` para um processo."""
-    roles = frozenset(a.role_key for a in assignments)
+    """`assignments` vem de `viewer_assignments` para um processo;
+    `global_cargos`, de `authorization.global_cargos`."""
     return ProgressView(
         user_id=user_id,
-        full=platform_wide or bool(roles & FULL_VIEW_ROLES),
-        roles=roles,
+        cargos=frozenset(a.role_key for a in assignments).union(global_cargos),
         laboratories=frozenset(
             a.laboratory_id
             for a in assignments
@@ -174,6 +156,7 @@ async def open_runs(
         select(
             ActivityInstance.process_instance_id,
             ActivityInstance.id.label('activity_id'),
+            ActivityInstance.key.label('activity_key'),
             Phase.key.label('phase_key'),
             Phase.name.label('phase_name'),
             Phase.order_index.label('phase_order'),
@@ -224,12 +207,12 @@ async def build_progress(
     session: AsyncSession,
     process: ProcessInstance,
     user_id: UUID,
-    platform_wide: bool,
+    global_cargos: Collection[str],
 ) -> ProcessProgress:
     mine = (await viewer_assignments(session, user_id, [process.id])).get(
         process.id, []
     )
-    view = progress_view(user_id, platform_wide, mine)
+    view = progress_view(user_id, global_cargos, mine)
     phases = list(
         await session.scalars(
             select(Phase)
@@ -249,7 +232,8 @@ async def build_progress(
         )
         .order_by(ActivityInstance.order_index, ActivityInstance.id)
     ):
-        activities[activity.phase_id].append(activity)
+        if view.sees_activity(activity.key):
+            activities[activity.phase_id].append(activity)
     assignments = (
         await session.execute(
             select(Assignment, User)
@@ -272,7 +256,9 @@ async def build_progress(
         if view.sees_person(a.role_key, a.user_id, a.laboratory_id)
     ]
     runs = (await open_runs(session, [process])).get(process.id, [])
-    visible_runs = [r for r in runs if view.sees_run(r.laboratory_id)]
+    visible_runs = [
+        r for r in runs if view.sees_run(r.activity_key, r.laboratory_id)
+    ]
     runs_by_activity: dict[UUID, list[Row]] = defaultdict(list)
     for run in visible_runs:
         runs_by_activity[run.activity_id].append(run)

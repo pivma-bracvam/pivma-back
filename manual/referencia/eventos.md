@@ -15,12 +15,10 @@ registro, e quando.
 ```mermaid
 flowchart TD
     E[Evento] --> A{Ligado a uma atividade?}
-    A -->|sim| B{Usuário vê a atividade?}
+    A -->|sim| B{"Matriz dá o nível ver<br/>na atividade e no<br/>laboratório da execução?"}
     B -->|não| X[Oculto]
-    B -->|sim| L
-    A -->|não| L{Execução de laboratório?}
-    L -->|sim, de outro laboratório<br/>e não é gestor| X
-    L -->|não ou próprio| P{Evento de participante?}
+    B -->|sim| P
+    A -->|não| P{Evento de participante?}
     P -->|sim, de outra pessoa<br/>e não gere participantes| X
     P -->|não| V[Visível]
 ```
@@ -31,7 +29,10 @@ flowchart TD
 - `NOTIFICATION_*` do envio de um convite por e-mail só aparece para quem
   gerencia participantes. O cancelamento no aceite traz o autor do aceite.
 
-- `LABORATORY_WAIVED` só aparece para o gestor do processo.
+- A execução de outro laboratório só aparece para cargo listado em
+  `all_laboratories.view` da [matriz de acesso](matriz-de-acesso.md).
+- `LABORATORY_WAIVED` só aparece para o gestor do processo (Admin, BraCVAM ou
+  `group_manager` efetivo), que é quem dispensa.
 - `STRUCTURE_APPROVED` e `STRUCTURE_REJECTED` seguem a homologação da
   estrutura: só Admin e BraCVAM os veem. `ACTIVITY_REOPENED` segue o ponto
   reaberto: quem vê essa atividade vê o motivo.

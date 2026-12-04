@@ -25,10 +25,7 @@ phases:
       - key: "atividade_submissao"
         name: "Submissão da Proposta"
         order_index: 1
-        assigned_role: "proponent"
-        access:              # Quem vê e quem edita a atividade (ver seção 1.1)
-          edit: ["proponent"]
-          view: []
+        assigned_role: "proponent"   # Cargo da tarefa; o acesso vem da matriz (seção 1.1)
         form_template_key: "chave_do_formulario_v1" # Opcional: vincula ao bloco 'forms' (atividades deliberativas/periciais como triagem não utilizam formulário)
         dependencies: []
 
@@ -51,23 +48,21 @@ O script `bootstrap_process_templates.py` lê esses arquivos, registra as entida
 
 O bootstrap roda a cada início da API e preserva o que o BraCVAM editou. O editor (`PUT /processes/templates/{key}/forms/{form_key}`) soma 1 à `version` do formulário a cada gravação. Quando a versão no banco é maior que a do YAML, o bootstrap não mexe no formulário nem na entrada dele na definição da versão do template. Para impor o YAML a um formulário editado, suba a `version` do formulário no YAML acima da versão do banco; a edição feita no editor se perde. Atividades que não declaram `form_template_key` (como a triagem e etapas sem formulário) criam execuções e tarefas diretamente, sem gerar `FormInstance`.
 
-### 1.1 Acesso por atividade (`access`)
+### 1.1 Acesso por atividade
 
-Cada atividade declara quais cargos podem vê-la e editá-la. As concessões valem para cargos, nunca para usuários: um usuário ganha acesso quando tem o cargo no processo (atribuição ativa) ou um cargo global (`admin`, `bracvam`) pelo perfil.
+O template não declara quem vê ou edita uma atividade. A matriz de acesso, em `src/pivma/access_matrix.yaml`, diz por chave de atividade quem acompanha, vê e edita, e vale para todos os processos na consulta seguinte ao deploy. Veja a página [Matriz de acesso](matriz-de-acesso.md) do manual.
 
-- `edit`: cargos que editam a atividade (preencher e enviar formulário, anexar, decidir). Editar implica ver.
-- `view`: cargos que só leem a atividade.
-- Sem `access`, o cargo de `assigned_role` edita.
-- `admin` e `bracvam` sempre veem todas as atividades. O sistema acrescenta os dois a `view`, e o template não tem como removê-los. Para editar, precisam estar em `edit`.
-- As concessões são copiadas para a atividade na criação do processo. Mudar o YAML não altera processos que já existem.
+- Toda atividade de template precisa de uma linha na matriz com a mesma `key`. Ao criar uma atividade, inclua a linha na mesma PR.
+- Uma atividade com bloco `access` faz a carga falhar.
+- `assigned_role` continua dizendo o cargo da tarefa (`Task.assigned_role`), sem dar acesso.
 
 A atividade `submission_return_review` (`activity_type: "return_review"`) existe na fase 1 de todos os templates. Ela não tem dependências nem formulário e nasce bloqueada; o motor a abre por evento, quando a IA ou a triagem devolvem a submissão ao proponente.
 
-A fase 2 (`phase_2_role_assignment`) é igual nos cinco templates (os quatro oficiais e o temporário `05_test_short_form.yaml`): as oito atividades de atribuição de cargo (`activity_type: "role_assignment"`), a atividade `sample_definition` (`activity_type: "sample_definition"`, Spec 031), o plano estatístico `statistical_plan` e a homologação `structure_approval` (`activity_type: "structure_approval"`, Spec 042). As oito atribuições dependem só de `triage_evaluation`. As de Patrocinador e Grupo Gestor só concedem edição a `bracvam`; as outras seis, a `bracvam` e `group_manager` (Spec 050). Quem edita a atribuição de um cargo designa, convida, revoga e conclui esse cargo. `sample_definition` concede edição a `bracvam` e `sample_selection_group` e depende de `assign_sample_selection_group` e `assign_participating_laboratory`. `statistical_plan` é uma atividade de formulário (`form_template_key: "statistical_plan_v1"`, com o plano em anexo obrigatório e um resumo opcional): só o `statistician` edita, e ela depende de `assign_statistician`. O formulário `statistical_plan_v1` aparece igual nos cinco arquivos. A homologação fecha a fase: `bracvam` e `group_manager` editam, e ela depende das dez atividades anteriores. Essas dependências são os pontos que o BraCVAM confere e pode reprovar; para auditar um ponto novo, declare a dependência. Ao mudar uma atividade da fase, mude nos cinco arquivos; `tests/integration/bootstrap/test_template_phase_2.py` compara as cópias.
+A fase 2 (`phase_2_role_assignment`) é igual nos cinco templates (os quatro oficiais e o temporário `05_test_short_form.yaml`): as oito atividades de atribuição de cargo (`activity_type: "role_assignment"`), a atividade `sample_definition` (`activity_type: "sample_definition"`, Spec 031), o plano estatístico `statistical_plan` e a homologação `structure_approval` (`activity_type: "structure_approval"`, Spec 042). As oito atribuições dependem só de `triage_evaluation`. Na matriz, só `bracvam` edita as de Patrocinador e Grupo Gestor; as outras seis, `bracvam` e `group_manager` (Spec 050). Quem edita a atribuição de um cargo designa, convida, revoga e conclui esse cargo. Na matriz, `bracvam` e `sample_selection_group` editam `sample_definition`, que depende de `assign_sample_selection_group` e `assign_participating_laboratory`. `statistical_plan` é uma atividade de formulário (`form_template_key: "statistical_plan_v1"`, com o plano em anexo obrigatório e um resumo opcional): só o `statistician` edita, e ela depende de `assign_statistician`. O formulário `statistical_plan_v1` aparece igual nos cinco arquivos. A homologação fecha a fase: `bracvam` e `group_manager` editam, e ela depende das dez atividades anteriores. Essas dependências são os pontos que o BraCVAM confere e pode reprovar; para auditar um ponto novo, declare a dependência. Ao mudar uma atividade da fase, mude nos cinco arquivos; `tests/integration/bootstrap/test_template_phase_2.py` compara as cópias.
 
 A fase 3 (`phase_3_validation_execution`, Spec 040) também é igual nos cinco templates. `sample_receipt` (`activity_type: "sample_receipt"`) é executada por laboratório (`execution_scope: "per_laboratory"`), só o `participating_laboratory` edita e ela depende de `structure_approval`. `sample_receipt_resolution` (`activity_type: "sample_receipt_resolution"`) é do `sample_selection_group`, não tem dependências e nasce bloqueada: o motor a abre quando um laboratório registra um frasco fora de ordem. `tests/integration/bootstrap/test_template_phase_3.py` compara as cópias.
 
-A carga dos templates falha, indicando template, atividade e cargo, quando uma atividade não tem nenhum cargo em `edit` ou quando um cargo está fora do vocabulário de cargos (`ACTIVITY_CARGOS` em `pivma.core.authorization`).
+A carga dos templates falha, indicando template e atividade, quando uma atividade não tem linha na matriz de acesso ou declara `access`. Uma atividade por laboratório precisa que a matriz dê a edição a `participating_laboratory`. Na inicialização, o bootstrap também confere as versões de template já salvas no banco, inclusive as de templates aposentados, e falha nomeando template, versão e atividade fora da matriz.
 
 ---
 

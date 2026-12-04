@@ -91,6 +91,8 @@ processo está aberto sem atividade em andamento (no template 1, depois do
 | `lead_laboratory` sem `participating_laboratory` | Os cargos de coordenação e a própria designação | As de atividade única |
 | `adhoc_evaluator`, `peer_reviewer` | `group_manager`, `study_manager`, `sponsor` e a própria designação | As de atividade única |
 
+A tabela resume a [matriz de acesso](../referencia/matriz-de-acesso.md):
+o nível acompanhar decide as execuções, e a identidade decide as pessoas.
 Quem tem mais de um cargo no processo vê a união do que cada cargo libera.
 O avaliador não vê o proponente nem outro avaliador, por causa da revisão
 cega. O proponente não vê avaliador nem laboratório. Cada laboratório vê só a

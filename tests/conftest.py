@@ -268,6 +268,37 @@ def use_settings():
     app.dependency_overrides.pop(get_settings, None)
 
 
+def _install_access_matrix(monkeypatch, change=None):
+    from pivma.core import access_matrix  # noqa: PLC0415
+    from tests.factories.access_matrix_factory import (  # noqa: PLC0415
+        probe_matrix_file,
+    )
+
+    raw = probe_matrix_file()
+    if change is not None:
+        change(raw)
+    matrix = access_matrix.parse_access_matrix(raw)
+    monkeypatch.setattr(access_matrix, '_current', matrix)
+    return matrix
+
+
+@pytest.fixture(autouse=True)
+def _probe_activities_in_matrix(monkeypatch):
+    """A matriz do repositório mais as atividades que só os templates de
+    sondagem dos testes têm (`PROBE_ACTIVITIES`)."""
+    _install_access_matrix(monkeypatch)
+
+
+@pytest.fixture
+def use_access_matrix(monkeypatch):
+    """Troca a matriz de acesso durante o teste (Spec 051, research R9).
+
+    Devolve a função que recebe uma alteração do conteúdo do arquivo, valida
+    o resultado e o põe em vigor. A matriz original volta no fim do teste.
+    """
+    return lambda change: _install_access_matrix(monkeypatch, change)
+
+
 @pytest.fixture
 def email_invite_settings(use_settings):
     """API com convite por e-mail disponível (canal falso)."""

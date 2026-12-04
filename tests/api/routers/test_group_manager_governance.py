@@ -11,9 +11,7 @@ test_group_manager_governance_journey.py`.
 from http import HTTPStatus
 
 import pytest
-from sqlalchemy import update
 
-from pivma.core.database.models import ActivityInstance
 from tests.api.routers.test_invites_router import create_invite, list_invites
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import (
@@ -77,20 +75,11 @@ def _designate(client, process_id, user_id, role_key, laboratory_id=None):
     )
 
 
-async def _as_previous_version(session, process_id):
-    """Concessões como a versão anterior dos templates as copiava."""
-    await session.execute(
-        update(ActivityInstance)
-        .where(
-            ActivityInstance.process_instance_id == process_id,
-            ActivityInstance.key.in_((
-                *ROLE_ASSIGNMENTS,
-                'structure_approval',
-            )),
-        )
-        .values(edit_roles=['bracvam'], view_roles=['admin', 'bracvam'])
-    )
-    await session.commit()
+def _without_group_manager(raw):
+    """Matriz em que só o BraCVAM edita as atribuições e a homologação."""
+    for key in (*ROLE_ASSIGNMENTS, 'structure_approval'):
+        raw['activities'][key]['edit'] = ['bracvam']
+        raw['activities'][key]['view'] = ['admin', 'bracvam']
 
 
 def _tasks(client, process_id):
@@ -388,15 +377,15 @@ async def test_group_manager_rejects_structure_point(
     assert tasks['assign_statistician']['status'] == 'READY'
 
 
-# --- US2: processos da versão anterior ------------------------------------
+# --- Matriz sem o Grupo Gestor (Spec 051) ---------------------------------
 
 
 @pytest.mark.asyncio
-async def test_previous_version_group_manager_cannot_designate(
-    client, session, bracvam_user
+async def test_group_manager_without_matrix_grant_cannot_designate(
+    client, session, bracvam_user, use_access_matrix
 ):
     ctx = await _with_manager(session, bracvam_user)
-    await _as_previous_version(session, ctx.process_id)
+    use_access_matrix(_without_group_manager)
     target = await _new_user(session)
     authenticate(client, ctx.manager)
 
@@ -406,28 +395,11 @@ async def test_previous_version_group_manager_cannot_designate(
 
 
 @pytest.mark.asyncio
-async def test_previous_version_group_manager_lists_only_himself(
-    client, session, bracvam_user
-):
-    ctx = await _with_manager(session, bracvam_user)
-    await designate(session, ctx, ctx.sponsor, 'sponsor')
-    await _as_previous_version(session, ctx.process_id)
-    authenticate(client, ctx.manager)
-
-    response = client.get(f'/processes/{ctx.process_id}/participants')
-
-    assert response.status_code == HTTPStatus.OK, response.text
-    assert {p['user']['id'] for p in response.json()['data']} == {
-        str(ctx.manager.id)
-    }
-
-
-@pytest.mark.asyncio
-async def test_previous_version_group_manager_cannot_decide_structure(
-    client, session, bracvam_user
+async def test_group_manager_without_matrix_grant_cannot_decide_structure(
+    client, session, bracvam_user, use_access_matrix
 ):
     ctx = await structure_process(session, bracvam_user)
-    await _as_previous_version(session, ctx.process_id)
+    use_access_matrix(_without_group_manager)
     authenticate(client, ctx.manager)
 
     response = decide(

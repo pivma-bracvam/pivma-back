@@ -1,0 +1,159 @@
+# Matriz de acesso (Spec 051). Fonte única de quem acompanha, vê e edita cada
+# atividade, e de quem vê o nome de quem no processo. Vale para todos os
+# processos, inclusive os em andamento, na consulta seguinte ao deploy.
+#
+# - track: vê que a atividade existe e a situação dela (andamento).
+# - view: abre o conteúdo (/tasks, linha do tempo, rotas da atividade).
+# - edit: age na atividade e recebe o alert de abertura.
+# Editar implica ver, e ver implica acompanhar: o módulo completa o fecho.
+# Cargo fora de uma lista não tem a concessão.
+#
+# Suba `version` a cada mudança de célula. Formato e validação:
+# specs/051-access-matrix/contracts/access-matrix.md.
+
+version: 1
+
+participants: &participants
+  - admin
+  - bracvam
+  - group_manager
+  - study_manager
+  - statistician
+  - adhoc_evaluator
+  - peer_reviewer
+  - lead_laboratory
+  - participating_laboratory
+  - proponent
+  - sponsor
+  - sample_selection_group
+  - regulatory_observer
+  - collaborator
+
+activities:
+  # Fase 1: submissão e triagem
+  proposal_submission:
+    track: *participants
+    view: [admin, bracvam]
+    edit: [proponent]
+
+  triage_evaluation:
+    track: *participants
+    view: [admin, proponent]
+    edit: [bracvam]
+
+  submission_return_review:
+    track: *participants
+    view: [admin, bracvam]
+    edit: [proponent]
+
+  # Fase 2: atribuição de cargos
+  assign_sponsor:
+    track: *participants
+    view: [admin]
+    edit: [bracvam]
+
+  assign_group_manager:
+    track: *participants
+    view: [admin]
+    edit: [bracvam]
+
+  assign_sample_selection_group:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  assign_lead_laboratory:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  assign_participating_laboratory:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  assign_statistician:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  assign_collaborator:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  assign_adhoc_evaluator:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  # Planejamento e preparação
+  sample_definition:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, sample_selection_group]
+
+  statistical_plan:
+    track: *participants
+    view: [admin, bracvam]
+    edit: [statistician]
+
+  structure_approval:
+    track: *participants
+    view: [admin]
+    edit: [bracvam, group_manager]
+
+  # Fase 3: recebimento das amostras, por laboratório
+  sample_receipt:
+    track: *participants
+    view: [admin, bracvam]
+    edit: [participating_laboratory]
+    # Quem alcança as execuções de todos os laboratórios. Os demais
+    # alcançam só a do próprio laboratório.
+    all_laboratories:
+      track: [admin, bracvam, group_manager, study_manager, sponsor]
+      view: [admin, bracvam]
+      edit: []
+
+  sample_receipt_resolution:
+    track: *participants
+    view: [admin, bracvam]
+    edit: [sample_selection_group]
+
+# De quais cargos cada cargo vê quem é o ocupante no processo. O próprio cargo
+# entra sempre.
+roles:
+  admin: {identifies: all}
+  bracvam: {identifies: all}
+  group_manager: {identifies: all}
+  study_manager: {identifies: all}
+  sponsor: {identifies: all}
+  proponent:
+    identifies: [group_manager, study_manager, sponsor, proponent]
+  statistician:
+    identifies: [group_manager, study_manager, sponsor, proponent]
+  collaborator:
+    identifies: [group_manager, study_manager, sponsor, proponent]
+  sample_selection_group:
+    identifies: [group_manager, study_manager, sponsor, proponent]
+  regulatory_observer:
+    identifies: [group_manager, study_manager, sponsor, proponent]
+  lead_laboratory:
+    identifies: [group_manager, study_manager, sponsor, proponent]
+  participating_laboratory:
+    identifies:
+      - group_manager
+      - study_manager
+      - sponsor
+      - proponent
+      - lead_laboratory
+      - participating_laboratory
+  adhoc_evaluator:
+    identifies: [group_manager, study_manager, sponsor]
+  peer_reviewer:
+    identifies: [group_manager, study_manager, sponsor]
+
+# Ocupante visível só a quem identifica todos ou é do mesmo laboratório.
+laboratory_isolated_roles: [lead_laboratory, participating_laboratory]
+# Revisão cega: ocupante visível só a quem identifica todos e a si mesmo.
+blind_roles: [adhoc_evaluator, peer_reviewer]

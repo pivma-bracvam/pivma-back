@@ -16,20 +16,25 @@ from tests.api.routers.test_participant_router import (
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
-    LAB_ACCESS_TEMPLATE,
     affiliate,
     complete_lab,
     frozen_lab_process,
     lead_and_participant,
     lead_of_lab,
     runs_by_lab,
+    selector_views_receipt,
 )
 
 LAB_A, LAB_B = 0, 1
 
 
+@pytest.fixture(autouse=True)
+def _selector_views_receipt(use_access_matrix):
+    use_access_matrix(selector_views_receipt)
+
+
 async def _process(session):
-    return await frozen_lab_process(session, template=LAB_ACCESS_TEMPLATE)
+    return await frozen_lab_process(session)
 
 
 async def _task_id(session, ctx, index, key='receipt'):
