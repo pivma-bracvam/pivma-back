@@ -473,3 +473,39 @@ async def test_delete_or_patch_unavailable_column_is_not_found(
     assert [r.status_code for r in responses] == [HTTPStatus.NOT_FOUND] * 4
     assert {r.json()['detail']['code'] for r in responses} == {'not_found'}
     assert read_template(client, other['id'])['columns'] == [foreign]
+
+
+# --- Spec 053, US3: auditoria com nome no detalhe, listagem enxuta ---
+
+
+@pytest.mark.asyncio
+async def test_template_detail_brings_audit_refs_but_list_does_not(
+    client, manager
+):
+    person = {
+        'id': str(manager.id),
+        'username': manager.username,
+        'full_name': manager.full_name,
+    }
+
+    created = _new_template(client)
+    renamed = client.patch(
+        f'/collection-templates/{created["id"]}',
+        headers=ORIGIN,
+        json={'name': 'Outro nome'},
+    )
+    detail = read_template(client, created['id'])
+
+    assert created['created_by_user'] == person
+    assert created['updated_by_user'] is None
+    assert renamed.status_code == HTTPStatus.OK, renamed.text
+    assert renamed.json()['updated_by_user'] == person
+    assert detail['created_by_user'] == person
+    assert detail['created_by'] == person['id']
+    [listed] = [
+        t
+        for t in client.get('/collection-templates').json()['data']
+        if t['id'] == created['id']
+    ]
+    assert 'created_by_user' not in listed
+    assert 'updated_by_user' not in listed

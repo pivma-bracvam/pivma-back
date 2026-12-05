@@ -32,6 +32,11 @@ from pivma.core.listing import (
     build_pagination,
     paginate_query,
 )
+from pivma.core.references import (
+    audit_detail,
+    audit_user_refs,
+    user_refs,
+)
 from pivma.dependencies import Session, TrustedOrigin, require_permission
 from pivma.schemas import (
     NoFilters,
@@ -39,6 +44,7 @@ from pivma.schemas import (
     PermissionPublic,
     ProfileAssignmentPublic,
     ProfileCreate,
+    ProfileDetail,
     ProfileListResponse,
     ProfilePublic,
     ProfileRef,
@@ -178,7 +184,7 @@ async def list_profiles(
 
 
 @router.post(
-    '/profiles', status_code=HTTPStatus.CREATED, response_model=ProfilePublic
+    '/profiles', status_code=HTTPStatus.CREATED, response_model=ProfileDetail
 )
 async def create_profile(
     payload: ProfileCreate,
@@ -220,10 +226,12 @@ async def create_profile(
         )
     await commit_or_conflict(session)
     await session.refresh(profile)
-    return await profile_public(session, profile)
+    return await audit_detail(
+        session, await profile_public(session, profile), ProfileDetail, profile
+    )
 
 
-@router.patch('/profiles/{profile_id}', response_model=ProfilePublic)
+@router.patch('/profiles/{profile_id}', response_model=ProfileDetail)
 async def update_profile(
     profile_id: UUID,
     payload: ProfileUpdate,
@@ -275,7 +283,9 @@ async def update_profile(
         )
     await commit_or_conflict(session)
     await session.refresh(profile)
-    return await profile_public(session, profile)
+    return await audit_detail(
+        session, await profile_public(session, profile), ProfileDetail, profile
+    )
 
 
 @router.delete('/profiles/{profile_id}', status_code=HTTPStatus.NO_CONTENT)
@@ -358,15 +368,29 @@ async def grant_profile(
     )
     await commit_or_conflict(session)
     await session.refresh(assignment)
+    people = await user_refs(
+        session, [user_id, assignment.created_by, assignment.deleted_by]
+    )
     return ProfileAssignmentPublic(
         id=assignment.id,
         user_id=user_id,
+        user=people[user_id],
         profile_id=profile_id,
+        profile=ProfileRef(
+            id=profile.id,
+            name=profile.name,
+            active=profile.deleted_at is None,
+        ),
         created_by=assignment.created_by,
         created_at=assignment.created_at,
         active=True,
         deleted_by=assignment.deleted_by,
         deleted_at=assignment.deleted_at,
+        **audit_user_refs(
+            people,
+            created_by=assignment.created_by,
+            deleted_by=assignment.deleted_by,
+        ),
     )
 
 
@@ -421,6 +445,7 @@ async def list_changes(
         page=page,
         per_page=per_page,
     )
+    actors = await user_refs(session, (item.created_by for item in items))
     return RbacChangeListResponse(
         data=[
             RbacChangePublic(
@@ -429,6 +454,7 @@ async def list_changes(
                 target_type=item.target_type,
                 target_id=item.target_id,
                 actor_user_id=item.created_by,
+                actor=actors.get(item.created_by),
                 occurred_at=item.created_at,
             )
             for item in items

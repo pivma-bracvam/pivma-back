@@ -258,3 +258,27 @@ async def test_proponent_gets_no_evaluator_author(
 
     assert _event(response, 'EVALUATION_NOTE')['user_id'] is None
     assert str(team.adhoc_2.id) not in response.text
+
+
+@pytest.mark.asyncio
+async def test_author_ref_follows_the_same_blinding_as_user_id(
+    client, session, bracvam_user
+):
+    """Spec 053, FR-013: `user` só aparece onde `user_id` aparece."""
+    team = await _blind_team(client, session, bracvam_user)
+    await _authored_by(session, team.process_id, team.adhoc_2)
+
+    for reader in (team.adhoc_1, team.gestor):
+        authenticate(client, reader)
+        events = _timeline(client, team.process_id).json()['data']
+
+        for event in events:
+            if event['user_id'] is None:
+                assert event['user'] is None, event
+            else:
+                assert event['user']['id'] == event['user_id'], event
+
+    authenticate(client, team.adhoc_1)
+    response = _timeline(client, team.process_id)
+    assert _event(response, 'PROCESS_CREATED')['user'] is None
+    assert team.proponent.username not in response.text

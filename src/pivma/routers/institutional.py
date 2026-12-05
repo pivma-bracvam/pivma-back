@@ -31,7 +31,12 @@ from pivma.core.participant_service import (
     record_laboratory_validity_changes,
     snapshot_laboratory_designations,
 )
-from pivma.core.references import institution_ref, laboratory_ref, user_refs
+from pivma.core.references import (
+    audit_detail,
+    institution_ref,
+    laboratory_ref,
+    user_refs,
+)
 from pivma.dependencies import (
     CurrentUser,
     Session,
@@ -40,15 +45,18 @@ from pivma.dependencies import (
 )
 from pivma.schemas import (
     AffiliationCreate,
+    AffiliationDetail,
     AffiliationListResponse,
     AffiliationPublic,
     InstitutionalChangeListResponse,
     InstitutionalChangePublic,
     InstitutionCreate,
+    InstitutionDetail,
     InstitutionListResponse,
     InstitutionPublic,
     InstitutionUpdate,
     LaboratoryCreate,
+    LaboratoryDetail,
     LaboratoryListResponse,
     LaboratoryPublic,
     LaboratoryUpdate,
@@ -234,7 +242,7 @@ async def list_institutions(
 
 @router.post(
     '/institutions',
-    response_model=InstitutionPublic,
+    response_model=InstitutionDetail,
     status_code=HTTPStatus.CREATED,
 )
 async def create_institution(
@@ -256,18 +264,23 @@ async def create_institution(
         session, 'Já existe uma instituição com este nome.'
     )
     await session.refresh(item)
-    return institution_public(item)
+    return await audit_detail(
+        session, institution_public(item), InstitutionDetail, item
+    )
 
 
-@router.get('/institutions/{institution_id}', response_model=InstitutionPublic)
+@router.get('/institutions/{institution_id}', response_model=InstitutionDetail)
 async def read_institution(
     institution_id: UUID, session: Session, _: ReadUser
 ):
-    return institution_public(await get_institution(session, institution_id))
+    item = await get_institution(session, institution_id)
+    return await audit_detail(
+        session, institution_public(item), InstitutionDetail, item
+    )
 
 
 @router.patch(
-    '/institutions/{institution_id}', response_model=InstitutionPublic
+    '/institutions/{institution_id}', response_model=InstitutionDetail
 )
 async def update_institution(
     institution_id: UUID,
@@ -291,7 +304,9 @@ async def update_institution(
         session, 'Já existe uma instituição com este nome.'
     )
     await session.refresh(item)
-    return institution_public(item)
+    return await audit_detail(
+        session, institution_public(item), InstitutionDetail, item
+    )
 
 
 @router.delete(
@@ -362,7 +377,7 @@ async def list_laboratories(
 
 @router.post(
     '/laboratories',
-    response_model=LaboratoryPublic,
+    response_model=LaboratoryDetail,
     status_code=HTTPStatus.CREATED,
 )
 async def create_laboratory(
@@ -385,20 +400,30 @@ async def create_laboratory(
         session, 'Já existe um laboratório com este nome.'
     )
     await session.refresh(item)
-    return laboratory_public(
-        item, await get_institution(session, item.institution_id)
+    return await audit_detail(
+        session,
+        laboratory_public(
+            item, await get_institution(session, item.institution_id)
+        ),
+        LaboratoryDetail,
+        item,
     )
 
 
-@router.get('/laboratories/{laboratory_id}', response_model=LaboratoryPublic)
+@router.get('/laboratories/{laboratory_id}', response_model=LaboratoryDetail)
 async def read_laboratory(laboratory_id: UUID, session: Session, _: ReadUser):
     item = await get_laboratory(session, laboratory_id)
-    return laboratory_public(
-        item, await get_institution(session, item.institution_id)
+    return await audit_detail(
+        session,
+        laboratory_public(
+            item, await get_institution(session, item.institution_id)
+        ),
+        LaboratoryDetail,
+        item,
     )
 
 
-@router.patch('/laboratories/{laboratory_id}', response_model=LaboratoryPublic)
+@router.patch('/laboratories/{laboratory_id}', response_model=LaboratoryDetail)
 async def update_laboratory(
     laboratory_id: UUID,
     payload: LaboratoryUpdate,
@@ -419,8 +444,13 @@ async def update_laboratory(
         session, 'Já existe um laboratório com este nome.'
     )
     await session.refresh(item)
-    return laboratory_public(
-        item, await get_institution(session, item.institution_id)
+    return await audit_detail(
+        session,
+        laboratory_public(
+            item, await get_institution(session, item.institution_id)
+        ),
+        LaboratoryDetail,
+        item,
     )
 
 
@@ -484,7 +514,7 @@ async def list_user_affiliations(
 
 @router.post(
     '/users/{user_id}/affiliations',
-    response_model=AffiliationPublic,
+    response_model=AffiliationDetail,
     status_code=HTTPStatus.CREATED,
 )
 async def create_affiliation(
@@ -532,7 +562,12 @@ async def create_affiliation(
     )
     await commit_or_conflict(session, 'O usuário já tem esta afiliação ativa.')
     await session.refresh(item)
-    return await affiliation_public(session, item)
+    return await audit_detail(
+        session,
+        await affiliation_public(session, item),
+        AffiliationDetail,
+        item,
+    )
 
 
 @router.delete(
@@ -621,6 +656,7 @@ async def list_changes(
         page=page,
         per_page=per_page,
     )
+    actors = await user_refs(session, (item.created_by for item in items))
     return InstitutionalChangeListResponse(
         data=[
             InstitutionalChangePublic(
@@ -629,6 +665,7 @@ async def list_changes(
                 target_type=item.target_type,
                 target_id=item.target_id,
                 actor_user_id=item.created_by,
+                actor=actors.get(item.created_by),
                 occurred_at=item.created_at,
             )
             for item in items

@@ -83,6 +83,31 @@ class TemplateRef(BaseModel):
     version: int = Field(description='Versão do template usada no processo')
 
 
+# Spec 053: campos substituídos por referências continuam na resposta, com o
+# mesmo valor, marcados como obsoletos até a Spec 054.
+def obsolete(replacement: str, **kwargs):
+    return Field(
+        deprecated=True,
+        description=f'Obsoleto: use `{replacement}`. Sai na Spec 054',
+        **kwargs,
+    )
+
+
+def obsolete_audit(name: str, **kwargs):
+    return Field(
+        deprecated=True,
+        description=(
+            f'Obsoleto: na Spec 054 sai da listagem e, nas respostas de um '
+            f'objeto só, vira `UserRef`; até lá, use `{name}_user`'
+        ),
+        **kwargs,
+    )
+
+
+def audit_ref(action: str):
+    return Field(description=f'Quem {action}; nulo se ninguém {action}')
+
+
 # ==========================================
 # ERROS (Spec 034)
 # ==========================================
@@ -369,13 +394,25 @@ class ProfilePublic(BaseModel):
     active: bool
     official: bool
     permission_codes: list[str]
-    created_by: UUID | None
+    created_by: UUID | None = obsolete_audit('created_by')
     created_at: datetime
-    updated_by: UUID | None
+    updated_by: UUID | None = obsolete_audit('updated_by')
     updated_at: datetime | None
-    deleted_by: UUID | None
+    deleted_by: UUID | None = obsolete_audit('deleted_by')
     deleted_at: datetime | None
     model_config = ConfigDict(extra='forbid')
+
+
+class CatalogAuditRefs(BaseModel):
+    """Auditoria com nome, só nas respostas de um objeto (Spec 053)."""
+
+    created_by_user: UserRef | None = audit_ref('criou')
+    updated_by_user: UserRef | None = audit_ref('alterou')
+    deleted_by_user: UserRef | None = audit_ref('excluiu')
+
+
+class ProfileDetail(ProfilePublic, CatalogAuditRefs):
+    """Perfil numa resposta de um objeto só, com a auditoria com nome."""
 
 
 class UserAccess(BaseModel):
@@ -387,12 +424,16 @@ class UserAccess(BaseModel):
 
 class ProfileAssignmentPublic(BaseModel):
     id: UUID
-    user_id: UUID
-    profile_id: UUID
-    created_by: UUID | None
+    user_id: UUID = obsolete('user.id')
+    user: UserRef = Field(description='Pessoa que recebeu o perfil')
+    profile_id: UUID = obsolete('profile.id')
+    profile: ProfileRef = Field(description='Perfil atribuído')
+    created_by: UUID | None = obsolete_audit('created_by')
+    created_by_user: UserRef | None = audit_ref('atribuiu')
     created_at: datetime
     active: bool
-    deleted_by: UUID | None
+    deleted_by: UUID | None = obsolete_audit('deleted_by')
+    deleted_by_user: UserRef | None = audit_ref('revogou')
     deleted_at: datetime | None
     model_config = ConfigDict(extra='forbid')
 
@@ -402,7 +443,10 @@ class RbacChangePublic(BaseModel):
     action: str
     target_type: str
     target_id: UUID
-    actor_user_id: UUID | None
+    actor_user_id: UUID | None = obsolete('actor.id')
+    actor: UserRef | None = Field(
+        description='Quem fez a alteração; nulo nas feitas pelo sistema'
+    )
     occurred_at: datetime
     model_config = ConfigDict(extra='forbid')
 
@@ -428,12 +472,16 @@ class InstitutionUpdate(InstitutionCreate):
 
 
 class InstitutionPublic(InstitutionRef):
-    created_by: UUID | None
+    created_by: UUID | None = obsolete_audit('created_by')
     created_at: datetime
-    updated_by: UUID | None
+    updated_by: UUID | None = obsolete_audit('updated_by')
     updated_at: datetime | None
-    deleted_by: UUID | None
+    deleted_by: UUID | None = obsolete_audit('deleted_by')
     deleted_at: datetime | None
+
+
+class InstitutionDetail(InstitutionPublic, CatalogAuditRefs):
+    """Instituição numa resposta de um objeto só (Spec 053)."""
 
 
 class LaboratoryCreate(BaseModel):
@@ -456,12 +504,16 @@ class LaboratoryPublic(BaseModel):
     institution: InstitutionRef = Field(
         description='Instituição do laboratório'
     )
-    created_by: UUID | None
+    created_by: UUID | None = obsolete_audit('created_by')
     created_at: datetime
-    updated_by: UUID | None
+    updated_by: UUID | None = obsolete_audit('updated_by')
     updated_at: datetime | None
-    deleted_by: UUID | None
+    deleted_by: UUID | None = obsolete_audit('deleted_by')
     deleted_at: datetime | None
+
+
+class LaboratoryDetail(LaboratoryPublic, CatalogAuditRefs):
+    """Laboratório numa resposta de um objeto só (Spec 053)."""
 
 
 class AffiliationCreate(BaseModel):
@@ -477,13 +529,17 @@ class AffiliationPublic(BaseModel):
     institution: InstitutionRef
     laboratory: LaboratoryRef | None
     active: bool
-    created_by: UUID | None
+    created_by: UUID | None = obsolete_audit('created_by')
     created_at: datetime
-    updated_by: UUID | None
+    updated_by: UUID | None = obsolete_audit('updated_by')
     updated_at: datetime | None
-    deleted_by: UUID | None
+    deleted_by: UUID | None = obsolete_audit('deleted_by')
     deleted_at: datetime | None
     model_config = ConfigDict(extra='forbid')
+
+
+class AffiliationDetail(AffiliationPublic, CatalogAuditRefs):
+    """Vínculo numa resposta de um objeto só (Spec 053)."""
 
 
 class SelfAffiliationPublic(BaseModel):
@@ -498,7 +554,10 @@ class InstitutionalChangePublic(BaseModel):
     action: str
     target_type: str
     target_id: UUID
-    actor_user_id: UUID | None
+    actor_user_id: UUID | None = obsolete('actor.id')
+    actor: UserRef | None = Field(
+        description='Quem fez a alteração; nulo nas feitas pelo sistema'
+    )
     occurred_at: datetime
     model_config = ConfigDict(extra='forbid')
 
@@ -607,9 +666,9 @@ class CollectionTemplateSummary(BaseModel):
             'Estrutura travada: um processo vinculado já começou a Etapa 3'
         )
     )
-    created_by: UUID | None
+    created_by: UUID | None = obsolete_audit('created_by')
     created_at: datetime
-    updated_by: UUID | None
+    updated_by: UUID | None = obsolete_audit('updated_by')
     updated_at: datetime | None
 
 
@@ -617,6 +676,8 @@ class CollectionTemplatePublic(CollectionTemplateSummary):
     columns: list[CollectionTemplateColumnPublic] = Field(
         description='Colunas ativas, por posição'
     )
+    created_by_user: UserRef | None = audit_ref('criou')
+    updated_by_user: UserRef | None = audit_ref('alterou')
 
 
 # ==========================================
@@ -1027,7 +1088,9 @@ class TaskListResponse(
 
 class TaskDetail(BaseModel):
     id: UUID
-    process_id: UUID
+    process_id: UUID = obsolete('process.id')
+    process: ProcessRef = Field(description='Processo da tarefa')
+    phase: PhaseRef = Field(description='Etapa da atividade da tarefa')
     activity_key: str
     activity_run_number: int
     title: str
@@ -1049,7 +1112,14 @@ class TaskDetail(BaseModel):
 class TimelineEvent(BaseModel):
     id: UUID
     event_type: str
-    user_id: UUID | None = None
+    user_id: UUID | None = obsolete('user.id', default=None)
+    user: UserRef | None = Field(
+        default=None,
+        description=(
+            'Autor do evento; nulo sem autor ou quando o usuário não pode '
+            'identificá-lo'
+        ),
+    )
     activity_run_id: UUID | None = None
     occurred_at: datetime
     context_data: dict | None = None
@@ -1125,7 +1195,10 @@ class ParticipantAssignmentPublic(BaseModel):
             'Laboratório da designação; nulo fora dos cargos de laboratório'
         )
     )
-    assigned_by: UUID
+    assigned_by: UUID = obsolete_audit('assigned_by')
+    assigned_by_user: UserRef | None = Field(
+        description='Quem designou; nulo se a pessoa não existir mais'
+    )
     assigned_at: datetime
     revoked_at: datetime | None
     active: bool
@@ -1225,12 +1298,15 @@ class InvitePublic(BaseModel):
     status: Literal['pending', 'accepted', 'revoked']
     expired: bool
     expires_at: datetime
-    created_by: UUID
+    created_by: UUID = obsolete_audit('created_by')
+    created_by_user: UserRef | None = audit_ref('convidou')
     created_at: datetime
     accepted_at: datetime | None
-    accepted_by: UUID | None
+    accepted_by: UUID | None = obsolete_audit('accepted_by')
+    accepted_by_user: UserRef | None = audit_ref('aceitou')
     revoked_at: datetime | None
-    revoked_by: UUID | None
+    revoked_by: UUID | None = obsolete_audit('revoked_by')
+    revoked_by_user: UserRef | None = audit_ref('revogou')
     delivery: InviteDeliveryPublic | None = Field(
         default=None,
         description=(
@@ -1713,8 +1789,9 @@ class SampleSubstanceUpdate(_SubstanceVialFields):
 
 class SampleBlindCode(BaseModel):
     code: str
-    laboratory_id: UUID
-    laboratory_name: str
+    laboratory_id: UUID = obsolete('laboratory.id')
+    laboratory_name: str = obsolete('laboratory.name')
+    laboratory: LaboratoryRef = Field(description='Laboratório do código')
 
 
 class SampleSds(BaseModel):

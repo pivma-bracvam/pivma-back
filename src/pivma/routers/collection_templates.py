@@ -30,6 +30,7 @@ from pivma.core.process_engine import (
     NotFoundError,
     ValidationError,
 )
+from pivma.core.references import audit_user_refs, user_refs
 from pivma.dependencies import Session, TrustedOrigin, require_permission
 from pivma.schemas import (
     CollectionTemplateColumnCreate,
@@ -97,9 +98,17 @@ async def _template_public(
         session, [template.id]
     )
     columns = await svc.active_columns(session, template.id)
+    people = await user_refs(
+        session, [template.created_by, template.updated_by]
+    )
     return CollectionTemplatePublic(
         **_summary_fields(template, locked),
         columns=[_column_public(column) for column in columns],
+        **audit_user_refs(
+            people,
+            created_by=template.created_by,
+            updated_by=template.updated_by,
+        ),
     )
 
 

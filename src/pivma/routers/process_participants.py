@@ -123,7 +123,11 @@ async def _build_participant_publics(
     process_ref = ProcessRef(
         id=process.id, code=process.code, title=process.title
     )
-    users = await user_refs(session, [a.user_id for a in assignments])
+    users = await user_refs(
+        session,
+        [a.user_id for a in assignments]
+        + [a.assigned_by for a in assignments],
+    )
     laboratories = await laboratory_refs(
         session, [a.laboratory_id for a in assignments]
     )
@@ -138,6 +142,7 @@ async def _build_participant_publics(
                 role_key=assignment.role_key,
                 laboratory=laboratories.get(assignment.laboratory_id),
                 assigned_by=assignment.assigned_by,
+                assigned_by_user=users.get(assignment.assigned_by),
                 assigned_at=assignment.assigned_at,
                 revoked_at=assignment.revoked_at,
                 active=(

@@ -32,3 +32,11 @@ def test_openapi_reference_fields_have_descriptions():
     for name in ('ProcessRef', 'PhaseRef'):
         for field, spec in _schemas()[name]['properties'].items():
             assert spec.get('description'), f'{name}.{field} sem descrição'
+
+
+def test_task_detail_process_id_is_deprecated():
+    props = _schemas()['TaskDetail']['properties']
+
+    assert props['process_id']['deprecated'] is True
+    assert props['process']['$ref'].endswith('/ProcessRef')
+    assert props['phase']['$ref'].endswith('/PhaseRef')

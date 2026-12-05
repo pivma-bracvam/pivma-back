@@ -340,3 +340,83 @@ async def test_change_history_exposes_bootstrap_with_null_actor(
     assert item['target_type'] == 'assignment'
     assert item['actor_user_id'] is None
     datetime.fromisoformat(item['occurred_at'])
+
+
+# --- Spec 053, US3: auditoria com nome no detalhe, listagem enxuta ---
+
+
+def _person(user):
+    return {
+        'id': str(user.id),
+        'username': user.username,
+        'full_name': user.full_name,
+    }
+
+
+def test_profile_create_and_update_bring_audit_refs_but_list_does_not(
+    client, rbac_administrator
+):
+    authenticate(client, rbac_administrator)
+
+    created = create_profile(client)
+    updated = client.patch(
+        f'/rbac/profiles/{created["id"]}',
+        headers=TRUSTED_ORIGIN,
+        json={'description': 'Outra descrição'},
+    ).json()
+
+    assert created['created_by_user'] == _person(rbac_administrator)
+    assert created['updated_by_user'] is None
+    assert updated['updated_by_user'] == _person(rbac_administrator)
+    assert updated['updated_by'] == updated['updated_by_user']['id']
+    listed = next(
+        p
+        for p in client.get('/rbac/profiles').json()['data']
+        if p['id'] == created['id']
+    )
+    assert 'created_by_user' not in listed
+    assert listed['created_by'] == str(rbac_administrator.id)
+
+
+def test_grant_assignment_brings_person_profile_and_audit_refs(
+    client, rbac_administrator, other_user
+):
+    authenticate(client, rbac_administrator)
+    profile = create_profile(client)
+
+    assignment = grant_assignment(client, other_user.id, profile['id']).json()
+
+    assert assignment['user'] == _person(other_user)
+    assert assignment['profile'] == {
+        'id': profile['id'],
+        'name': profile['name'],
+        'active': True,
+    }
+    assert assignment['created_by_user'] == _person(rbac_administrator)
+    assert assignment['deleted_by_user'] is None
+    assert assignment['user_id'] == assignment['user']['id']
+    assert assignment['profile_id'] == assignment['profile']['id']
+    assert other_user.email not in str(assignment)
+
+
+@pytest.mark.asyncio
+async def test_change_history_brings_actor_ref(
+    client, session, rbac_administrator
+):
+    authenticate(client, rbac_administrator)
+    create_profile(client)
+    bootstrap_change = RbacChange(
+        action='bootstrap.admin_assigned',
+        target_type='assignment',
+        target_id=rbac_administrator.id,
+    )
+    session.add(bootstrap_change)
+    await session.commit()
+
+    changes = client.get('/rbac/changes').json()['data']
+
+    created = next(c for c in changes if c['action'] == 'profile.created')
+    assert created['actor'] == _person(rbac_administrator)
+    assert created['actor_user_id'] == created['actor']['id']
+    bootstrap = next(c for c in changes if c['id'] == str(bootstrap_change.id))
+    assert bootstrap['actor'] is None

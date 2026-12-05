@@ -111,8 +111,9 @@ Quem pode consultar está em
 ## Referências resumidas
 
 Entidades relacionadas vêm como objetos pequenos, de formato fixo e um nível
-só. Campos de auditoria (`created_by`, `assigned_by`, `accepted_by` e
-similares) continuam como identificadores.
+só. Quem criou, alterou, excluiu, designou, convidou, aceitou ou revogou vem
+como referência de pessoa, pelas regras de
+[Formato das respostas](#formato-das-respostas).
 
 | Referência | Campos |
 |---|---|
@@ -125,4 +126,68 @@ similares) continuam como identificadores.
 | etapa (`phase`) | `key`, `order` |
 
 Aparecem em designações, convites, laboratórios, vínculos, processos,
-etiquetas de amostras e tarefas.
+etiquetas e códigos cegos de amostras, tarefas, linha do tempo e trilhas de
+alteração.
+
+## Formato das respostas
+
+A constituição exige estas regras, e
+`tests/api/routers/test_response_conventions_openapi.py` as confere no
+OpenAPI a cada execução da suíte.
+
+### Referência ou identificador
+
+Uma entidade relacionada vem como referência resumida, e não só o
+identificador. O campo leva o nome da entidade (`process`, `laboratory`,
+`user`), e o identificador solto leva o sufixo `_id`. Para a pessoa da
+auditoria, o nome é `<ação>_by` (`created_by`, `decided_by`).
+
+O identificador fica solto nestes casos:
+
+| Caso | Exemplos |
+|---|---|
+| Identificador do próprio recurso devolvido | `form_instance_id`, `run_id`, `decision_id`, `artifact_id` |
+| O pai já está na URL ou no objeto ao redor | `ProcessProgress.process_id`, `TriageDecisionResponse.process_id`, `ConflictDeclarationPublic.assignment_id` |
+| Eco de um filtro pedido | `filters_applied.process_id`, `filters_applied.profile_id` |
+| Escopo de acesso, que o frontend só compara | `access.scopes[]` em `GET /auth/me` |
+| Alvo polimórfico de trilha | `target_id` em `GET /rbac/changes` e `GET /institutional/changes` |
+| Destino de navegação do alerta | `target.process_id`; código e título do processo vêm em `params` |
+| Execução de atividade | `activity_run_id` da linha do tempo |
+| Dívida registrada, para uma spec futura | `collection_template_id` do processo, `definition_id` e `pinned_version_id` das atribuições de avaliação de IA, `criterion_id` |
+
+A lista completa, com o motivo de cada campo, fica em `ALLOWED`, no teste.
+Um identificador novo fora dela faz a suíte falhar.
+
+### Resumo e detalhe
+
+O item de uma listagem traz o que a tela de lista mostra, sem campos de
+auditoria. A resposta de um objeto só (consulta por id, criação, alteração)
+traz o resumo mais a auditoria como referência de pessoa.
+
+Convites e designações não têm consulta por id. A listagem é a única
+resposta deles e traz a auditoria no item.
+
+### Campo que sai ou muda de tipo
+
+Antes de sair ou mudar de tipo, o campo passa uma entrega marcado como
+`deprecated` no OpenAPI, com o mesmo valor de antes e a descrição do
+substituto. A spec dessa entrega traz o comunicado formal ao frontend.
+
+## Campos obsoletos
+
+Estes campos continuam nas respostas, com o mesmo valor de antes. A Spec 054
+os remove ou troca o tipo, num deploy combinado com o frontend.
+
+| Schema | Campo obsoleto | Use | Na Spec 054 |
+|---|---|---|---|
+| `TimelineEvent` | `user_id` | `user.id` | Sai |
+| `TaskDetail` (`GET /tasks/{id}`) | `process_id` | `process.id` | Sai |
+| `SampleBlindCode` | `laboratory_id`, `laboratory_name` | `laboratory` | Saem |
+| `ProfileAssignmentPublic` | `user_id`, `profile_id` | `user`, `profile` | Saem |
+| `RbacChangePublic`, `InstitutionalChangePublic` | `actor_user_id` | `actor` | Sai |
+| `ProfileAssignmentPublic` | `created_by`, `deleted_by` | `created_by_user`, `deleted_by_user` | `*_by` vira referência de pessoa; `*_by_user` sai |
+| `ParticipantAssignmentPublic` | `assigned_by` | `assigned_by_user` | Idem |
+| `InvitePublic` | `created_by`, `accepted_by`, `revoked_by` | `created_by_user`, `accepted_by_user`, `revoked_by_user` | Idem |
+| Instituição, laboratório, perfil e vínculo: consulta por id, criação e alteração | `created_by`, `updated_by`, `deleted_by` | `created_by_user`, `updated_by_user`, `deleted_by_user` | Idem |
+| Template de coleta: consulta por id, criação e alteração | `created_by`, `updated_by` | `created_by_user`, `updated_by_user` | Idem |
+| Instituição, laboratório, perfil, vínculo e template de coleta: itens das listagens | `created_by`, `updated_by`, `deleted_by` | a consulta por id | Saem da listagem |

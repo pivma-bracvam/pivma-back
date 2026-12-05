@@ -2,8 +2,10 @@
 
 `GET /processes/{id}/timeline` lista os eventos de auditoria do processo, do
 mais antigo ao mais recente, no [envelope de listagem](listagens-e-referencias.md).
-Cada evento traz `event_type`, `user_id`, `activity_run_id`, `occurred_at` e
-`context_data`.
+Cada evento traz `event_type`, `user` (o autor, como
+[referência de pessoa](listagens-e-referencias.md#referencias-resumidas)),
+`activity_run_id`, `occurred_at` e `context_data`. `user_id` repete `user.id` e
+está [obsoleto](listagens-e-referencias.md#campos-obsoletos).
 
 Mudanças de perfis e do catálogo institucional não ficam aqui: elas têm os
 próprios históricos (`GET /rbac/changes`, `GET /institutional/changes`). O
@@ -42,7 +44,9 @@ flowchart TD
   laboratório os vê.
 - A paginação é feita depois do filtro: o total conta só o que o usuário vê.
 
-## Quando `user_id` vem nulo
+## Quando o autor vem nulo
+
+`user` e `user_id` vêm nulos nos eventos do sistema e nos casos abaixo.
 
 | Quem lê | Eventos sem autor |
 |---|---|
