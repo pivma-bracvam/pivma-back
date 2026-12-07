@@ -8,14 +8,24 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import AuditEvent, RoleAssignmentInvite
-from tests.api.routers.test_invites_router import create_invite
+from pivma.core.database.models import (
+    AuditEvent,
+    Notification,
+    RoleAssignmentInvite,
+)
+from tests.api.routers.test_invites_router import (
+    create_invite,
+    revoke_invite_req,
+)
 from tests.api.routers.test_participant_router import (
     ORIGIN,
     _process_in_planning_phase,
     authenticate,
     create_active_laboratory_affiliation,
+    create_participant,
+    process_records,
 )
+from tests.factories import UserInstitutionalAffiliationFactory
 from tests.factories.user_factory import UserFactory
 
 
@@ -111,24 +121,33 @@ async def test_accept_with_matching_email_creates_assignment(
 
 
 @pytest.mark.asyncio
-async def test_accept_with_existing_account_login_works(
+async def test_accept_after_login_with_account_created_later(
     client, session, bracvam_user
 ):
-    """A-A01 (variante): pessoa que já tem conta só faz login e aceita."""
+    """A-A01 (variante): a conta criada depois do convite entra com senha e
+    aceita. O convite para quem já tinha conta nasce aceito (Spec 052)."""
     process_id, proponente = await _process_in_planning_phase(
         client, session, bracvam_user
     )
-    existing_user = UserFactory(email='ja-tenho-conta@exemplo.org')
-    session.add(existing_user)
-    await session.commit()
-
     authenticate(client, bracvam_user)
     created = create_invite(
-        client, process_id, 'ja-tenho-conta@exemplo.org', 'group_manager'
+        client, process_id, 'conta-depois@exemplo.org', 'group_manager'
     )
+    assert created.json()['status'] == 'pending'
     token = created.json()['token']
+    session.add(UserFactory(email='conta-depois@exemplo.org'))
+    await session.commit()
 
-    authenticate(client, existing_user)
+    client.cookies.clear()
+    login = client.post(
+        '/auth/login',
+        headers=ORIGIN,
+        json={
+            'identifier': 'conta-depois@exemplo.org',
+            'password': 'Factory-Passphrase-2026',
+        },
+    )
+    assert login.status_code == HTTPStatus.OK, login.text
     resp = accept_invite_req(client, token)
     assert resp.status_code == HTTPStatus.OK
 
@@ -299,12 +318,10 @@ async def test_accept_laboratory_role_with_affiliation_succeeds(
 
     create_participant(client, process_id, gestor.id, 'group_manager')
 
-    new_user = UserFactory(email='comlab@exemplo.org')
-    session.add(new_user)
-    await session.commit()
-    laboratory, _affiliation = await create_active_laboratory_affiliation(
-        session, new_user
+    laboratory, affiliation = await create_active_laboratory_affiliation(
+        session, gestor
     )
+    laboratory_id, institution_id = laboratory.id, affiliation.institution_id
 
     authenticate(client, bracvam_user)
     created = create_invite(
@@ -312,9 +329,22 @@ async def test_accept_laboratory_role_with_affiliation_succeeds(
         process_id,
         'comlab@exemplo.org',
         'lead_laboratory',
-        laboratory_id=laboratory.id,
+        laboratory_id=laboratory_id,
     )
     token = created.json()['token']
+    # A conta nasce depois do convite; com ela já existente, o convite
+    # designaria na hora (Spec 052, FR-019).
+    new_user = UserFactory(email='comlab@exemplo.org')
+    session.add(new_user)
+    await session.flush()
+    session.add(
+        UserInstitutionalAffiliationFactory(
+            user=new_user,
+            institution_id=institution_id,
+            laboratory_id=laboratory_id,
+        )
+    )
+    await session.commit()
 
     authenticate(client, new_user)
     resp = accept_invite_req(client, token)
@@ -418,3 +448,162 @@ async def test_accept_email_invite_cancels_pending_delivery(
     assert resp.json()['invite']['delivery']['error_code'] == (
         'cancelled_accepted'
     )
+
+
+# --- Spec 052: um cargo por pessoa no processo (US2-3, US3) ---
+
+
+async def _invited_account(client, session, bracvam_user, role_key, **kwargs):
+    """Convite pendente e a conta criada depois dele, com o mesmo e-mail."""
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    authenticate(client, bracvam_user)
+    created = create_invite(
+        client, process_id, 'depois@exemplo.org', role_key, **kwargs
+    )
+    assert created.status_code == HTTPStatus.CREATED, created.text
+    account = UserFactory(email='depois@exemplo.org')
+    session.add(account)
+    await session.commit()
+    return process_id, created.json(), account
+
+
+def _designate(client, bracvam_user, process_id, account, role_key):
+    authenticate(client, bracvam_user)
+    designated = create_participant(client, process_id, account.id, role_key)
+    assert designated.status_code == HTTPStatus.CREATED, designated.text
+
+
+async def _queued(session, process_id, kind):
+    return (
+        await session.scalars(
+            select(Notification).where(
+                Notification.process_instance_id == process_id,
+                Notification.kind == kind,
+            )
+        )
+    ).all()
+
+
+@pytest.mark.asyncio
+async def test_acceptance_sends_no_assignment_email(
+    client, session, bracvam_user, email_invite_settings
+):
+    """US2-3, FR-015: quem aceita o convite não recebe o aviso da
+    designação."""
+    process_id, invite, account = await _invited_account(
+        client, session, bracvam_user, 'sponsor', channel='email'
+    )
+    authenticate(client, account)
+
+    resp = accept_invite_req(client, invite['token'])
+
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    assert await _queued(session, process_id, 'assignment_email') == []
+
+
+@pytest.mark.asyncio
+async def test_acceptance_with_held_role_returns_409_and_records_nothing(
+    client, session, bracvam_user, email_invite_settings
+):
+    """US3-1, FR-024: o convite segue pendente e nada muda no processo."""
+    process_id, invite, account = await _invited_account(
+        client, session, bracvam_user, 'collaborator', channel='email'
+    )
+    _designate(client, bracvam_user, process_id, account, 'sponsor')
+    before = await process_records(session, process_id)
+    authenticate(client, account)
+
+    resp = accept_invite_req(client, invite['token'])
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail'] == {
+        'code': 'role_already_held',
+        'message': 'O usuário já tem o cargo sponsor neste processo.',
+    }
+    assert await process_records(session, process_id) == before
+    stored = await session.get(RoleAssignmentInvite, invite['id'])
+    await session.refresh(stored)
+    assert (stored.status, stored.accepted_at, stored.accepted_by) == (
+        'pending',
+        None,
+        None,
+    )
+    [delivery] = await _queued(session, process_id, 'invite_email')
+    assert delivery.status == 'pending'
+
+
+@pytest.mark.asyncio
+async def test_acceptance_after_direct_designation_to_same_role_is_409(
+    client, session, bracvam_user
+):
+    """Edge Cases: a designação direta chegou antes do aceite."""
+    process_id, invite, account = await _invited_account(
+        client, session, bracvam_user, 'sponsor'
+    )
+    _designate(client, bracvam_user, process_id, account, 'sponsor')
+    authenticate(client, account)
+
+    resp = accept_invite_req(client, invite['token'])
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'role_already_held'
+
+
+@pytest.mark.asyncio
+async def test_revoked_invite_answers_before_the_rule(
+    client, session, bracvam_user
+):
+    """US3-3, FR-025."""
+    process_id, invite, account = await _invited_account(
+        client, session, bracvam_user, 'collaborator'
+    )
+    authenticate(client, bracvam_user)
+    revoked = revoke_invite_req(client, process_id, invite['id'])
+    assert revoked.status_code == HTTPStatus.OK, revoked.text
+    _designate(client, bracvam_user, process_id, account, 'sponsor')
+    authenticate(client, account)
+
+    resp = accept_invite_req(client, invite['token'])
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'invite_not_pending'
+
+
+@pytest.mark.asyncio
+async def test_accepted_invite_answers_before_the_rule(
+    client, session, bracvam_user
+):
+    """US3-3, FR-025: o cargo ativo é o do próprio convite."""
+    _, invite, account = await _invited_account(
+        client, session, bracvam_user, 'sponsor'
+    )
+    authenticate(client, account)
+    first = accept_invite_req(client, invite['token'])
+    assert first.status_code == HTTPStatus.OK, first.text
+
+    resp = accept_invite_req(client, invite['token'])
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'invite_not_pending'
+
+
+@pytest.mark.asyncio
+async def test_expired_invite_answers_before_the_rule(
+    client, session, bracvam_user
+):
+    """US3-3, FR-025."""
+    process_id, invite, account = await _invited_account(
+        client, session, bracvam_user, 'collaborator'
+    )
+    stored = await session.get(RoleAssignmentInvite, invite['id'])
+    stored.expires_at = datetime.utcnow() - timedelta(hours=1)
+    await session.commit()
+    _designate(client, bracvam_user, process_id, account, 'sponsor')
+    authenticate(client, account)
+
+    resp = accept_invite_req(client, invite['token'])
+
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'invite_expired'

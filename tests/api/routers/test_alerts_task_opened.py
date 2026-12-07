@@ -38,7 +38,6 @@ from tests.factories.laboratory_run_factory import (
     tasks_of,
     waive,
 )
-from tests.factories.participant_factory import grant_cargo
 from tests.factories.structure_approval_factory import planning_process
 
 TASK_PARAMS = {
@@ -172,26 +171,6 @@ async def test_proponent_with_bracvam_profile_gets_triage_opened_by_ai(
 
     keys = _keys(await alerts_for(session, proponent, TASK_OPENED))
     assert keys == ['triage_evaluation']
-
-
-@pytest.mark.asyncio
-async def test_two_qualifying_cargos_give_one_alert(session):
-    """FR-005: laboratório e Grupo Gestor na mesma execução."""
-    ctx = await frozen_lab_process(session, lab_count=1, freeze=False)
-    await grant_cargo(
-        session,
-        process_id=ctx.process_id,
-        user=ctx.lab_users[0],
-        role_key='group_manager',
-    )
-    from tests.factories.laboratory_run_factory import (  # noqa: PLC0415
-        freeze_samples,
-    )
-
-    await freeze_samples(session, ctx)
-
-    keys = _keys(await alerts_for(session, ctx.lab_users[0], TASK_OPENED))
-    assert keys.count('receipt') == 1
 
 
 @pytest.mark.asyncio

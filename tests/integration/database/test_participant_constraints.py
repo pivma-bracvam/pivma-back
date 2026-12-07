@@ -109,6 +109,74 @@ async def test_partial_unique_index_rejects_active_duplicate_across_labs(
 
 
 @pytest.mark.asyncio
+async def test_partial_unique_index_rejects_second_role_in_same_process(
+    session, user
+):
+    """Um cargo ativo por pessoa em cada processo (Spec 052, FR-004)."""
+    process = await create_process(session)
+    session.add(
+        AssignmentFactory(
+            process=process, user=user, assigner=user, role_key='sponsor'
+        )
+    )
+    await session.commit()
+
+    session.add(
+        AssignmentFactory(
+            process=process, user=user, assigner=user, role_key='statistician'
+        )
+    )
+    with pytest.raises(IntegrityError):
+        await session.flush()
+    await session.rollback()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('ended', ['revoked_at', 'deleted_at'])
+async def test_other_role_is_accepted_after_previous_one_ends(
+    session, user, ended
+):
+    process = await create_process(session)
+    previous = AssignmentFactory(
+        process=process, user=user, assigner=user, role_key='sponsor'
+    )
+    session.add(previous)
+    await session.commit()
+
+    setattr(previous, ended, datetime.now(timezone.utc))
+    await session.commit()
+
+    session.add(
+        AssignmentFactory(
+            process=process, user=user, assigner=user, role_key='statistician'
+        )
+    )
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_same_user_is_accepted_in_another_process(session, user):
+    first_process = await create_process(session)
+    second_process = await create_process(session)
+    session.add(
+        AssignmentFactory(
+            process=first_process, user=user, assigner=user, role_key='sponsor'
+        )
+    )
+    await session.commit()
+
+    session.add(
+        AssignmentFactory(
+            process=second_process,
+            user=user,
+            assigner=user,
+            role_key='statistician',
+        )
+    )
+    await session.commit()
+
+
+@pytest.mark.asyncio
 async def test_new_equivalent_cycle_is_accepted_after_revocation(
     session, user
 ):

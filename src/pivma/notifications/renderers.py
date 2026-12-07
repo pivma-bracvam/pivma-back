@@ -277,3 +277,39 @@ def render_submission_returned_email(
 
 
 RENDERERS[SUBMISSION_RETURNED_EMAIL] = render_submission_returned_email
+
+
+# --- Designação direta (Spec 052) ---
+
+ASSIGNMENT_EMAIL = 'assignment_email'
+
+
+def render_assignment_email(payload: dict[str, Any]) -> tuple[str, str, str]:
+    """Aviso à pessoa designada: processo, cargo e laboratório, sem quem
+    designou e sem link."""
+    process = f'{payload["process_code"]} — {payload["process_title"]}'
+    rows = [
+        ('Processo', process),
+        ('Cargo', ROLE_LABELS.get(payload['role_key'], payload['role_key'])),
+    ]
+    if payload['laboratory_name']:
+        rows.append(('Laboratório', payload['laboratory_name']))
+    intro = 'Você foi designado para um cargo num processo da pi*VMA.'
+    action = 'Acesse a pi*VMA para ver o processo.'
+    text = '\n'.join([
+        intro,
+        '',
+        *(f'{label}: {value}' for label, value in rows),
+        '',
+        action,
+    ])
+    items = ''.join(
+        f'<li><strong>{label}:</strong> {escape(value)}</li>'
+        for label, value in rows
+    )
+    html = f'<p>{intro}</p><ul>{items}</ul><p>{action}</p>'
+    subject = f'Designação no processo {payload["process_code"]} na pi*VMA'
+    return subject, text, html
+
+
+RENDERERS[ASSIGNMENT_EMAIL] = render_assignment_email

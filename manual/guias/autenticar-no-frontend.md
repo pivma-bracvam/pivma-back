@@ -42,7 +42,7 @@ sequenceDiagram
     | `user` | Identidade (`id`, `username`, `email`, `full_name`) |
     | `access.profiles` | Perfis globais (`Administrador`, `BraCVAM`) |
     | `access.global_permissions` | Códigos de permissão efetivos |
-    | `access.scopes` | Um item por processo: `process_id`, `roles`, `institution_id`, `laboratory_id` |
+    | `access.scopes` | Um item por processo: `process_id`, `roles` (no máximo um cargo ativo), `institution_id`, `laboratory_id` |
 
 6. Para sair, `POST /auth/logout` (`204`).
 

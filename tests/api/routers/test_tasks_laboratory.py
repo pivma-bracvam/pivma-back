@@ -15,7 +15,6 @@ from tests.factories.laboratory_run_factory import (
     tasks_of,
     waive,
 )
-from tests.factories.participant_factory import grant_cargo
 
 
 def _receipt_tasks(client, user):
@@ -72,26 +71,6 @@ async def test_lab_user_without_edit_role_has_no_actionable_task(
 
     assert resp.status_code == HTTPStatus.OK
     assert resp.json()['data'] == []
-
-
-@pytest.mark.asyncio
-async def test_lab_user_with_other_edit_role_can_act(
-    client, session, use_access_matrix
-):
-    """Issue #86: membro do laboratório com outro cargo que edita."""
-    ctx = await frozen_lab_process(session)
-    use_access_matrix(lab_view_only)
-    await grant_cargo(
-        session,
-        process_id=ctx.process_id,
-        user=ctx.lab_users[0],
-        role_key='group_manager',
-    )
-
-    by_lab = _by_lab(_receipt_tasks(client, ctx.lab_users[0]))
-
-    assert by_lab[str(ctx.labs[0].id)]['can_act'] is True
-    assert by_lab[str(ctx.labs[1].id)]['can_act'] is False
 
 
 def _by_lab(tasks):

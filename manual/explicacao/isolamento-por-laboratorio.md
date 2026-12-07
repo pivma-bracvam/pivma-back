@@ -79,10 +79,11 @@ No `sample_receipt`, a única atividade por laboratório dos templates padrão:
   [Receber amostras](../guias/receber-amostras.md).
 - O `404` de outro laboratório é idêntico ao de uma execução inexistente.
 - `lead_laboratory` não dá acesso a execução nenhuma, nem à do próprio
-  laboratório. Quem é líder por um laboratório e participante por outro vê só
-  as execuções do segundo.
-- Um usuário tem no máximo uma designação ativa de `participating_laboratory`
-  por processo.
+  laboratório. O laboratório que lidera e também executa o estudo usa duas
+  pessoas, uma em cada cargo.
+- Cada pessoa ocupa no máximo um cargo ativo por processo, então responde
+  por um laboratório só. Veja
+  [Um cargo por pessoa no processo](../guias/designar-participantes.md#um-cargo-por-pessoa-no-processo).
 - `GET /tasks`, `GET /tasks/{id}` e a linha do tempo aplicam a regra do nível
   ver; `can_act`, a do nível editar. O evento de dispensa só aparece para o
   gestor do processo, que é quem dispensa.

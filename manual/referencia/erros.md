@@ -51,7 +51,7 @@ cada grupo).
 | 404 | `compound_not_found` | O PubChem não conhece o CAS consultado |
 | 405 | `method_not_allowed` | Método não suportado na rota |
 | 409 | `conflict` | Regra de negócio sem código próprio |
-| 409 | `duplicate` | Nome, designação ou vínculo repetido; nome reservado de perfil oficial |
+| 409 | `duplicate` | Nome, convite pendente ou vínculo repetido; nome reservado de perfil oficial |
 | 409 | `duplicate_cas` | CAS repetido entre substâncias ativas do processo |
 | 409 | `inactive_entity` | Usuário, perfil, laboratório ou instituição inativos |
 | 409 | `process_closed` | Processo encerrado ou excluído |
@@ -76,6 +76,7 @@ cada grupo).
 | 409 | `structure_pending` | Aprovar a homologação da estrutura com pendência no painel |
 | 409 | `pending_invites` | Declarar concluída a atribuição de um cargo com convite pendente |
 | 409 | `role_without_designation` | Declarar concluída a atribuição de um cargo sem designação ativa |
+| 409 | `role_already_held` | Designar ou aceitar convite de quem já tem um cargo ativo no processo |
 | 413 | `payload_too_large` | Corpo grande demais |
 | 413 | `file_too_large` | Anexo acima de `ATTACHMENT_MAX_SIZE_MB` |
 | 422 | `validation_error` | Entrada inválida (com `fields`) |

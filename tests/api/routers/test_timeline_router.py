@@ -5,7 +5,13 @@ from http import HTTPStatus
 import pytest
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from tests.api.routers.test_participant_router import create_participant
+from pivma.notifications.channels import FakeEmailChannel
+from pivma.notifications.worker import process_next
+from tests.api.routers.test_invites_router import create_invite
+from tests.api.routers.test_participant_router import (
+    _process_in_planning_phase,
+    create_participant,
+)
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.structure_approval_factory import runs
 from tests.factories.submission_factory import submission_values
@@ -198,3 +204,67 @@ def test_timeline_user_id_is_deprecated_in_openapi():
 
     assert props['user_id']['deprecated'] is True
     assert 'deprecated' not in props['user']
+
+
+@pytest.mark.usefixtures('verified_email_ownership')
+@pytest.mark.asyncio
+async def test_assignment_notifications_stay_with_participant_managers(
+    client, session, bracvam_user, email_invite_settings
+):
+    """Spec 052, US2-11 e FR-018: os `NOTIFICATION_*` da designação e os
+    eventos da conversão do convite ficam com quem gere participantes."""
+    process_id, _ = await _process_in_planning_phase(
+        client, session, bracvam_user
+    )
+    designada, convertida = UserFactory(), UserFactory()
+    session.add_all([designada, convertida])
+    await session.commit()
+    convertida_id = str(convertida.id)
+    authenticate(client, bracvam_user)
+    direct = create_participant(client, process_id, designada.id, 'sponsor')
+    assert direct.status_code == HTTPStatus.CREATED, direct.text
+    converted = create_invite(
+        client, process_id, convertida.email, 'collaborator'
+    )
+    assert converted.json()['status'] == 'accepted', converted.text
+    # O worker envia os dois avisos e grava `NOTIFICATION_SENT`.
+    while await process_next(
+        session, FakeEmailChannel(), email_invite_settings
+    ):
+        pass
+
+    def visible(user):
+        authenticate(client, user)
+        response = client.get(
+            f'/processes/{process_id}/timeline', params={'per_page': 100}
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        return response.json()['data']
+
+    def assignment_notifications(events):
+        return sorted(
+            (e['event_type'], e['context_data']['subject_id'])
+            for e in events
+            if e['event_type'].startswith('NOTIFICATION_')
+            and e['context_data']['subject_type'] == 'participant_assignment'
+        )
+
+    def of_type(events, *event_types):
+        return [e for e in events if e['event_type'] in event_types]
+
+    managed = visible(bracvam_user)
+    assert len(of_type(managed, 'INVITE_CREATED')) == 1
+    [accepted] = of_type(managed, 'INVITE_ACCEPTED')
+    assert accepted['context_data']['existing_account'] is True
+    subjects = [direct.json()['id'], accepted['context_data']['assignment_id']]
+    assert assignment_notifications(managed) == sorted(
+        ('NOTIFICATION_SENT', subject) for subject in subjects
+    )
+
+    own = visible(convertida)
+    assert assignment_notifications(own) == []
+    assert of_type(own, 'INVITE_CREATED', 'INVITE_ACCEPTED') == []
+    assert convertida_id in {
+        e['context_data']['participant_user_id']
+        for e in of_type(own, 'PARTICIPANT_ASSIGNED')
+    }

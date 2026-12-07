@@ -44,8 +44,9 @@ processo:
 - por designação ativa e efetiva;
 - `admin` e `bracvam`, pelo perfil global, em qualquer processo.
 
-Com mais de um cargo, vale a união do que cada um libera. Admin e BraCVAM
-aparecem no nível ver de toda atividade da matriz. Editar exige o cargo no
+Cada pessoa tem no máximo um cargo ativo por processo. Quem soma esse
+cargo ao perfil Admin ou BraCVAM recebe a união do que cada um libera.
+Admin e BraCVAM aparecem no nível ver de toda atividade da matriz. Editar exige o cargo no
 nível editar. Por isso o Administrador lê a triagem, mas não decide: a
 matriz só dá a edição da triagem a `bracvam`.
 
@@ -75,8 +76,9 @@ A linha do tempo guarda o autor de cada evento, mas a resposta o omite
   laboratório isolado de outro laboratório nem o de cargo que os seus não
   identificam. O avaliador cego, por exemplo, não vê o proponente, e o
   proponente não vê o avaliador. Vale também para a designação já revogada,
-  e quem tem mais de uma designação some se alguma delas o esconde. Seus
-  próprios eventos trazem o seu id. Com mais de um cargo, vale a união: você
+  e quem tem mais de uma designação, como a revogada e a atual, some se
+  alguma delas o esconde. Seus próprios eventos trazem o seu id. Se você
+  soma um cargo do processo ao perfil Admin ou BraCVAM, vale a união: você
   vê o que algum deles vê.
 
 Os convites ficam com quem gerencia participantes, inclusive os eventos do

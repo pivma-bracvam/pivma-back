@@ -281,17 +281,20 @@ def roles_of(client, user, **params):
 
 @pytest.mark.asyncio
 async def test_roles_in_same_process_share_one_item(client, session, user):
+    """Vários cargos no mesmo item só entre os revogados: cada pessoa tem um
+    cargo ativo por processo (Spec 052)."""
     process = await create_process(session)
-    proponent = await designate(session, process, user)
+    proponent = await designate(session, process, user, revoked_at=REVOKED_AT)
     statistician = await designate(
         session,
         process,
         user,
         role_key='statistician',
         assigned_at=datetime(2026, 10, 2),
+        revoked_at=REVOKED_AT,
     )
 
-    response = roles_of(client, user)
+    response = roles_of(client, user, active='false')
 
     [item] = response.json()['data']
     assert role_ids(item) == [str(statistician.id), str(proponent.id)]
@@ -329,17 +332,18 @@ async def test_laboratory_role_brings_laboratory_reference(
     session.add(laboratory)
     await session.flush()
     process = await create_process(session)
-    await designate(session, process, user)
+    await designate(session, process, user, revoked_at=REVOKED_AT)
     await designate(
         session,
         process,
         user,
         role_key='lead_laboratory',
         assigned_at=datetime(2026, 10, 2),
+        revoked_at=REVOKED_AT,
         laboratory=laboratory,
     )
 
-    response = roles_of(client, user)
+    response = roles_of(client, user, active='false')
 
     lead, proponent = response.json()['data'][0]['roles']
     assert lead['laboratory'] == {
@@ -413,7 +417,13 @@ async def test_processes_follow_latest_assignment_then_process_id(
     client, session, user
 ):
     latest = await create_process(session)
-    await designate(session, latest, user, assigned_at=datetime(2026, 10, 1))
+    await designate(
+        session,
+        latest,
+        user,
+        assigned_at=datetime(2026, 10, 1),
+        revoked_at=REVOKED_AT,
+    )
     await designate(
         session,
         latest,
@@ -442,7 +452,7 @@ async def test_processes_follow_latest_assignment_then_process_id(
 @pytest.mark.asyncio
 async def test_roles_follow_assignment_date_then_id(client, session, user):
     process = await create_process(session)
-    oldest = await designate(session, process, user)
+    oldest = await designate(session, process, user, revoked_at=REVOKED_AT)
     tied = [
         await designate(
             session,
@@ -450,11 +460,12 @@ async def test_roles_follow_assignment_date_then_id(client, session, user):
             user,
             role_key=role_key,
             assigned_at=datetime(2026, 10, 4),
+            revoked_at=REVOKED_AT,
         )
         for role_key in ('statistician', 'study_manager')
     ]
 
-    response = roles_of(client, user)
+    response = roles_of(client, user, active='false')
 
     expected = [*sorted(a.id for a in tied), oldest.id]
     assert role_ids(response.json()['data'][0]) == [str(i) for i in expected]
@@ -464,11 +475,17 @@ async def test_roles_follow_assignment_date_then_id(client, session, user):
 async def test_process_roles_paginate_by_process(client, session, user):
     processes = [await create_process(session) for _ in range(3)]
     for process in processes:
-        await designate(session, process, user)
-    await designate(session, processes[0], user, role_key='statistician')
+        await designate(session, process, user, revoked_at=REVOKED_AT)
+    await designate(
+        session,
+        processes[0],
+        user,
+        role_key='statistician',
+        revoked_at=REVOKED_AT,
+    )
 
-    first = roles_of(client, user, per_page=2)
-    second = roles_of(client, user, per_page=2, page=2)
+    first = roles_of(client, user, per_page=2, active='false')
+    second = roles_of(client, user, per_page=2, page=2, active='false')
 
     assert len(first.json()['data']) == 2  # noqa: PLR2004
     assert len(second.json()['data']) == 1
@@ -664,3 +681,30 @@ def test_openapi_documents_profile_routes(path, operation_id):
 
     assert operation['operationId'] == operation_id
     assert {'401', '403', '404'} <= set(operation['responses'])
+
+
+@pytest.mark.asyncio
+async def test_session_lists_only_new_role_after_swap(client, session, user):
+    """Spec 052, FR-027: depois da troca, o processo traz só o cargo novo."""
+    process = await create_process(session)
+    await designate(
+        session, process, user, role_key='collaborator', revoked_at=REVOKED_AT
+    )
+    await designate(
+        session,
+        process,
+        user,
+        role_key='statistician',
+        assigned_at=datetime(2026, 10, 2),
+    )
+    authenticate(client, user)
+
+    response = client.get('/auth/me')
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    [scope] = [
+        s
+        for s in response.json()['access']['scopes']
+        if s['process_id'] == str(process.id)
+    ]
+    assert scope['roles'] == ['statistician']

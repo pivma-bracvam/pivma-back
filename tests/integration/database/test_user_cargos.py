@@ -105,17 +105,17 @@ async def test_user_cargos_scoped_to_process(session):
 
 
 @pytest.mark.asyncio
-async def test_user_cargos_union_of_multiple_roles(session):
+async def test_user_cargos_union_of_process_role_and_global_profile(session):
+    """Spec 052: o único cargo de processo soma-se ao do perfil global."""
     process = await _make_process(session)
-    user = await _make_user(session)
-    await grant_cargo(
-        session, process_id=process.id, user=user, role_key='proponent'
+    user = await _make_rbac_user(
+        session, system_key='bracvam', name='BraCVAM', codes=()
     )
     await grant_cargo(
-        session, process_id=process.id, user=user, role_key='sponsor'
+        session, process_id=process.id, user=user, role_key='proponent'
     )
 
     assert await user_cargos(session, user.id, process.id) == {
         'proponent',
-        'sponsor',
+        'bracvam',
     }

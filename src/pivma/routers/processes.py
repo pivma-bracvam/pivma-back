@@ -46,6 +46,7 @@ from pivma.core.listing import (
     paginate_items,
     paginate_query,
 )
+from pivma.core.participant_service import ASSIGNMENT_SUBJECT
 from pivma.core.process_engine import (
     STATUS_ARCHIVED,
     AuthorizationError,
@@ -135,12 +136,17 @@ INVITE_EVENT_TYPES = frozenset({
     'INVITE_ACCEPTED',
 })
 INVITE_ACCEPTED_EVENT = 'INVITE_ACCEPTED'
-# O envio do convite por e-mail segue a regra do convite: o cancelamento
-# no aceite traz quem aceitou.
+# Os envios do convite e da designação (Spec 052) seguem a regra do
+# convite, só para quem gere participantes: o cancelamento no aceite traz
+# quem aceitou.
 NOTIFICATION_EVENT_TYPES = frozenset({
     'NOTIFICATION_SENT',
     'NOTIFICATION_FAILED',
     'NOTIFICATION_CANCELLED',
+})
+PARTICIPANT_NOTIFICATION_SUBJECTS = frozenset({
+    INVITE_SUBJECT,
+    ASSIGNMENT_SUBJECT,
 })
 
 
@@ -239,7 +245,7 @@ async def _visible_events(
         if (
             event.event_type in NOTIFICATION_EVENT_TYPES
             and (event.context_data or {}).get('subject_type')
-            == INVITE_SUBJECT
+            in PARTICIPANT_NOTIFICATION_SUBJECTS
         ):
             continue
         visible.append(event)

@@ -1,10 +1,10 @@
-"""Criação de designação compartilhada entre designação direta (Spec 006) e
-aceite de convite (Spec 028).
+"""Criação de designação compartilhada entre designação direta (Spec 006),
+aceite de convite (Spec 028) e convite convertido (Spec 052).
 
-Extraído do que antes vivia só em ``routers/process_participants.py`` para
-que o aceite de convite (``invite_service.accept_invite``) crie a
-``Assignment`` pelo mesmo caminho, sem duplicar validação (research.md,
-Fase 4, T063) — nenhuma regra nova aqui, só reaproveito.
+Os três caminhos passam por ``create_assignment``, que confere a regra de um
+cargo ativo por pessoa em cada processo (Spec 052, research R1): uma
+conferência cobre todos, e o índice ``uq_assignments_active`` a garante na
+corrida (R2).
 """
 
 from collections.abc import Iterable
@@ -42,6 +42,39 @@ from pivma.core.process_engine import (
     _maybe_close_role_assignment_activity,  # noqa: PLC2701
     _role_closing_blocker,  # noqa: PLC2701
 )
+from pivma.core.settings import Settings
+from pivma.notifications import enqueue_notification
+from pivma.notifications.channels import email_channel_available
+from pivma.notifications.renderers import ASSIGNMENT_EMAIL
+
+ASSIGNMENT_SUBJECT = 'participant_assignment'
+
+
+async def _active_role_key(
+    session: AsyncSession, process_id: UUID, user_id: UUID
+) -> str | None:
+    """Cargo da designação ativa da pessoa no processo, se houver.
+
+    Usa o filtro do índice ``uq_assignments_active``, sem olhar a
+    efetividade (Spec 052, FR-001).
+    """
+    return await session.scalar(
+        select(Assignment.role_key).where(
+            Assignment.process_instance_id == process_id,
+            Assignment.user_id == user_id,
+            Assignment.revoked_at.is_(None),
+            Assignment.deleted_at.is_(None),
+        )
+    )
+
+
+def _role_already_held(role_key: str | None) -> ConflictError:
+    message = (
+        f'O usuário já tem o cargo {role_key} neste processo.'
+        if role_key is not None
+        else 'O usuário já tem um cargo neste processo.'
+    )
+    return ConflictError(message, code='role_already_held')
 
 
 def _assignment_event_context(
@@ -84,6 +117,11 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
         raise NotFoundError('Usuário não encontrado.')
     if target_user.deleted_at is not None:
         raise ConflictError('Usuário inativo.', code='inactive_entity')
+    # Guardados antes do flush: o rollback expira os objetos da sessão.
+    process_id = process.id
+    held = await _active_role_key(session, process_id, user_id)
+    if held is not None:
+        raise _role_already_held(held)
 
     if role_key in LABORATORY_ROLE_KEYS:
         laboratory = await session.get(Laboratory, laboratory_id)
@@ -110,11 +148,10 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
     try:
         await session.flush()
     except IntegrityError:
+        # Outra criação venceu a corrida (research R2).
         await session.rollback()
-        raise ConflictError(
-            'Já existe uma designação ativa para este processo, '
-            'usuário e papel.',
-            code='duplicate',
+        raise _role_already_held(
+            await _active_role_key(session, process_id, user_id)
         ) from None
 
     session.add(
@@ -134,6 +171,48 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
         session, process, role_key, actor_id
     )
     return assignment
+
+
+async def queue_assignment_email(
+    session: AsyncSession,
+    settings: Settings,
+    assignment: Assignment,
+    process: ProcessInstance,
+    actor_id: UUID,
+) -> None:
+    """Registra o e-mail da designação para a pessoa designada. Não comita.
+
+    Chamado pela designação direta e pelo convite convertido, nunca pelo
+    aceite nem pela criação do processo (Spec 052, FR-015). Quem designa a
+    si mesmo não recebe, como no alert, e sem e-mail configurado a
+    designação segue sem envio (FR-016). O e-mail não traz quem designou
+    nem link (FR-014).
+    """
+    self_designated = actor_id == assignment.user_id
+    if self_designated or not email_channel_available(settings):
+        return
+    user = await session.get(User, assignment.user_id)
+    laboratory = (
+        await session.get(Laboratory, assignment.laboratory_id)
+        if assignment.laboratory_id is not None
+        else None
+    )
+    await enqueue_notification(
+        session,
+        settings,
+        kind=ASSIGNMENT_EMAIL,
+        channel='email',
+        recipient=user.email,
+        payload={
+            'role_key': assignment.role_key,
+            'process_code': process.code,
+            'process_title': process.title,
+            'laboratory_name': laboratory.name if laboratory else None,
+        },
+        actor_id=actor_id,
+        subject=(ASSIGNMENT_SUBJECT, assignment.id),
+        process_instance_id=process.id,
+    )
 
 
 ROLE_CLOSING_MESSAGES = {

@@ -8,8 +8,8 @@ some do perfil.
 
 Spec 045, US2. Persona: uma proponente com dois processos. Ela vê um item por
 processo, o mais recente primeiro, cada um com o seu cargo. Quando o
-Administrador a designa estatística no primeiro processo, esse processo passa
-à frente com os dois cargos. Depois da revogação, a estatística sai dos
+Administrador a designa estatística num processo criado por outra pessoa,
+esse processo aparece à frente com o cargo. Depois da revogação, ele sai dos
 cargos ativos e aparece só entre os revogados, com a data da revogação.
 
 Spec 045, US3. Persona: o Administrador. Ele acha uma pessoa na listagem de
@@ -140,44 +140,49 @@ async def test_proponente_ve_cargos_ativos_e_revogados_por_processo(
         for role in item['roles']
     )
 
-    # 3. O Administrador entra e designa a pessoa estatística no primeiro.
+    # 3. Outra pessoa cria um terceiro processo, e o Administrador entra e
+    #    designa a proponente estatística nele.
+    log_out(client)
+    sign_up(client, 'cris')
+    log_in(client, 'cris')
+    third = create_process(client, 'Método C')
     log_out(client)
     log_in(client, ADMIN_EMAIL, ADMIN_PASSWORD)
     designation = ok(
         client.post(
-            f'/processes/{first}/participants',
+            f'/processes/{third}/participants',
             json={'user_id': user_id, 'role_key': 'statistician'},
         ),
         HTTPStatus.CREATED,
     )
 
-    # 4. A pessoa entra de novo: o primeiro processo passa à frente, com a
-    #    designação nova antes da de proponente.
+    # 4. A pessoa entra de novo: o terceiro processo aparece à frente, com
+    #    o cargo de estatística.
     log_out(client)
     log_in(client, 'bia')
     items, _ = process_roles(client, user_id)
     assert items == [
-        (first, ['statistician', 'proponent']),
+        (third, ['statistician']),
         (second, ['proponent']),
+        (first, ['proponent']),
     ]
 
     # 5. O Administrador revoga a designação de estatística.
     log_out(client)
     log_in(client, ADMIN_EMAIL, ADMIN_PASSWORD)
     response = client.delete(
-        f'/processes/{first}/participants/{designation["id"]}'
+        f'/processes/{third}/participants/{designation["id"]}'
     )
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
-    # 6. A pessoa entra de novo: nos ativos, o primeiro processo tem só o
-    #    cargo de proponente e volta para trás; nos revogados, aparece só a
-    #    estatística, com a data da revogação.
+    # 6. A pessoa entra de novo: o terceiro processo sai dos ativos e, nos
+    #    revogados, aparece só a estatística, com a data da revogação.
     log_out(client)
     log_in(client, 'bia')
     items, _ = process_roles(client, user_id)
     assert items == [(second, ['proponent']), (first, ['proponent'])]
     items, page = process_roles(client, user_id, active='false')
-    assert items == [(first, ['statistician'])]
+    assert items == [(third, ['statistician'])]
     [revoked] = page['data'][0]['roles']
     assert revoked['id'] == designation['id']
     assert datetime.fromisoformat(revoked['revoked_at'])

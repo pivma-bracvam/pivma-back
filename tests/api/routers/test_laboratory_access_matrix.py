@@ -19,7 +19,6 @@ from tests.factories.laboratory_run_factory import (
     affiliate,
     complete_lab,
     frozen_lab_process,
-    lead_and_participant,
     lead_of_lab,
     runs_by_lab,
     selector_views_receipt,
@@ -77,8 +76,6 @@ def _completed_labs(client, user, process_id):
 async def _profile(session, ctx, name):
     if name == 'lead_of_b':
         return await lead_of_lab(session, ctx, LAB_B)
-    if name == 'lead_of_b_participant_of_a':
-        return await lead_and_participant(session, ctx, LAB_B, LAB_A)
     return {
         'sample_selection_group': ctx.selector,
         'statistician': ctx.statistician,
@@ -90,35 +87,19 @@ async def _profile(session, ctx, name):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ('profile', 'own_lab'),
-    [
-        ('lead_of_b', None),
-        ('lead_of_b_participant_of_a', LAB_A),
-        ('sample_selection_group', None),
-        ('statistician', None),
-    ],
+    'profile', ['lead_of_b', 'sample_selection_group', 'statistician']
 )
-async def test_profile_lists_only_own_lab_tasks(
-    client, session, profile, own_lab
-):
+async def test_profile_lists_no_lab_task(client, session, profile):
     ctx = await _process(session)
     user = await _profile(session, ctx, profile)
-    expected = (
-        set() if own_lab is None else {await _task_id(session, ctx, own_lab)}
-    )
 
-    assert _listed(client, user, ctx.process_id) == expected
+    assert _listed(client, user, ctx.process_id) == set()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     'profile',
-    [
-        'lead_of_b',
-        'lead_of_b_participant_of_a',
-        'sample_selection_group',
-        'statistician',
-    ],
+    ['lead_of_b', 'sample_selection_group', 'statistician'],
 )
 async def test_profile_gets_404_for_lab_b_task(client, session, profile):
     ctx = await _process(session)
@@ -131,12 +112,7 @@ async def test_profile_gets_404_for_lab_b_task(client, session, profile):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     'profile',
-    [
-        'lead_of_b',
-        'lead_of_b_participant_of_a',
-        'sample_selection_group',
-        'statistician',
-    ],
+    ['lead_of_b', 'sample_selection_group', 'statistician'],
 )
 async def test_profile_does_not_see_lab_b_completion(client, session, profile):
     ctx = await _process(session)
@@ -145,16 +121,6 @@ async def test_profile_does_not_see_lab_b_completion(client, session, profile):
     await complete_lab(session, ctx, 'receipt', LAB_B)
 
     assert lab_b not in _completed_labs(client, user, ctx.process_id)
-
-
-@pytest.mark.asyncio
-async def test_lead_and_participant_sees_own_lab_completion(client, session):
-    ctx = await _process(session)
-    user = await lead_and_participant(session, ctx, LAB_B, LAB_A)
-    lab_a = str(ctx.labs[LAB_A].id)
-    await complete_lab(session, ctx, 'receipt', LAB_A)
-
-    assert _completed_labs(client, user, ctx.process_id) == {lab_a}
 
 
 # --- US2: o próprio laboratório ---------------------------------------------
@@ -224,7 +190,8 @@ async def _participant_of_a_affiliated_to_b(session, ctx):
 async def test_second_participating_lab_designation_returns_409(
     client, session, bracvam_user
 ):
-    """Regra existente: o índice único de designação ativa (research R3)."""
+    """Um cargo por pessoa em cada processo (Spec 052): a segunda designação
+    de participante é recusada."""
     ctx = await _process(session)
     user = await _participant_of_a_affiliated_to_b(session, ctx)
     process_id, user_id = ctx.process_id, user.id
@@ -236,7 +203,7 @@ async def test_second_participating_lab_designation_returns_409(
     )
 
     assert resp.status_code == HTTPStatus.CONFLICT
-    assert resp.json()['detail']['code'] == 'duplicate'
+    assert resp.json()['detail']['code'] == 'role_already_held'
     labs = await session.scalars(
         select(Assignment.laboratory_id).where(
             Assignment.process_instance_id == process_id,
@@ -274,20 +241,30 @@ async def test_participating_lab_designation_after_revocation_returns_201(
 
 
 @pytest.mark.asyncio
-async def test_lead_of_a_can_be_designated_participant_of_b(
+async def test_lead_of_a_designated_participant_of_b_returns_409(
     client, session, bracvam_user
 ):
+    """Um cargo por pessoa em cada processo (Spec 052, US1-4)."""
     ctx = await _process(session)
     lead = await lead_of_lab(session, ctx, LAB_A)
     await affiliate(session, lead, ctx.labs[LAB_B])
+    process_id, lead_id = ctx.process_id, lead.id
     authenticate(client, bracvam_user)
 
     resp = create_participant(
         client,
-        ctx.process_id,
-        lead.id,
+        process_id,
+        lead_id,
         'participating_laboratory',
         ctx.labs[LAB_B].id,
     )
 
-    assert resp.status_code == HTTPStatus.CREATED
+    assert resp.status_code == HTTPStatus.CONFLICT
+    assert resp.json()['detail']['code'] == 'role_already_held'
+    roles = await session.scalars(
+        select(Assignment.role_key).where(
+            Assignment.process_instance_id == process_id,
+            Assignment.user_id == lead_id,
+        )
+    )
+    assert list(roles) == ['lead_laboratory']

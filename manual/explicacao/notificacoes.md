@@ -1,8 +1,8 @@
 # Notificações
 
-Usos atuais: convite por e-mail, recuperação de senha, aviso de problema no
-recebimento de amostras, aviso da decisão sobre esse problema e aviso de
-devolução da submissão.
+Usos atuais: convite por e-mail, aviso de designação, recuperação de senha,
+aviso de problema no recebimento de amostras, aviso da decisão sobre esse
+problema e aviso de devolução da submissão.
 
 Esta página trata do e-mail. O aviso dentro da plataforma, com estado de
 leitura, é o [alert](alertas.md).
@@ -89,9 +89,25 @@ decisões do proponente, inclusive a desistência, o envio segue.
 Sem `NOTIFICATION_EMAIL_BACKEND`, a devolução conclui e a tarefa abre, sem
 pedido de envio.
 
+## Designação
+
+Quando alguém designa uma pessoa para um cargo do processo, ela recebe um
+e-mail (`assignment_email`) junto com o alert. O aviso traz código e título do
+processo, o cargo e, nos cargos de laboratório, o nome do laboratório. Ele
+não traz link nem o nome de quem designou.
+
+O e-mail não sai para quem designa a si mesmo, para o proponente quando cria
+o processo, nem para quem aceita um convite. Sem o canal de e-mail
+configurado, só o alert sai.
+
+O envio fica ligado à designação (`subject_type`
+`participant_assignment`). Revogar a designação cancela o envio pendente, com
+`error_code` `cancelled_revoked`. Os eventos `NOTIFICATION_*` desse envio só
+aparecem na linha do tempo de quem gerencia participantes.
+
 ## Rastro
 
-Envios ligados a um processo (convites, avisos de recebimento e avisos de devolução) gravam `NOTIFICATION_SENT`,
+Envios ligados a um processo (convites, designações, avisos de recebimento e avisos de devolução) gravam `NOTIFICATION_SENT`,
 `NOTIFICATION_FAILED` ou `NOTIFICATION_CANCELLED` na linha do tempo. O convite
 mostra a situação em `delivery`.
 
