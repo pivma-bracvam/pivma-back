@@ -18,6 +18,7 @@ SCOPE = 'escopo de acesso: o frontend só compara identificadores'
 POLYMORPHIC = 'alvo polimórfico da trilha de alteração'
 RUN = 'execução de atividade: não há referência pública de execução'
 DEBT = 'dívida registrada na Spec 053 (R10), para uma spec futura'
+VERSION = 'versão que o cliente devolve para confirmar o que revisou'
 NAVIGATION = (
     'destino de navegação do alerta; código e título do processo vêm em '
     '`params`'
@@ -45,9 +46,11 @@ ALLOWED = {
     'PreEvaluationResponse.run_id': OWN,
     'ProcessInstanceDetail.collection_template_id': DEBT,
     'ProcessListItem.collection_template_id': DEBT,
+    'ProcessCollectionTemplatePublic.process_id': PARENT,  # Spec 055
     'ProcessProgress.process_id': PARENT,
     'ProcessSubmissionResponse.form_instance_id': OWN,
     'RbacChangePublic.target_id': POLYMORPHIC,
+    'ResultsDraftPublic.file_id': VERSION,  # Spec 055
     'ReferenceImpactVersion.definition_id': DEBT,
     'StructureDecisionResponse.decision_id': OWN,
     'StructureDesignation.assignment_id': OWN,

@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core.database.models import (
     ActivityInstance,
     ActivityRun,
+    AuditEvent,
     CollectionTemplate,
     CollectionTemplateColumn,
     Phase,
@@ -33,6 +34,8 @@ from pivma.core.process_engine import (
     ConflictError,
     NotFoundError,
     ValidationError,
+    _lock_process,  # noqa: PLC2701
+    ensure_process_mutable,
 )
 from pivma.schemas import MAX_INTEGER
 
@@ -133,6 +136,69 @@ async def _ensure_unlocked(session: AsyncSession, template_id: UUID) -> None:
             'já começou a Etapa 3.',
             code='template_locked',
         )
+
+
+async def _stage_3_started(session: AsyncSession, process_id: UUID) -> bool:
+    """Alguma atividade da fase 3 do processo já abriu execução (R9)."""
+    run_id = await session.scalar(
+        select(ActivityRun.id)
+        .join(
+            ActivityInstance,
+            ActivityInstance.id == ActivityRun.activity_instance_id,
+        )
+        .join(Phase, Phase.id == ActivityInstance.phase_id)
+        .where(
+            Phase.process_instance_id == process_id,
+            Phase.key == STAGE_3_PHASE_KEY,
+        )
+        .limit(1)
+        .execution_options(skip_soft_delete_filter=True)
+    )
+    return run_id is not None
+
+
+async def link_to_process(
+    session: AsyncSession, process_id: UUID, template_id: UUID, user_id: UUID
+) -> tuple[CollectionTemplate, CollectionTemplate | None]:
+    """Vincula ou troca o template de coleta do processo (Spec 055, R4).
+
+    Sob a trava do processo, a mesma da aprovação da homologação, que abre
+    a Etapa 3: as duas se serializam. Devolve o template e o anterior. O
+    mesmo template já vinculado não grava nada. Sem commit.
+    """
+    process = await _lock_process(session, process_id)
+    await ensure_process_mutable(session, process_id)
+    template = await get_template(session, template_id)
+    previous_id = process.collection_template_id
+    previous = (
+        await session.get(CollectionTemplate, previous_id)
+        if previous_id is not None
+        else None
+    )
+    if await _stage_3_started(session, process_id):
+        raise ConflictError(
+            'A Etapa 3 do processo já começou; o template de coleta não '
+            'pode mais mudar.',
+            code='stage_3_started',
+        )
+    if previous_id == template_id:
+        return template, previous
+    process.collection_template_id = template_id
+    process.set_update_audit(user_id)
+    session.add(
+        AuditEvent(
+            process_instance_id=process_id,
+            user_id=user_id,
+            event_type='COLLECTION_TEMPLATE_LINKED',
+            context_data={
+                'previous_collection_template_id': (
+                    str(previous_id) if previous_id is not None else None
+                ),
+                'collection_template_id': str(template_id),
+            },
+        )
+    )
+    return template, previous
 
 
 # ---------------------------------------------------------------------------

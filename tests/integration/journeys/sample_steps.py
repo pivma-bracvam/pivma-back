@@ -11,6 +11,9 @@ from types import SimpleNamespace
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from tests.api.routers.test_rbac_router import authenticate
+from tests.factories.collection_template_factory import (
+    ensure_catalog_permission,
+)
 from tests.factories.sample_factory import lab_user, new_laboratory
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
@@ -38,6 +41,7 @@ async def study_team(session, *, lab_count: int) -> SimpleNamespace:
     um cargo no processo (Spec 052).
     """
     await bootstrap_all_templates(session)
+    await ensure_catalog_permission(session)
     laboratories = [await new_laboratory(session) for _ in range(lab_count)]
     return SimpleNamespace(
         proponent=await _user(session),
@@ -69,13 +73,15 @@ def designate(client, process_id, user, role_key, laboratory=None) -> dict:
 
 
 def open_sample_definition(
-    client, team, bracvam_user, collection_template_id=None
+    client, team, bracvam_user, collection_template_id=None, *, link=True
 ) -> str:
     """Submissão, triagem aprovada e designações pelo BraCVAM: amostras em
     andamento.
 
     Com `collection_template_id`, o proponente vincula o template de coleta
-    ao criar o processo (Spec 041).
+    ao criar o processo (Spec 041). Sem ele e com `link`, o BraCVAM cria um
+    template no catálogo e o vincula ao processo, como a homologação exige
+    (Spec 055).
     """
     authenticate(client, team.proponent)
     body = {
@@ -103,6 +109,8 @@ def open_sample_definition(
             headers=ORIGIN,
         )
     )
+    if collection_template_id is None and link:
+        link_new_collection_template(client, process_id)
     designate(client, process_id, team.manager, 'group_manager')
     designate(client, process_id, team.selector, 'sample_selection_group')
     for laboratory, user in zip(
@@ -112,6 +120,41 @@ def open_sample_definition(
             client, process_id, user, 'participating_laboratory', laboratory
         )
     return process_id
+
+
+def link_new_collection_template(
+    client, process_id, columns=(), *, min_replicates: int = 1
+) -> dict:
+    """O usuário logado (BraCVAM) cria um template e o vincula (Spec 055)."""
+    template = ok(
+        client.post(
+            '/collection-templates',
+            json={
+                'name': 'Ensaio de irritação ocular',
+                'min_experiments': 1,
+                'min_replicates': min_replicates,
+            },
+            headers=ORIGIN,
+        ),
+        HTTPStatus.CREATED,
+    )
+    for column in columns:
+        ok(
+            client.post(
+                f'/collection-templates/{template["id"]}/columns',
+                json=column,
+                headers=ORIGIN,
+            ),
+            HTTPStatus.CREATED,
+        )
+    ok(
+        client.put(
+            f'/processes/{process_id}/collection-template',
+            json={'collection_template_id': template['id']},
+            headers=ORIGIN,
+        )
+    )
+    return template
 
 
 def send_statistical_plan(client, process_id, statistician) -> None:

@@ -1,4 +1,7 @@
-"""Etapa 3 nos quatro templates: recebimento e resolução (Spec 040, FR-017)."""
+"""Etapa 3 nos templates: recebimento, resolução e fechamento da bancada.
+
+Specs 040 (FR-017) e 055 (FR-001, FR-002).
+"""
 
 from pathlib import Path
 
@@ -65,6 +68,66 @@ def test_phase_3_declares_receipt_and_resolution():
         'sample_selection_group'
     }
     assert resolution['dependencies'] == []
+
+
+def test_phase_3_declares_results_and_disposal():
+    """Spec 055, FR-001: as duas atividades que fecham a bancada."""
+    activities = {
+        a['key']: a for a in _phase_3('pre_validated_method')['activities']
+    }
+    matrix = current_access_matrix()
+
+    results = activities['results_upload']
+    assert results['execution_scope'] == 'per_laboratory'
+    assert results['activity_type'] == 'results_upload'
+    assert not results.get('custody')
+    assert [
+        (d['required_activity_key'], d['required_status'])
+        for d in results['dependencies']
+    ] == [('sample_receipt', 'COMPLETED')]
+
+    disposal = activities['sample_disposal']
+    assert disposal['execution_scope'] == 'per_laboratory'
+    assert disposal['activity_type'] == 'sample_disposal'
+    assert disposal['custody'] is True
+    assert [
+        (d['required_activity_key'], d['required_status'])
+        for d in disposal['dependencies']
+    ] == [('results_upload', 'COMPLETED')]
+
+    for key in ('results_upload', 'sample_disposal'):
+        assert matrix.roles(key, 'edit') == {'participating_laboratory'}
+
+
+@pytest.mark.parametrize(
+    ('activity_key', 'reader'),
+    [
+        ('results_upload', 'statistician'),
+        ('sample_disposal', 'sample_selection_group'),
+    ],
+)
+def test_access_matrix_grants_bench_closure_reads(activity_key, reader):
+    """Spec 055, FR-002: quem lê cada atividade e de quais laboratórios."""
+    matrix = current_access_matrix()
+    everywhere = {'admin', 'bracvam', 'group_manager', 'study_manager', reader}
+
+    assert matrix.roles(activity_key, 'view') == {
+        *everywhere,
+        'participating_laboratory',
+    }
+    for cargo in everywhere:
+        assert matrix.reaches_all_laboratories(
+            {cargo}, activity_key, 'view'
+        ), cargo
+    other = (
+        'sample_selection_group'
+        if reader == 'statistician'
+        else 'statistician'
+    )
+    for cargo in ('participating_laboratory', 'proponent', other):
+        assert not matrix.reaches_all_laboratories(
+            {cargo}, activity_key, 'view'
+        ), cargo
 
 
 @pytest.mark.parametrize('template_key', list(TEMPLATE_FILES))

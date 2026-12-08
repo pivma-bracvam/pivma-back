@@ -22,7 +22,9 @@ from pivma.routers import (
     process_participants,
     processes,
     rbac,
+    results,
     return_review,
+    sample_disposal,
     sample_receipt,
     samples,
     structure_approval,
@@ -79,6 +81,8 @@ app.include_router(pre_evaluation.admin_router)
 app.include_router(return_review.router)
 app.include_router(samples.router)
 app.include_router(sample_receipt.router)
+app.include_router(results.router)
+app.include_router(sample_disposal.router)
 app.include_router(structure_approval.router)
 app.include_router(laboratory_runs.router)
 app.include_router(collection_templates.router)

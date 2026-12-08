@@ -86,9 +86,12 @@ async def test_template_detail_declares_both_phases_with_activity_type(
         a['key']: a['activity_type']
         for a in phases_by_key['phase_3_validation_execution']['activities']
     }
+    # O fechamento da bancada (Spec 055) acrescenta resultados e descarte.
     assert phase_3_activities == {
         'sample_receipt': 'sample_receipt',
         'sample_receipt_resolution': 'sample_receipt_resolution',
+        'results_upload': 'results_upload',
+        'sample_disposal': 'sample_disposal',
     }
 
 
@@ -120,8 +123,9 @@ async def test_template_detail_defaults_activity_type_for_legacy_templates(
             for activity in phase['activities']:
                 # A revisão do retorno (Spec 030), as atribuições de cargo
                 # (Spec 028), a atividade de amostras (Spec 031), a
-                # homologação (Spec 042) e as do recebimento (Spec 040)
-                # declaram `activity_type`; as demais recebem o padrão `form`.
+                # homologação (Spec 042), as do recebimento (Spec 040) e as do
+                # fechamento da bancada (Spec 055) declaram `activity_type`;
+                # as demais recebem o padrão `form`.
                 if activity['key'] == 'submission_return_review':
                     expected = 'return_review'
                 elif activity['key'].startswith('assign_'):
@@ -131,6 +135,8 @@ async def test_template_detail_defaults_activity_type_for_legacy_templates(
                     'structure_approval',
                     'sample_receipt',
                     'sample_receipt_resolution',
+                    'results_upload',
+                    'sample_disposal',
                 }:
                     expected = activity['key']
                 else:
@@ -160,7 +166,8 @@ async def test_role_assignment_activities_unlock_on_triage_approval(
     )
     assert resp.status_code == HTTPStatus.CREATED
     process_id = resp.json()['id']
-    assert resp.json()['template']['version'] == 10
+    # A Spec 055 publicou a versão 11 do template 4.
+    assert resp.json()['template']['version'] == 11
 
     client.post(
         f'/processes/{process_id}/activities/proposal_submission/form',

@@ -1,4 +1,8 @@
-"""Template de coleta escolhido na criação do processo (Spec 041, US4)."""
+"""Template de coleta do processo.
+
+Escolhido na criação (Spec 041, US4) ou vinculado e trocado antes da Etapa 3
+pela rota `PUT /processes/{id}/collection-template` (Spec 055, US2).
+"""
 
 from http import HTTPStatus
 from uuid import uuid4
@@ -9,7 +13,7 @@ from sqlalchemy import func, select
 
 from pivma import app
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import ProcessInstance
+from pivma.core.database.models import AuditEvent, ProcessInstance
 from tests.factories.collection_template_factory import (
     ORIGIN,
     authenticate,
@@ -17,6 +21,7 @@ from tests.factories.collection_template_factory import (
     collection_template,
     linked_process,
 )
+from tests.factories.sample_receipt_factory import receipt_process
 
 
 @pytest_asyncio.fixture
@@ -175,8 +180,9 @@ async def test_locked_template_is_still_accepted_on_new_process(
     assert response.status_code == HTTPStatus.CREATED, response.text
 
 
-def test_only_process_creation_accepts_the_link():
-    """US4, cenário 5; FR-025: nenhuma rota de processo altera o vínculo."""
+def test_only_creation_and_link_route_accept_the_link():
+    """Spec 041, FR-025, revisto pela Spec 055 (US2): além da criação, só a
+    rota de vínculo altera o template do processo."""
     spec = app.openapi()
     schemas = spec['components']['schemas']
     accepting = set()
@@ -193,4 +199,193 @@ def test_only_process_creation_accepts_the_link():
                 if 'collection_template_id' in properties:
                     accepting.add((method, path))
 
-    assert accepting == {('post', '/processes')}
+    assert accepting == {
+        ('post', '/processes'),
+        ('put', '/processes/{id}/collection-template'),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Vínculo e troca antes da Etapa 3 (Spec 055, US2)
+# ---------------------------------------------------------------------------
+
+LINKED = 'COLLECTION_TEMPLATE_LINKED'
+
+
+def _link(client, process_id, template_id, headers=ORIGIN):
+    return client.put(
+        f'/processes/{process_id}/collection-template',
+        json={'collection_template_id': str(template_id)},
+        headers=headers,
+    )
+
+
+async def _link_state(session, process_id):
+    """Vínculo gravado e eventos de vínculo do processo, lidos no banco."""
+    process = await session.scalar(
+        select(ProcessInstance)
+        .where(ProcessInstance.id == process_id)
+        .execution_options(populate_existing=True)
+    )
+    events = await session.scalar(
+        select(func.count()).where(
+            AuditEvent.process_instance_id == process_id,
+            AuditEvent.event_type == LINKED,
+        )
+    )
+    return process.collection_template_id, events
+
+
+@pytest_asyncio.fixture
+async def open_process(session):
+    """Processo sem template, com as amostras em definição (sem Etapa 3)."""
+    return await receipt_process(session, freeze=False)
+
+
+@pytest.mark.asyncio
+async def test_link_without_previous_template_records_the_event(
+    client, session, manager, template, open_process
+):
+    """US2, cenário 1."""
+    authenticate(client, manager)
+
+    response = _link(client, open_process.process_id, template.id)
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json() == {
+        'process_id': str(open_process.process_id),
+        'collection_template': {'id': str(template.id), 'name': template.name},
+        'previous_collection_template': None,
+    }
+    event = await session.scalar(
+        select(AuditEvent).where(
+            AuditEvent.process_instance_id == open_process.process_id,
+            AuditEvent.event_type == LINKED,
+        )
+    )
+    assert event.activity_run_id is None
+    assert event.context_data == {
+        'previous_collection_template_id': None,
+        'collection_template_id': str(template.id),
+    }
+
+
+@pytest.mark.asyncio
+async def test_switching_template_returns_the_previous_one(
+    client, session, manager, template, open_process
+):
+    """US2, cenário 2."""
+    other = await collection_template(session, manager)
+    authenticate(client, manager)
+    _link(client, open_process.process_id, template.id)
+
+    response = _link(client, open_process.process_id, other.id)
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()['previous_collection_template'] == {
+        'id': str(template.id),
+        'name': template.name,
+    }
+    detail = client.get(f'/processes/{open_process.process_id}').json()
+    assert detail['collection_template_id'] == str(other.id)
+
+
+@pytest.mark.asyncio
+async def test_linking_the_same_template_records_nothing(
+    client, session, manager, template, open_process
+):
+    """Contrato: o mesmo template já vinculado responde 200 sem evento."""
+    authenticate(client, manager)
+    _link(client, open_process.process_id, template.id)
+    before = await _link_state(session, open_process.process_id)
+
+    response = _link(client, open_process.process_id, template.id)
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()['previous_collection_template']['id'] == str(
+        template.id
+    )
+    assert await _link_state(session, open_process.process_id) == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('actor', ['group_manager', 'creator'])
+async def test_process_roles_without_permission_cannot_link(
+    client, session, template, open_process, actor
+):
+    """US2, cenário 4: Grupo Gestor e proponente recebem 403."""
+    before = await _link_state(session, open_process.process_id)
+    authenticate(client, getattr(open_process, actor))
+
+    response = _link(client, open_process.process_id, template.id)
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert response.json()['detail']['code'] == 'forbidden'
+    assert await _link_state(session, open_process.process_id) == before
+
+
+@pytest.mark.asyncio
+async def test_unknown_template_is_not_found_on_link(
+    client, manager, open_process
+):
+    authenticate(client, manager)
+
+    response = _link(client, open_process.process_id, uuid4())
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json()['detail']['code'] == 'not_found'
+
+
+@pytest.mark.asyncio
+async def test_unknown_process_is_not_found_on_link(client, manager, template):
+    authenticate(client, manager)
+
+    response = _link(client, uuid4(), template.id)
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json()['detail']['code'] == 'not_found'
+
+
+@pytest.mark.asyncio
+async def test_link_after_stage_3_started_is_refused(
+    client, session, manager, template
+):
+    """US2, cenário 3: o recebimento aberto é a Etapa 3 começada."""
+    ctx = await receipt_process(session, freeze=True)
+    before = await _link_state(session, ctx.process_id)
+    authenticate(client, manager)
+
+    response = _link(client, ctx.process_id, template.id)
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'stage_3_started'
+    assert await _link_state(session, ctx.process_id) == before
+
+
+@pytest.mark.asyncio
+async def test_link_on_archived_process_is_refused(
+    client, session, manager, template, open_process
+):
+    # O arquivamento tem testes próprios; aqui o status é gravado direto.
+    open_process.process.status = 'ARCHIVED'
+    await session.commit()
+    authenticate(client, manager)
+
+    response = _link(client, open_process.process_id, template.id)
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert response.json()['detail']['code'] == 'invalid_transition'
+    assert await _link_state(session, open_process.process_id) == (None, 0)
+
+
+@pytest.mark.asyncio
+async def test_link_without_trusted_origin_is_refused(
+    client, session, manager, template, open_process
+):
+    authenticate(client, manager)
+
+    response = _link(client, open_process.process_id, template.id, {})
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert response.json()['detail']['code'] == 'invalid_origin'
+    assert await _link_state(session, open_process.process_id) == (None, 0)

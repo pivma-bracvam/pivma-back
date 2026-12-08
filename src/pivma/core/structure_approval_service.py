@@ -27,7 +27,9 @@ from pivma.core.database.models import (
     Assignment,
     AuditEvent,
     BlindSampleCode,
+    CollectionTemplate,
     Decision,
+    Laboratory,
     Phase,
     ProcessInstance,
     ProcessTemplateVersion,
@@ -47,6 +49,7 @@ from pivma.core.process_engine import (
     require_activity_access,
 )
 from pivma.core.references import laboratory_refs, user_refs
+from pivma.core.results_service import MAX_RESULT_ROWS
 from pivma.core.sample_service import active_laboratories
 
 STRUCTURE_APPROVAL_KEY = 'structure_approval'
@@ -60,7 +63,15 @@ PENDING_MESSAGES = {
     'codes_without_laboratory': (
         'Códigos cegos de laboratório que não é participante ativo.'
     ),
+    'collection_template_missing': (
+        'Processo sem template de coleta para os resultados.'
+    ),
+    'results_rows_over_limit': (
+        'Os mínimos do template de coleta pedem ao laboratório mais de '
+        f'{MAX_RESULT_ROWS} linhas de resultados, o limite do arquivo.'
+    ),
 }
+RESULTS_UPLOAD_KEY = 'results_upload'
 
 
 # ---------------------------------------------------------------------------
@@ -202,6 +213,45 @@ async def _sample_pending(
     ]
 
 
+async def _rows_over_limit(
+    session: AsyncSession, process_id: UUID, template_id: UUID
+) -> list[dict[str, Any]]:
+    """Laboratórios que não conseguiriam enviar um arquivo aceito.
+
+    O arquivo tem ao menos uma linha por código, experimento mínimo e
+    réplica mínima, e o upload recusa mais de `MAX_RESULT_ROWS` linhas.
+    """
+    template = await session.get(
+        CollectionTemplate, template_id, populate_existing=True
+    )
+    if template is None:
+        return []
+    rows_per_code = template.min_experiments * template.min_replicates
+    over = list(
+        await session.scalars(
+            select(BlindSampleCode.laboratory_id)
+            .join(Laboratory, Laboratory.id == BlindSampleCode.laboratory_id)
+            .where(
+                BlindSampleCode.process_instance_id == process_id,
+                BlindSampleCode.deleted_at.is_(None),
+            )
+            .group_by(
+                BlindSampleCode.laboratory_id, Laboratory.name, Laboratory.id
+            )
+            # Compara a contagem com o quociente: o produto passaria do
+            # inteiro do PostgreSQL com os mínimos altos que o catálogo aceita.
+            .having(
+                func.count(BlindSampleCode.id)
+                > MAX_RESULT_ROWS // rows_per_code
+            )
+            .order_by(Laboratory.name, Laboratory.id)
+            .execution_options(skip_soft_delete_filter=True)
+        )
+    )
+    refs = await laboratory_refs(session, over)
+    return [_pending('results_rows_over_limit', refs[i]) for i in over]
+
+
 async def _pending_by_point(
     session: AsyncSession,
     process_id: UUID,
@@ -209,7 +259,11 @@ async def _pending_by_point(
     templates: dict[str, dict[str, Any]],
     assignments: list[Assignment],
 ) -> dict[UUID, list[dict[str, Any]]]:
-    """As quatro regras de pendência de data-model.md, por ponto."""
+    """As regras de pendência de data-model.md, por ponto.
+
+    Spec 055 (R5): o processo com `results_upload` precisa do template de
+    coleta, que define as colunas do arquivo de resultados.
+    """
     designated_roles = {a.role_key for a in assignments}
     pending: dict[UUID, list[dict[str, Any]]] = {}
     for point in points:
@@ -222,6 +276,20 @@ async def _pending_by_point(
                 items.append(_pending('role_without_designation'))
         elif point.activity_type == SAMPLE_DEFINITION_ACTIVITY_TYPE:
             items.extend(await _sample_pending(session, process_id))
+            if RESULTS_UPLOAD_KEY in templates:
+                template_id = await session.scalar(
+                    select(ProcessInstance.collection_template_id).where(
+                        ProcessInstance.id == process_id
+                    )
+                )
+                if template_id is None:
+                    items.append(_pending('collection_template_missing'))
+                else:
+                    items.extend(
+                        await _rows_over_limit(
+                            session, process_id, template_id
+                        )
+                    )
         pending[point.id] = items
     return pending
 
@@ -415,10 +483,6 @@ async def _approve(
     phase = await session.get(Phase, act.phase_id)
     phase.status = 'COMPLETED'
     phase.set_update_audit(user_id)
-    if process.collection_template_id is not None:
-        # Serializa com as alterações estruturais do template: a Etapa 3
-        # começa aqui e o trava (research R9).
-        await lock_template_row(session, process.collection_template_id)
     await _advance_dependent_activities(session, process, act, user_id)
 
 
@@ -486,6 +550,11 @@ async def execute_structure_decision(  # noqa: PLR0913, PLR0917
     await require_activity_access(session, user_id, act, 'edit')
     process = await _lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
+    if process.collection_template_id is not None:
+        # Trava o template antes de calcular as pendências: nenhum mínimo
+        # muda entre a conferência do limite de linhas e a abertura da
+        # Etapa 3, que o trava de vez (research R9).
+        await lock_template_row(session, process.collection_template_id)
     act = await _approval(session, process_id)
     run = await _open_run(session, act)
     if run is None:

@@ -156,6 +156,7 @@ O identificador fica solto nestes casos:
 | Alvo polimórfico de trilha | `target_id` em `GET /rbac/changes` e `GET /institutional/changes` |
 | Destino de navegação do alerta | `target.process_id`; código e título do processo vêm em `params` |
 | Execução de atividade | `activity_run_id` da linha do tempo |
+| Versão que o cliente devolve para confirmar o que revisou | `file_id` da prévia dos resultados, exigido na confirmação |
 | Dívida registrada, para uma spec futura | `collection_template_id` do processo, `definition_id` e `pinned_version_id` das atribuições de avaliação de IA, `criterion_id` |
 
 A lista completa, com o motivo de cada campo, fica em `ALLOWED`, no teste.

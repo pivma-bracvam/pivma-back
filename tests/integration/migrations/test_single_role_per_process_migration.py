@@ -165,8 +165,9 @@ async def test_operador_resolve_acumulo_e_migra(migration_database):
             {'id': sponsor_id},
         )
 
-    # 6. A migração conclui.
-    await run_migration('head')
+    # 6. A migração conclui. Ela não é mais a head (Spec 055), por isso o
+    #    alvo é a própria revisão.
+    await run_migration(REVISION)
     assert await _current_revision(migration_database) == REVISION
 
 
@@ -291,7 +292,8 @@ async def test_migracao_tem_head_unica_e_indice_igual_ao_modelo(
     migration_database,
 ):
     script = ScriptDirectory.from_config(Config('alembic.ini'))
-    assert script.get_heads() == [REVISION]
+    # A head é a da Spec 055 desde então; segue única.
+    assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == PREVIOUS
 
     await run_migration('head')

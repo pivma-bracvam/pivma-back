@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Generic, Literal, TypeVar
 from uuid import UUID
 
@@ -2421,6 +2422,8 @@ StructurePendingCode = Literal[
     'role_without_designation',
     'laboratory_without_codes',
     'codes_without_laboratory',
+    'collection_template_missing',
+    'results_rows_over_limit',
 ]
 StructureOutcome = Literal['APPROVED', 'REJECTED']
 DecisionText = Annotated[
@@ -2582,3 +2585,249 @@ class AlertListResponse(ListPage[AlertItem, AlertFilters]):
 
 class AlertReadAllResponse(BaseModel):
     updated: int = Field(description='Alerts que passaram a lidos')
+
+
+# ==========================================
+# FECHAMENTO DA BANCADA (Spec 055)
+# ==========================================
+
+
+class CollectionTemplateRef(BaseModel):
+    id: UUID = Field(description='Identificador do template de coleta')
+    name: str = Field(description='Nome do template de coleta')
+    model_config = ConfigDict(extra='forbid')
+
+
+class ProcessCollectionTemplateUpdate(BaseModel):
+    collection_template_id: UUID = Field(
+        description='Template de coleta que o processo passa a usar'
+    )
+    model_config = ConfigDict(extra='forbid')
+
+
+class ProcessCollectionTemplatePublic(BaseModel):
+    process_id: UUID
+    collection_template: CollectionTemplateRef
+    previous_collection_template: CollectionTemplateRef | None = Field(
+        description='Template vinculado antes; nulo no primeiro vínculo'
+    )
+
+
+ResultsErrorCode = Literal[
+    'header_mismatch',
+    'invalid_value',
+    'required_missing',
+    'unknown_code',
+    'duplicate_row',
+    'missing_code',
+    'below_min_experiments',
+    'below_min_replicates',
+]
+ResultsFileFormat = Literal['csv', 'xlsx']
+ResultCell = str | int | None
+
+
+class ResultsColumnPublic(BaseModel):
+    key: str
+    label: str
+    column_type: Literal['text', 'integer', 'decimal', 'date', 'select']
+    required: bool
+    options: list[str] | None
+    position: int
+
+
+class ResultsTemplatePublic(BaseModel):
+    collection_template: CollectionTemplateRef
+    min_experiments: int
+    min_replicates: int
+    reserved_columns: list[str] = Field(
+        description='Colunas fixas no início do cabeçalho, nesta ordem'
+    )
+    columns: list[ResultsColumnPublic] = Field(
+        description='Colunas do template, por posição'
+    )
+
+
+class ResultsErrorItem(BaseModel):
+    line: int | None = Field(
+        description='Linha do arquivo (cabeçalho = 1); nula no erro de código'
+    )
+    column: str | None = Field(description='Chave da coluna, quando houver')
+    code: ResultsErrorCode
+    message: str = Field(description='Mensagem sem o valor da célula')
+
+
+class ResultsDraftPublic(BaseModel):
+    """Registro de resultados da execução vigente do laboratório."""
+
+    id: UUID
+    status: Literal['DRAFT', 'SUBMITTED']
+    run_number: int
+    laboratory: LaboratoryRef
+    filename: str
+    file_format: ResultsFileFormat
+    row_count: int = Field(description='Linhas de dados lidas')
+    error_count: int = Field(description='Total de erros')
+    errors: list[ResultsErrorItem] = Field(
+        description='Até 500 erros, por linha'
+    )
+    file_id: UUID = Field(
+        description='Arquivo desta prévia; a confirmação o exige'
+    )
+    uploaded_at: datetime
+
+
+class ResultsDraftSubmit(BaseModel):
+    file_id: UUID = Field(
+        description='Arquivo da prévia que o laboratório revisou'
+    )
+    model_config = ConfigDict(extra='forbid')
+
+
+class ResultRow(BaseModel):
+    line: int = Field(description='Linha do arquivo (cabeçalho = 1)')
+    values: dict[str, ResultCell] = Field(
+        description=(
+            'Valores por chave de coluna: decimal como texto canônico, data '
+            'AAAA-MM-DD, inteiro como número, vazio como nulo'
+        )
+    )
+
+
+class ResultRowListResponse(ListPage[ResultRow, NoFilters]):
+    """Linhas de um registro de resultados, por linha do arquivo."""
+
+
+class ResultSubmissionSummary(BaseModel):
+    id: UUID
+    laboratory: LaboratoryRef
+    run_number: int
+    row_count: int
+    submitted_at: datetime
+
+
+class ResultSubmissionListResponse(
+    ListPage[ResultSubmissionSummary, NoFilters]
+):
+    """Último envio confirmado de cada laboratório alcançado."""
+
+
+class ResultSubmissionPublic(ResultSubmissionSummary):
+    file_format: ResultsFileFormat
+    filename: str
+    submitted_by: UserRef
+
+
+DisposalMethod = Literal[
+    'certified_disposal', 'autoclaving', 'incineration', 'return'
+]
+DisposalQuantity = Annotated[
+    Decimal, Field(ge=0, max_digits=18, decimal_places=6)
+]
+
+
+class DisposalVial(BaseModel):
+    code: str
+    nominal_quantity: Decimal | None = Field(
+        description='Quantidade nominal do frasco'
+    )
+    unit: str | None = Field(description='Unidade da quantidade nominal')
+    replaced: bool = Field(
+        description='Frasco antigo de um reenvio, substituído por outro código'
+    )
+
+
+class DisposalTerm(BaseModel):
+    version: int
+    text: str
+
+
+class DisposalAttachment(BaseModel):
+    id: UUID
+    filename: str
+    size: int
+    uploaded_at: datetime
+
+
+class DisposalInventory(BaseModel):
+    """Frascos recebidos pelo laboratório na execução vigente."""
+
+    laboratory: LaboratoryRef
+    run_number: int
+    vials: list[DisposalVial]
+    mtr: DisposalAttachment | None = Field(
+        description='Manifesto de Transporte de Resíduos anexado'
+    )
+    term: DisposalTerm = Field(description='Termo vigente a aceitar')
+
+
+class SampleDisposalItemIn(BaseModel):
+    code: str = Field(min_length=1, max_length=32)
+    received_quantity: DisposalQuantity
+    consumed_quantity: DisposalQuantity
+    disposed_quantity: DisposalQuantity
+    unit: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=16),
+    ]
+    method: DisposalMethod
+    tracking_code: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, min_length=1, max_length=64
+            ),
+        ]
+        | None
+    ) = Field(default=None, description='Obrigatório na devolução')
+    model_config = ConfigDict(extra='forbid')
+
+    @model_validator(mode='after')
+    def _return_needs_tracking_code(self):
+        if self.method == 'return' and self.tracking_code is None:
+            raise ValueError('A devolução exige o código de rastreio.')
+        return self
+
+
+class SampleDisposalSubmit(BaseModel):
+    term_accepted: Literal[True] = Field(
+        description='Aceite do termo de responsabilidade'
+    )
+    term_version: int = Field(
+        description='Versão do termo que o laboratório leu e aceitou'
+    )
+    items: list[SampleDisposalItemIn]
+    model_config = ConfigDict(extra='forbid')
+
+
+class SampleDisposalItemPublic(BaseModel):
+    code: str
+    received_quantity: Decimal
+    consumed_quantity: Decimal
+    disposed_quantity: Decimal
+    unit: str
+    method: DisposalMethod
+    tracking_code: str | None
+
+
+class SampleDisposalSummary(BaseModel):
+    id: UUID
+    laboratory: LaboratoryRef
+    run_number: int
+    item_count: int
+    submitted_at: datetime
+
+
+class SampleDisposalListResponse(ListPage[SampleDisposalSummary, NoFilters]):
+    """Último registro de destinação de cada laboratório alcançado."""
+
+
+class SampleDisposalPublic(BaseModel):
+    id: UUID
+    laboratory: LaboratoryRef
+    run_number: int
+    items: list[SampleDisposalItemPublic]
+    mtr: DisposalAttachment | None
+    term: DisposalTerm
+    accepted_by: UserRef
+    accepted_at: datetime

@@ -22,7 +22,11 @@ from pivma import app
 from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE, TRIAGE_REVIEW
 from pivma.core.collection_template_service import locked_template_ids
 from pivma.core.database import get_session
-from pivma.core.database.models import CollectionTemplateColumn
+from pivma.core.database.models import (
+    CollectionTemplateColumn,
+    ProcessInstance,
+    User,
+)
 from tests.api.routers.test_participant_concurrency import run_concurrently
 from tests.api.routers.test_sample_receipt_concurrency import (
     _headers,  # noqa: PLC2701
@@ -330,5 +334,62 @@ def test_structure_approval_waits_for_structural_change(engine):
         columns = asyncio.run(_columns(engine, ctx.template_id))
         assert [column.key for column in columns] == ['lote']
         assert asyncio.run(_is_locked(engine, ctx.template_id))
+    finally:
+        asyncio.run(_truncate(engine))
+
+
+# ---------------------------------------------------------------------------
+# Vínculo do template e aprovação da homologação (Spec 055, US2)
+# ---------------------------------------------------------------------------
+
+
+async def _linked_state(engine, process_id, template_ids):
+    async with AsyncSession(engine) as session:
+        linked = await session.scalar(
+            select(ProcessInstance.collection_template_id).where(
+                ProcessInstance.id == process_id
+            )
+        )
+        locked = await locked_template_ids(session, template_ids)
+        return linked, locked
+
+
+async def _other_template(engine, manager_id):
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        manager = await session.get(User, manager_id)
+        return (await collection_template(session, manager)).id
+
+
+def test_link_and_structure_approval_at_once_serialize(engine):
+    """O vínculo e a aprovação travam o processo e terminam num de dois
+    estados, conferidos no banco: vínculo primeiro e a aprovação trava o
+    template novo, ou aprovação primeiro e o vínculo é recusado."""
+    ctx = asyncio.run(_setup_structure(engine))
+    try:
+        other_id = asyncio.run(_other_template(engine, ctx.manager_id))
+        url = f'/processes/{ctx.process_id}/collection-template'
+        headers = _headers(ctx.manager_id)
+        body = {'collection_template_id': str(other_id)}
+
+        approve, link = _run(
+            engine,
+            [
+                _approve(ctx),
+                lambda client: client.put(url, json=body, headers=headers),
+            ],
+        )
+
+        assert approve.status_code == HTTPStatus.OK, approve.text
+        linked, locked = asyncio.run(
+            _linked_state(engine, ctx.process_id, [ctx.template_id, other_id])
+        )
+        if link.status_code == HTTPStatus.OK:
+            assert linked == other_id
+            assert locked == {other_id}
+        else:
+            assert link.status_code == HTTPStatus.CONFLICT, link.text
+            assert link.json()['detail']['code'] == 'stage_3_started'
+            assert linked == ctx.template_id
+            assert locked == {ctx.template_id}
     finally:
         asyncio.run(_truncate(engine))

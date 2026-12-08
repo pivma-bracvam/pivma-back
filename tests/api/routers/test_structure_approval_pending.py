@@ -10,7 +10,14 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Assignment, Laboratory
+from pivma.core.database.models import (
+    Assignment,
+    CollectionTemplate,
+    Laboratory,
+    ProcessInstance,
+)
+from pivma.core.results_service import MAX_RESULT_ROWS
+from pivma.schemas import MAX_INTEGER
 from tests.api.routers.test_invites_router import create_invite, list_invites
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import _user, lab_user, new_laboratory
@@ -20,6 +27,7 @@ from tests.factories.structure_approval_factory import (
     designate,
     finish_samples,
     panel,
+    pre_bench_closure_payload,
     runs,
     snapshot,
     structure_process,
@@ -200,3 +208,111 @@ async def test_pending_is_recomputed_at_decision_time(
     response = decide(client, ctx.process_id, **APPROVE)
 
     assert response.status_code == HTTPStatus.OK, response.text
+
+
+async def _unlink_collection_template(session, process_id):
+    # A factory vincula um template, como a homologação exige (Spec 055);
+    # aqui o vínculo é desfeito no banco para criar a pendência.
+    process = await session.get(ProcessInstance, process_id)
+    process.collection_template_id = None
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_missing_collection_template_is_pending(
+    client, session, bracvam_user
+):
+    """Spec 055, US2, cenário 5 (FR-005)."""
+    ctx = await structure_process(session, bracvam_user)
+    authenticate(client, bracvam_user)
+    assert _pending(client, ctx.process_id, 'sample_definition') == []
+
+    await _unlink_collection_template(session, ctx.process_id)
+
+    assert _pending(client, ctx.process_id, 'sample_definition') == [
+        ('collection_template_missing', None)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_template_version_without_results_has_no_template_pending(
+    client, session, bracvam_user
+):
+    """Spec 055, R5: processo de versão sem `results_upload` não exige."""
+    ctx = await structure_process(
+        session, bracvam_user, payload=pre_bench_closure_payload()
+    )
+    await _unlink_collection_template(session, ctx.process_id)
+    authenticate(client, bracvam_user)
+
+    assert _pending(client, ctx.process_id, 'sample_definition') == []
+
+
+@pytest.mark.asyncio
+async def test_missing_collection_template_refuses_approval(
+    client, session, bracvam_user
+):
+    """Spec 055, US2, cenário 5: a homologação continua aberta."""
+    ctx = await structure_process(session, bracvam_user)
+    await _unlink_collection_template(session, ctx.process_id)
+    authenticate(client, bracvam_user)
+
+    await _assert_approval_refused(client, session, ctx)
+    assert (await activity(session, ctx.process_id)).status == 'IN_PROGRESS'
+
+
+async def _set_minimums(session, process_id, experiments, replicates):
+    # Cada laboratório desta factory tem um frasco: o arquivo de resultados
+    # terá experimentos x réplicas linhas.
+    process = await session.get(ProcessInstance, process_id)
+    template = await session.get(
+        CollectionTemplate, process.collection_template_id
+    )
+    template.min_experiments = experiments
+    template.min_replicates = replicates
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_results_file_at_the_row_limit_is_not_pending(
+    client, session, bracvam_user
+):
+    ctx = await structure_process(session, bracvam_user)
+    await _set_minimums(session, ctx.process_id, 100, MAX_RESULT_ROWS // 100)
+    authenticate(client, bracvam_user)
+
+    assert _pending(client, ctx.process_id, 'sample_definition') == []
+
+
+@pytest.mark.asyncio
+async def test_results_file_over_the_row_limit_is_pending_per_laboratory(
+    client, session, bracvam_user
+):
+    """Nenhum laboratório conseguiria enviar um arquivo aceito."""
+    ctx = await structure_process(session, bracvam_user)
+    await _set_minimums(
+        session, ctx.process_id, 100, MAX_RESULT_ROWS // 100 + 1
+    )
+    authenticate(client, bracvam_user)
+
+    assert _pending(client, ctx.process_id, 'sample_definition') == [
+        ('results_rows_over_limit', str(lab.id))
+        for lab in sorted(ctx.laboratories, key=lambda lab: lab.name)
+    ]
+    await _assert_approval_refused(client, session, ctx)
+
+
+@pytest.mark.asyncio
+async def test_highest_minimums_in_the_catalog_still_show_the_pending(
+    client, session, bracvam_user
+):
+    # O produto dos dois mínimos passa do inteiro do PostgreSQL; o painel
+    # continua respondendo e aponta a pendência.
+    ctx = await structure_process(session, bracvam_user)
+    await _set_minimums(session, ctx.process_id, MAX_INTEGER, MAX_INTEGER)
+    authenticate(client, bracvam_user)
+
+    assert _pending(client, ctx.process_id, 'sample_definition') == [
+        ('results_rows_over_limit', str(lab.id))
+        for lab in sorted(ctx.laboratories, key=lambda lab: lab.name)
+    ]

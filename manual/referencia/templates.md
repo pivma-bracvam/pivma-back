@@ -91,12 +91,15 @@ flowchart TD
     subgraph F3[Fase 3: Execução da Validação]
         SR[sample_receipt<br/>por laboratório]
         RS[sample_receipt_resolution<br/>sample_selection_group]
+        RU[results_upload<br/>por laboratório]
+        DS[sample_disposal<br/>por laboratório, custódia]
     end
     TE --> AS
     TE --> AG
     TE --> AX
     SA --> SR
     SR -.->|frasco fora de ordem| RS
+    SR --> RU --> DS
 ```
 
 | Atividade | Fase | Tipo | Edita | Depende de | Prazo |
@@ -117,14 +120,19 @@ flowchart TD
 | `structure_approval` | 2 | `structure_approval` | `bracvam`, `group_manager` | as dez atividades acima da fase 2 | — |
 | `sample_receipt` | 3 | `sample_receipt`, por laboratório | `participating_laboratory` | `structure_approval` | — |
 | `sample_receipt_resolution` | 3 | `sample_receipt_resolution` | `sample_selection_group` | aberta quando um laboratório registra um frasco fora de ordem | — |
+| `results_upload` | 3 | `results_upload`, por laboratório | `participating_laboratory` | `sample_receipt` do mesmo laboratório | — |
+| `sample_disposal` | 3 | `sample_disposal`, por laboratório, custódia | `participating_laboratory` | `results_upload` do mesmo laboratório | — |
 
 A coluna de edição repete a [matriz de acesso](matriz-de-acesso.md), que é a
 fonte das concessões. O template não declara quem vê ou edita.
 
-`sample_receipt` é a única atividade executada por laboratório: cada
-laboratório congelado em `sample_definition` ganha a própria execução. Veja
-[Isolamento por laboratório](../explicacao/isolamento-por-laboratorio.md) e
-[Receber amostras](../guias/receber-amostras.md).
+`sample_receipt`, `results_upload` e `sample_disposal` são executadas por
+laboratório: cada laboratório congelado em `sample_definition` ganha a
+própria execução de cada uma. `sample_disposal` é de custódia: a dispensa do
+laboratório não a resolve. Veja
+[Isolamento por laboratório](../explicacao/isolamento-por-laboratorio.md),
+[Receber amostras](../guias/receber-amostras.md) e
+[Fechar a bancada](../guias/fechar-a-bancada.md).
 
 ## Provisionamento e edição
 

@@ -101,8 +101,40 @@ curl -s -X POST $API/processes -H "Authorization: Bearer $TOKEN" \
 Sem a permissão, o campo gera `403 forbidden`, mesmo que o template não
 exista. Com a permissão, um template inexistente gera `404 not_found`. O
 vínculo aparece em `collection_template_id` na consulta e na listagem de
-processos e no `PROCESS_CREATED` da linha do tempo. Nenhuma rota o altera
-depois.
+processos e no `PROCESS_CREATED` da linha do tempo.
+
+### Vincular o template ao processo
+
+Com o processo já criado, quem tem a permissão vincula ou troca o template:
+
+```bash
+curl -s -X PUT $API/processes/$PID/collection-template \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"collection_template_id":"'$TID'"}'
+```
+
+| Erro | Quando |
+|---|---|
+| `403 forbidden` | Sem `collection_templates.manage` |
+| `404 not_found` | Processo ou template inexistente |
+| `409 stage_3_started` | A Etapa 3 do processo já começou |
+| `409 invalid_transition` | Processo encerrado ou arquivado |
+
+Reenviar o template já vinculado não muda nada. Cada troca grava
+`COLLECTION_TEMPLATE_LINKED` na linha do tempo, com o template anterior e o
+novo.
+
+Nos processos cujo template tem `results_upload`, a homologação da estrutura
+fica pendente enquanto o processo não tem template de coleta: a pendência
+`collection_template_missing` aparece no ponto das amostras. O laboratório
+usa o template no [envio dos resultados](fechar-a-bancada.md).
+
+O arquivo de resultados aceita até 10.000 linhas de dados e precisa de uma
+linha por código, experimento e réplica. Se os códigos de um laboratório
+vezes `min_experiments` vezes `min_replicates` passarem de 10.000, nenhum
+arquivo dele seria aceito: a homologação mostra a pendência
+`results_rows_over_limit` para esse laboratório no ponto das amostras e
+recusa a aprovação. Baixe os mínimos do template ou revise as amostras.
 
 ## Quando o template trava
 

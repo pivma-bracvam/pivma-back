@@ -24,9 +24,9 @@ quem edita `sample_definition` e `sample_receipt_resolution`, então a
 aplicação não sobe se a matriz der edição nelas a um cargo além de `bracvam`
 e `sample_selection_group`.
 
-A coluna "Todos os laboratórios" vale para a atividade executada por
-laboratório. Os cargos listados alcançam a execução de qualquer laboratório
-naquele nível. Os demais cargos com a concessão alcançam só a execução do
+A coluna "Todos os laboratórios" vale para as atividades executadas por
+laboratório: `sample_receipt`, `results_upload` e `sample_disposal`. Os
+cargos listados alcançam a execução de qualquer laboratório naquele nível. Os demais cargos com a concessão alcançam só a execução do
 laboratório em que você tem designação efetiva de
 `participating_laboratory`.
 

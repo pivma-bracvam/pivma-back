@@ -7,9 +7,9 @@ laboratório e com os cargos que a [matriz de acesso](../referencia/matriz-de-ac
 põe em "todos os laboratórios".
 
 !!! note "Estado atual"
-    Nos templates padrão, `sample_receipt` é a única atividade por
-    laboratório. As atividades de execução do ensaio e de envio de resultados
-    não existem.
+    Nos templates padrão, `sample_receipt`, `results_upload` e
+    `sample_disposal` são as atividades por laboratório. Não há atividade
+    própria de execução do ensaio.
 
 ## Como uma atividade vira "por laboratório"
 
@@ -63,7 +63,7 @@ de um laboratório. O cargo precisa da concessão do nível na atividade. Além
 disso, você precisa ser `participating_laboratory` efetivo pelo laboratório
 da execução, ou ter um cargo listado em `all_laboratories` daquele nível.
 
-No `sample_receipt`, a única atividade por laboratório dos templates padrão:
+No `sample_receipt`:
 
 | Quem | Vê a execução no andamento | Lê a execução | Age nela |
 |---|---|---|---|
@@ -78,6 +78,11 @@ No `sample_receipt`, a única atividade por laboratório dos templates padrão:
   porque decide a inconformidade. Veja
   [Receber amostras](../guias/receber-amostras.md).
 - O `404` de outro laboratório é idêntico ao de uma execução inexistente.
+- Em `results_upload` e `sample_disposal`, a leitura em todos os
+  laboratórios muda: o Estatístico lê os resultados, e o Grupo de Seleção de
+  Amostras lê a destinação. O `sponsor` acompanha as duas sem ler o
+  conteúdo. Quem pede um laboratório sem envio recebe o mesmo `404` de quem
+  não o alcança. Veja [Fechar a bancada](../guias/fechar-a-bancada.md).
 - `lead_laboratory` não dá acesso a execução nenhuma, nem à do próprio
   laboratório. O laboratório que lidera e também executa o estudo usa duas
   pessoas, uma em cada cargo.
@@ -92,7 +97,7 @@ No `sample_receipt`, a única atividade por laboratório dos templates padrão:
 
 | Ação | Rota | Efeito |
 |---|---|---|
-| Dispensar | `POST /processes/{id}/phases/{phase_key}/laboratory-waivers` com `laboratory_id`, `reason` | Marca `WAIVED` as execuções abertas ou bloqueadas do laboratório na fase, fora da custódia, e cancela as tarefas. A devolução/descarte continua obrigatória. Não pode ser desfeita |
+| Dispensar | `POST /processes/{id}/phases/{phase_key}/laboratory-waivers` com `laboratory_id`, `reason` | Marca `WAIVED` as execuções abertas ou bloqueadas do laboratório na fase, fora da custódia, e cancela as tarefas. A destinação (`sample_disposal`, de custódia) continua obrigatória e abre para o laboratório dispensado. Não pode ser desfeita |
 | Reabrir | `POST /processes/{id}/activities/{activity_key}/laboratories/{laboratory_id}/reopen` com `reason` | A execução concluída vira `SUPERSEDED` (dados intactos) e abre a seguinte com formulário vazio. Dependentes de execução única voltam a `BLOCKED`; nas atividades por laboratório seguintes, só a cadeia desse laboratório volta a bloquear |
 
 "Gestor do processo" é o `group_manager` efetivo, Admin ou BraCVAM.

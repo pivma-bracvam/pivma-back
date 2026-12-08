@@ -37,6 +37,7 @@ from pivma.core.process_engine import (
     instantiate_process,
     submit_activity_form,
 )
+from tests.factories.collection_template_factory import collection_template
 from tests.factories.sample_factory import (
     _user,  # noqa: PLC2701
     lab_user,
@@ -53,6 +54,7 @@ TEMPLATE_FILE = (
     / 'src/pivma/templates_data/01_pre_validated_method.yaml'
 )
 APPROVAL_KEY = 'structure_approval'
+BENCH_CLOSURE_KEYS = frozenset({'results_upload', 'sample_disposal'})
 PLAN_KEY = 'statistical_plan'
 PHASE_2_KEY = 'phase_2_role_assignment'
 # Cargo de cada atribuição não laboratorial e o atributo do contexto.
@@ -87,7 +89,23 @@ def previous_version_payload() -> dict:
     return data
 
 
-async def _template_version(session, *, previous: bool):
+def pre_bench_closure_payload() -> dict:
+    """O template 1 sem as atividades da Spec 055, uma versão abaixo."""
+    data = deepcopy(load_yaml_template(TEMPLATE_FILE))
+    data['process_template']['version'] -= 1
+    for phase in data['phases']:
+        phase['activities'] = [
+            a
+            for a in phase['activities']
+            if a['key'] not in BENCH_CLOSURE_KEYS
+        ]
+    return data
+
+
+async def _template_version(session, *, previous: bool, payload=None):
+    if payload is not None:
+        _, version, _ = await sync_template_from_dict(session, payload)
+        return version
     if previous:
         _, version, _ = await sync_template_from_dict(
             session, previous_version_payload()
@@ -184,20 +202,30 @@ async def finish_samples(session, ctx) -> None:
     )
 
 
-async def planning_process(
+async def planning_process(  # noqa: PLR0913
     session,
     bracvam,
     *,
     lab_count: int = 2,
     collection_template_id=None,
     previous_version: bool = False,
+    payload: dict | None = None,
 ) -> SimpleNamespace:
     """Processo com a triagem aprovada e as pessoas da equipe, sem cargos.
 
-    As duas primeiras atribuições da Etapa 2 ficam em andamento.
+    As duas primeiras atribuições da Etapa 2 ficam em andamento. Sem
+    `collection_template_id`, o processo nasce com um template de coleta
+    novo, que a homologação exige (Spec 055). `payload` troca a versão do
+    template de processo.
     """
     await bootstrap_all_templates(session)
-    version = await _template_version(session, previous=previous_version)
+    version = await _template_version(
+        session, previous=previous_version, payload=payload
+    )
+    if collection_template_id is None:
+        collection_template_id = (
+            await collection_template(session, bracvam)
+        ).id
     ctx = SimpleNamespace(
         proponent=await _user(session),
         laboratories=[await new_laboratory(session) for _ in range(lab_count)],
@@ -228,6 +256,7 @@ async def structure_process(  # noqa: PLR0913
     complete_samples: bool = True,
     send_plan: bool = True,
     previous_version: bool = False,
+    payload: dict | None = None,
 ) -> SimpleNamespace:
     """Processo com os oito cargos designados e uma substância com SDS.
 
@@ -242,6 +271,7 @@ async def structure_process(  # noqa: PLR0913
         lab_count=lab_count,
         collection_template_id=collection_template_id,
         previous_version=previous_version,
+        payload=payload,
     )
     for role_key, attribute in PERSON_ROLES.items():
         await designate(session, ctx, getattr(ctx, attribute), role_key)

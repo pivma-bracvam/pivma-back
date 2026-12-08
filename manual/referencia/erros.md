@@ -49,6 +49,7 @@ cada grupo).
 | 403 | `invite_email_mismatch` | Aceite de convite por conta com outro e-mail |
 | 404 | `not_found` | Recurso inexistente **ou** sem concessão de ver. A resposta é igual nos dois casos |
 | 404 | `compound_not_found` | O PubChem não conhece o CAS consultado |
+| 404 | `results_draft_not_found` | O laboratório ainda não enviou arquivo de resultados na execução vigente |
 | 405 | `method_not_allowed` | Método não suportado na rota |
 | 409 | `conflict` | Regra de negócio sem código próprio |
 | 409 | `duplicate` | Nome, convite pendente ou vínculo repetido; nome reservado de perfil oficial |
@@ -74,6 +75,11 @@ cada grupo).
 | 409 | `position_limit_reached` | Coluna sem posição quando a última coluna ativa já está em 2147483647 |
 | 409 | `template_locked` | Mudança estrutural (colunas ou mínimos) em template de coleta com um processo vinculado que já começou a Etapa 3 |
 | 409 | `structure_pending` | Aprovar a homologação da estrutura com pendência no painel |
+| 409 | `stage_3_started` | Vincular ou trocar o template de coleta de um processo cuja Etapa 3 já começou |
+| 409 | `collection_template_missing` | Consultar o formato ou enviar resultados num processo sem template de coleta |
+| 409 | `results_draft_invalid` | Confirmar um rascunho de resultados com erro |
+| 409 | `results_draft_changed` | Ler uma página ou confirmar um rascunho de resultados cujo arquivo outro envio substituiu depois da prévia |
+| 409 | `disposal_term_outdated` | Registrar a destinação com uma versão do termo que não é mais a vigente |
 | 409 | `pending_invites` | Declarar concluída a atribuição de um cargo com convite pendente |
 | 409 | `role_without_designation` | Declarar concluída a atribuição de um cargo sem designação ativa |
 | 409 | `role_already_held` | Designar ou aceitar convite de quem já tem um cargo ativo no processo |
@@ -92,6 +98,10 @@ cada grupo).
 | 422 | `laboratory_not_frozen` | Dispensar laboratório fora do conjunto congelado |
 | 422 | `invalid_options` | Coluna `select` sem opções ou com opção repetida; outro tipo com opções |
 | 422 | `invalid_point` | Reprovar na homologação uma atividade que não é ponto dela |
+| 422 | `invalid_results_file` | Arquivo de resultados ilegível, sem cabeçalho ou com mais de 10.000 linhas de dados |
+| 422 | `invalid_mtr_file` | MTR sem a assinatura `%PDF-` |
+| 422 | `mass_balance_mismatch` | Frasco em que consumido mais destinado difere do recebido (com `fields`, `field: items.<i>`) |
+| 422 | `inventory_mismatch` | Destinação com frasco do inventário ausente, código repetido ou código que o laboratório não recebeu |
 | 500 | `internal_error` | Erro inesperado. O detalhe vai só para o log |
 | 503 | `service_unavailable` | Dependência indisponível |
 | 503 | `ai_unavailable` | Provedor de IA falhou ao sugerir critérios ou testar uma versão |

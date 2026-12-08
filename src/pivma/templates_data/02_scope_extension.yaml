@@ -3,7 +3,7 @@ process_template:
   name: "Extensão do Domínio de Aplicação"
   description: "Proposta de ampliação do domínio de aplicação de um método já validado, incluindo uma nova finalidade de uso ou aplicação regulatória."
   display_order: 3
-  version: 8
+  version: 9
   is_active: true
 
 phases:
@@ -207,7 +207,9 @@ phases:
   # BraCVAM ou o Grupo Gestor aprova a homologação (Specs 042 e 050). A
   # resolução de problemas no recebimento é do Grupo de Seleção de Amostras
   # e só abre por evento, quando um laboratório registra um frasco fora de
-  # ordem.
+  # ordem. Spec 055: depois do recebimento, cada laboratório envia os
+  # resultados e presta contas dos frascos (devolução ou descarte). A
+  # destinação é de custódia: abre também para o laboratório dispensado.
   - key: "phase_3_validation_execution"
     name: "Execução da Validação"
     order_index: 3
@@ -229,6 +231,29 @@ phases:
         assigned_role: "sample_selection_group"
         activity_type: "sample_receipt_resolution"
         dependencies: []
+
+      - key: "results_upload"
+        name: "Envio dos Resultados Obtidos"
+        order_index: 3
+        assigned_role: "participating_laboratory"
+        activity_type: "results_upload"
+        execution_scope: "per_laboratory"
+        dependencies:
+          - required_activity_key: "sample_receipt"
+            required_status: "COMPLETED"
+            condition_type: "ACTIVITY_COMPLETED"
+
+      - key: "sample_disposal"
+        name: "Devolução ou Descarte das Amostras"
+        order_index: 4
+        assigned_role: "participating_laboratory"
+        activity_type: "sample_disposal"
+        execution_scope: "per_laboratory"
+        custody: true
+        dependencies:
+          - required_activity_key: "results_upload"
+            required_status: "COMPLETED"
+            condition_type: "ACTIVITY_COMPLETED"
 
 forms:
   # Formulário oficial do BraCVAM (48 perguntas e anexos), comum aos tipos
