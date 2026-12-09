@@ -52,6 +52,7 @@ async def test_template_detail_declares_both_phases_with_activity_type(
         'phase_1_submission_triage',
         'phase_2_role_assignment',
         'phase_3_validation_execution',
+        'phase_4_evaluation_conclusion',  # Spec 056
     }
 
     phase_1_activities = {
@@ -124,8 +125,9 @@ async def test_template_detail_defaults_activity_type_for_legacy_templates(
                 # A revisão do retorno (Spec 030), as atribuições de cargo
                 # (Spec 028), a atividade de amostras (Spec 031), a
                 # homologação (Spec 042), as do recebimento (Spec 040) e as do
-                # fechamento da bancada (Spec 055) declaram `activity_type`;
-                # as demais recebem o padrão `form`.
+                # fechamento da bancada (Spec 055) e a avaliação ad hoc
+                # (Spec 056) declaram `activity_type`; as demais recebem o
+                # padrão `form`.
                 if activity['key'] == 'submission_return_review':
                     expected = 'return_review'
                 elif activity['key'].startswith('assign_'):
@@ -137,6 +139,7 @@ async def test_template_detail_defaults_activity_type_for_legacy_templates(
                     'sample_receipt_resolution',
                     'results_upload',
                     'sample_disposal',
+                    'adhoc_evaluation',
                 }:
                     expected = activity['key']
                 else:
@@ -166,8 +169,8 @@ async def test_role_assignment_activities_unlock_on_triage_approval(
     )
     assert resp.status_code == HTTPStatus.CREATED
     process_id = resp.json()['id']
-    # A Spec 055 publicou a versão 11 do template 4.
-    assert resp.json()['template']['version'] == 11
+    # A Spec 056 publicou a versão 12 do template 4.
+    assert resp.json()['template']['version'] == 12
 
     client.post(
         f'/processes/{process_id}/activities/proposal_submission/form',

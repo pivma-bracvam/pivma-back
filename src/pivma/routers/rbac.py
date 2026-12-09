@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from pivma.core import adhoc_evaluation_service
 from pivma.core.authorization import (
     ADMINISTRATOR_SYSTEM_KEY,
     RBAC_ASSIGNMENTS_MANAGE,
@@ -16,6 +17,7 @@ from pivma.core.authorization import (
     active_profiles_for_user,
     effective_permission_codes,
     ensure_administrator_remains,
+    lock_administrator_profile,
     replace_profile_permissions,
 )
 from pivma.core.database.models import (
@@ -32,12 +34,18 @@ from pivma.core.listing import (
     build_pagination,
     paginate_query,
 )
+from pivma.core.process_engine import ConflictError
 from pivma.core.references import (
     audit_detail,
     audit_user_refs,
     user_refs,
 )
-from pivma.dependencies import Session, TrustedOrigin, require_permission
+from pivma.dependencies import (
+    Session,
+    TrustedOrigin,
+    lock_accounts,
+    require_permission,
+)
 from pivma.schemas import (
     NoFilters,
     PermissionListResponse,
@@ -240,13 +248,25 @@ async def update_profile(
     origin: TrustedOrigin,
 ):
     del origin
+    await lock_accounts(session, actor)
+    await lock_administrator_profile(session, profile_id)
+    # `FOR UPDATE` espera a concessão e a designação em curso (FR-028).
     profile = await session.scalar(
-        select(AccessProfile).where(AccessProfile.id == profile_id)
+        select(AccessProfile)
+        .where(AccessProfile.id == profile_id)
+        .with_for_update()
     )
     if profile is None:
         raise not_found('Perfil não encontrado.')
     if profile.deleted_at is not None:
         raise conflict('Perfil inativo.', 'inactive_entity')
+    if payload.permission_codes:
+        try:
+            await adhoc_evaluation_service.ensure_holders_not_evaluators(
+                session, profile.id
+            )
+        except ConflictError as exc:
+            raise conflict(str(exc), exc.code) from exc
     if payload.name is not None:
         if profile.system_key is not None:
             raise conflict('O nome de um perfil oficial não pode mudar.')
@@ -296,6 +316,8 @@ async def deactivate_profile(
     origin: TrustedOrigin,
 ) -> Response:
     del origin
+    await lock_accounts(session, actor)
+    await lock_administrator_profile(session, profile_id)
     profile = await session.scalar(
         select(AccessProfile).where(AccessProfile.id == profile_id)
     )
@@ -351,14 +373,31 @@ async def grant_profile(
     origin: TrustedOrigin,
 ):
     del origin
-    user = await session.scalar(select(User).where(User.id == user_id))
+    # Travas contra o parecerista ad hoc com permissão (Spec 056, FR-028):
+    # a conta em `FOR UPDATE` espera a designação simultânea, e o perfil
+    # em `KEY SHARE` faz a edição das permissões esperar esta concessão.
+    # As contas travam antes do perfil. Conta ou perfil inativo é
+    # encontrado e responde `409 inactive_entity`.
+    user = await lock_accounts(session, actor, user_id)
     profile = await session.scalar(
-        select(AccessProfile).where(AccessProfile.id == profile_id)
+        select(AccessProfile)
+        .where(AccessProfile.id == profile_id)
+        .with_for_update(key_share=True)
+        .execution_options(skip_soft_delete_filter=True)
     )
     if user is None or profile is None:
         raise not_found('Usuário ou perfil não encontrado.')
     if user.deleted_at is not None or profile.deleted_at is not None:
         raise conflict('Usuário ou perfil inativo.', 'inactive_entity')
+    if await active_profile_permissions(
+        session, profile.id, system_key=profile.system_key
+    ):
+        try:
+            await adhoc_evaluation_service.ensure_not_active_evaluator(
+                session, [user_id]
+            )
+        except ConflictError as exc:
+            raise conflict(str(exc), exc.code) from exc
     assignment = UserAccessProfile(user_id=user_id, profile_id=profile_id)
     assignment.set_creation_audit(actor.id)
     session.add(assignment)
@@ -405,6 +444,10 @@ async def revoke_profile(
     origin: TrustedOrigin,
 ) -> Response:
     del origin
+    await lock_accounts(session, actor)
+    # O Administrador trava antes do vínculo: a concessão simultânea do
+    # mesmo perfil segura o perfil e espera o vínculo (FR-028).
+    await lock_administrator_profile(session)
     assignment = await session.scalar(
         select(UserAccessProfile)
         .where(

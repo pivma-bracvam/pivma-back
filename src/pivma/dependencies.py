@@ -1,6 +1,7 @@
 import logging
 from http import HTTPStatus
 from typing import Annotated
+from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, Request, Security
@@ -76,6 +77,40 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def lock_accounts(
+    session: AsyncSession, actor: User, target_id: UUID | None = None
+) -> User | None:
+    """Trava as contas de uma escrita de RBAC antes de qualquer perfil.
+
+    A conta alterada fica em `FOR UPDATE` e a do autor em `FOR KEY SHARE`,
+    na ordem dos ids, a mesma em toda rota que trava um perfil ou o
+    Administrador (Spec 056, FR-028). A chave estrangeira de autoria pede
+    esse `KEY SHARE` depois; tomá-lo aqui evita esperá-lo segurando um
+    perfil.
+
+    Retorna a conta alterada, mesmo inativa, ou `None` se não existir.
+    Responde `401` se o autor foi desativado enquanto esperava, como na
+    próxima requisição dele.
+    """
+    target = None
+    for user_id in sorted({actor.id, target_id} - {None}):
+        query = (
+            select(User)
+            .where(User.id == user_id)
+            .execution_options(
+                skip_soft_delete_filter=True, populate_existing=True
+            )
+        )
+        if user_id == target_id:
+            target = await session.scalar(query.with_for_update())
+        else:
+            await session.scalar(query.with_for_update(key_share=True))
+    # `populate_existing` relê o autor, que já está na sessão.
+    if actor.deleted_at is not None:
+        raise not_authenticated()
+    return target
 
 
 async def require_trusted_origin(

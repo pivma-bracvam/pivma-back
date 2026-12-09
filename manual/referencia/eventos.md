@@ -49,6 +49,12 @@ flowchart TD
   e os cargos em `all_laboratories.view` da atividade. O Estatístico vê os
   dos resultados; o Grupo de Seleção, os da destinação. Outro laboratório
   não os vê.
+- Os eventos da avaliação do Comitê ad hoc seguem a atividade
+  `adhoc_evaluation`: o comitê, Admin, BraCVAM, Grupo Gestor e Gerente do
+  Estudo. `ADHOC_OPINION_DRAFT_SAVED`, `ADHOC_OPINION_PDF_ATTACHED` e
+  `ADHOC_OPINION_SUBMITTED` ficam escondidos de quem tem `adhoc_evaluator`
+  no processo, menos do autor: um especialista nunca vê o andamento do
+  parecer de outro, nem depois do encerramento.
 - A paginação é feita depois do filtro: o total conta só o que o usuário vê.
 
 ## Quando o autor vem nulo
@@ -84,6 +90,7 @@ os eventos com o cegamento. O banco guarda o autor de todo evento; só a respost
 | Template de coleta | `COLLECTION_TEMPLATE_LINKED` |
 | Resultados | `RESULTS_DRAFT_UPLOADED`, `RESULTS_SUBMITTED` |
 | Destinação das amostras | `SAMPLE_DISPOSAL_MTR_ATTACHED`, `SAMPLE_DISPOSAL_SUBMITTED` |
+| Avaliação do Comitê ad hoc | `ADHOC_LABELS_DRAWN`, `ADHOC_OPINION_DRAFT_SAVED`, `ADHOC_OPINION_PDF_ATTACHED`, `ADHOC_OPINION_SUBMITTED`, `ADHOC_EVALUATION_CLOSED` |
 | Notificações | `NOTIFICATION_SENT`, `NOTIFICATION_FAILED`, `NOTIFICATION_CANCELLED` |
 
 Vários desses eventos também geram um [alert](../explicacao/alertas.md#tipos)
@@ -114,6 +121,10 @@ para quem precisa saber. Ler um alert não grava evento aqui.
 | `RESULTS_SUBMITTED` | `laboratory_id`, `submission_id`, `row_count` |
 | `SAMPLE_DISPOSAL_MTR_ATTACHED` | `laboratory_id`, `artifact_id` |
 | `SAMPLE_DISPOSAL_SUBMITTED` | `laboratory_id`, `disposal_id`, `item_count`, `term_version` |
+| `ADHOC_LABELS_DRAWN` | `laboratory_count`, `substance_count` (rótulos criados); nunca ids nem o mapa entre rótulo e laboratório |
+| `ADHOC_OPINION_DRAFT_SAVED` / `ADHOC_OPINION_SUBMITTED` | `opinion_id`; nunca o número do parecer, a classificação nem a justificativa |
+| `ADHOC_OPINION_PDF_ATTACHED` | `opinion_id`, `artifact_id` |
+| `ADHOC_EVALUATION_CLOSED` | `reason` (`all_submitted` ou `closed_by_manager`), `submitted_count` |
 | `INVITE_ACCEPTED` | `invite_id`, `role_key`, `assignment_id`; `existing_account: true` quando o convite designa na hora uma conta que comprovou a posse do e-mail, o que hoje não acontece |
 | `NOTIFICATION_*` | `notification_id`, `kind`, `channel`, `subject_type`, `subject_id`; nunca destinatário ou conteúdo |
 

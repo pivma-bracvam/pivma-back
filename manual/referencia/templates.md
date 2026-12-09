@@ -94,12 +94,16 @@ flowchart TD
         RU[results_upload<br/>por laboratório]
         DS[sample_disposal<br/>por laboratório, custódia]
     end
+    subgraph F4[Fase 4: Avaliação e Conclusão]
+        AE[adhoc_evaluation<br/>adhoc_evaluator]
+    end
     TE --> AS
     TE --> AG
     TE --> AX
     SA --> SR
     SR -.->|frasco fora de ordem| RS
     SR --> RU --> DS
+    RU --> AE
 ```
 
 | Atividade | Fase | Tipo | Edita | Depende de | Prazo |
@@ -122,6 +126,7 @@ flowchart TD
 | `sample_receipt_resolution` | 3 | `sample_receipt_resolution` | `sample_selection_group` | aberta quando um laboratório registra um frasco fora de ordem | — |
 | `results_upload` | 3 | `results_upload`, por laboratório | `participating_laboratory` | `sample_receipt` do mesmo laboratório | — |
 | `sample_disposal` | 3 | `sample_disposal`, por laboratório, custódia | `participating_laboratory` | `results_upload` do mesmo laboratório | — |
+| `adhoc_evaluation` | 4 | `adhoc_evaluation` | `adhoc_evaluator` | `results_upload` de todos os laboratórios | — |
 
 A coluna de edição repete a [matriz de acesso](matriz-de-acesso.md), que é a
 fonte das concessões. O template não declara quem vê ou edita.
@@ -133,6 +138,11 @@ laboratório não a resolve. Veja
 [Isolamento por laboratório](../explicacao/isolamento-por-laboratorio.md),
 [Receber amostras](../guias/receber-amostras.md) e
 [Fechar a bancada](../guias/fechar-a-bancada.md).
+
+`adhoc_evaluation` tem uma execução para todo o comitê. Ela abre quando
+`results_upload` conclui: todo laboratório congelado confirmou os
+resultados ou saiu da fase por dispensa. Veja
+[Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md).
 
 ## Provisionamento e edição
 

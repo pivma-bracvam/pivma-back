@@ -9,6 +9,7 @@ from pivma.core.pre_evaluation_service import sweep_stale_runs
 from pivma.core.settings import Settings
 from pivma.errors import install_openapi, register_error_handlers
 from pivma.routers import (
+    adhoc_evaluation,
     admin_logs,
     ai_evaluations,
     alerts,
@@ -83,6 +84,7 @@ app.include_router(samples.router)
 app.include_router(sample_receipt.router)
 app.include_router(results.router)
 app.include_router(sample_disposal.router)
+app.include_router(adhoc_evaluation.router)
 app.include_router(structure_approval.router)
 app.include_router(laboratory_runs.router)
 app.include_router(collection_templates.router)

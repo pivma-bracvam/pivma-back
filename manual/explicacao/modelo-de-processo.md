@@ -145,10 +145,19 @@ uma execução por laboratório. A destinação é de custódia: a dispensa do
 laboratório resolve o recebimento e os resultados, mas abre a destinação.
 Veja [Fechar a bancada](../guias/fechar-a-bancada.md).
 
-`sample_disposal` é a última atividade dos templates. Nenhuma atividade de
-estatística ou avaliação ad hoc vem depois dela. Quando todos os
-laboratórios fecham a destinação, o processo continua `OPEN` e sem tarefa
-pendente.
+## Fase 4: avaliação e conclusão
+
+`adhoc_evaluation` abre quando `results_upload` conclui em todos os
+laboratórios. Ela tem uma execução para todo o comitê, e cada especialista
+envia o próprio parecer nela. A avaliação encerra quando todo especialista
+efetivo enviou, ou quando a gestão a encerra com ao menos um parecer. A
+reabertura dos resultados de um laboratório devolve a avaliação a
+`BLOCKED`, e a confirmação seguinte abre uma execução nova. Veja
+[Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md).
+
+`adhoc_evaluation` é a última atividade dos templates. Nenhuma atividade de
+estatística ou de consolidação vem depois dela. Depois do encerramento, o
+processo continua `OPEN`.
 
 ## Encerramento
 

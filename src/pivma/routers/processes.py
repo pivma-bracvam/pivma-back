@@ -9,6 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from pivma.core.access_matrix import current_access_matrix
+from pivma.core.adhoc_evaluation_service import (
+    EVALUATOR_ROLE as ADHOC_EVALUATOR_ROLE,
+)
 from pivma.core.authorization import (
     COLLECTION_TEMPLATES_MANAGE,
     can_manage_participants,
@@ -176,6 +179,13 @@ def _normalize_definition_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
 # Dispensa de um laboratório: só para a gestão do processo, que dispensa.
 LABORATORY_WAIVED_EVENT = 'LABORATORY_WAIVED'
+# Rascunho, anexo e envio de parecer ad hoc: dentro do comitê, só o autor os
+# vê; o resto segue a matriz (Spec 056, research R10).
+ADHOC_OPINION_EVENT_TYPES = frozenset({
+    'ADHOC_OPINION_DRAFT_SAVED',
+    'ADHOC_OPINION_PDF_ATTACHED',
+    'ADHOC_OPINION_SUBMITTED',
+})
 
 
 async def _events_of_visible_runs(
@@ -233,6 +243,15 @@ async def _visible_events(
     events = await _events_of_visible_runs(
         session, current_user.id, process_id, events
     )
+    if ADHOC_EVALUATOR_ROLE in await user_cargos(
+        session, current_user.id, process_id
+    ):
+        events = [
+            e
+            for e in events
+            if e.event_type not in ADHOC_OPINION_EVENT_TYPES
+            or e.user_id == current_user.id
+        ]
     if await can_manage_participants(session, current_user.id, process_id):
         return events
 

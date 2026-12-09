@@ -3,7 +3,7 @@ process_template:
   name: "Método Novo"
   description: "Método em desenvolvimento ou já desenvolvido, cujo processo de validação ainda não foi executado."
   display_order: 1
-  version: 9
+  version: 10
   is_active: true
 
 phases:
@@ -250,6 +250,25 @@ phases:
         activity_type: "sample_disposal"
         execution_scope: "per_laboratory"
         custody: true
+        dependencies:
+          - required_activity_key: "results_upload"
+            required_status: "COMPLETED"
+            condition_type: "ACTIVITY_COMPLETED"
+
+  # Spec 056: Etapa 4. A avaliação do Comitê ad hoc abre quando todos os
+  # laboratórios concluem o envio dos resultados. Os especialistas leem os
+  # dados com laboratórios e substâncias mascarados e cada um envia o seu
+  # parecer; a atividade conclui quando todos enviam ou quando a gestão
+  # encerra com ao menos um parecer.
+  - key: "phase_4_evaluation_conclusion"
+    name: "Avaliação e Conclusão"
+    order_index: 4
+    activities:
+      - key: "adhoc_evaluation"
+        name: "Avaliação Independente do Comitê ad hoc"
+        order_index: 1
+        assigned_role: "adhoc_evaluator"
+        activity_type: "adhoc_evaluation"
         dependencies:
           - required_activity_key: "results_upload"
             required_status: "COMPLETED"

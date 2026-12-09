@@ -41,6 +41,7 @@ ASSIGNMENT_EFFECTIVENESS_CHANGED = 'assignment_effectiveness_changed'
 LABORATORY_RUN_COMPLETED = 'laboratory_run_completed'
 LABORATORY_RUN_WAIVED = 'laboratory_run_waived'
 SAMPLE_NONCONFORMITY_DECIDED = 'sample_nonconformity_decided'
+ADHOC_EVALUATION_CLOSED = 'adhoc_evaluation_closed'
 
 TARGET_PROCESS = 'process'
 TARGET_TASK = 'task'

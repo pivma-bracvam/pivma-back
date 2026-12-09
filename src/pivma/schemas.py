@@ -2831,3 +2831,160 @@ class SampleDisposalPublic(BaseModel):
     term: DisposalTerm
     accepted_by: UserRef
     accepted_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Spec 056 — Avaliação independente do Comitê ad hoc
+# ---------------------------------------------------------------------------
+
+AdhocClassification = Literal['favorable', 'unfavorable', 'needs_adjustments']
+ADHOC_JUSTIFICATION_MAX = 20_000
+
+
+class AdhocEvaluationStatePublic(BaseModel):
+    status: Literal['blocked', 'open', 'closed'] = Field(
+        description='Situação da atividade: bloqueada, aberta ou encerrada'
+    )
+    run_number: int | None = Field(description='Execução vigente')
+    opened_at: datetime | None
+    closed_at: datetime | None
+
+
+class AdhocStructurePublic(BaseModel):
+    columns: list[ResultsColumnPublic] = Field(
+        description='Colunas do template de coleta, por posição'
+    )
+    laboratories: list[str] = Field(
+        description='Rótulos cegos dos laboratórios, por número'
+    )
+    substances: list[str] = Field(
+        description='Rótulos cegos das substâncias, por número'
+    )
+
+
+class AdhocDatasetRow(BaseModel):
+    laboratory: str = Field(description='Rótulo cego do laboratório')
+    substance: str = Field(description='Rótulo cego da substância')
+    experiment: int
+    replicate: int
+    values: dict[str, ResultCell] = Field(
+        description=(
+            'Valores por chave de coluna: decimal como texto canônico, data '
+            'AAAA-MM-DD, inteiro como número, vazio como nulo'
+        )
+    )
+
+
+class AdhocDatasetPage(ListPage[AdhocDatasetRow, NoFilters]):
+    """Linhas confirmadas por laboratório, substância, experimento e
+    réplica."""
+
+
+_ADHOC_METRIC_RANGE = (
+    'Toda estatística vem nula quando passa de ~1,8 × 10³⁰⁸, o maior número '
+    'JSON de ponto flutuante'
+)
+
+
+class AdhocMetricLaboratory(BaseModel):
+    laboratory: str = Field(description='Rótulo cego do laboratório')
+    n: int = Field(description='Medidas com valor')
+    mean: float | None = Field(description=_ADHOC_METRIC_RANGE)
+    sd: float | None = Field(description='Desvio amostral; nulo com n < 2')
+    cv_percent: float | None = Field(
+        description='CV em %; nulo sem desvio ou com média zero'
+    )
+
+
+class AdhocMetricInterlaboratory(BaseModel):
+    laboratory_count: int
+    mean: float | None = Field(
+        description=f'Média das médias dos laboratórios. {_ADHOC_METRIC_RANGE}'
+    )
+    sd: float | None = Field(
+        description='Desvio amostral das médias; nulo com um laboratório'
+    )
+    cv_percent: float | None
+
+
+class AdhocMetricEntry(BaseModel):
+    column: str = Field(description='Chave da coluna numérica')
+    substance: str = Field(description='Rótulo cego da substância')
+    laboratories: list[AdhocMetricLaboratory]
+    interlaboratory: AdhocMetricInterlaboratory
+
+
+class AdhocMetricsReport(BaseModel):
+    entries: list[AdhocMetricEntry] = Field(
+        description='Uma entrada por coluna numérica e substância'
+    )
+
+
+class AdhocOpinionUpdate(BaseModel):
+    """Rascunho inteiro: campo omitido ou nulo fica vazio."""
+
+    classification: AdhocClassification | None = None
+    justification: str | None = Field(None, max_length=ADHOC_JUSTIFICATION_MAX)
+    model_config = ConfigDict(extra='forbid')
+
+
+class AdhocAttachmentPublic(BaseModel):
+    filename: str
+    size: int
+
+
+class AdhocOpinionPublic(BaseModel):
+    """Parecer do próprio parecerista na execução vigente."""
+
+    id: UUID
+    evaluator_number: int | None = Field(
+        description='O n de "Parecerista #n"; nulo até o encerramento'
+    )
+    status: Literal['draft', 'submitted']
+    classification: AdhocClassification | None
+    justification: str | None
+    attachment: AdhocAttachmentPublic | None
+    submitted_at: datetime | None
+    created_at: datetime
+    updated_at: datetime | None
+    created_by: UserRef | None
+    updated_by: UserRef | None
+
+
+class AdhocEvaluatorProgressItem(BaseModel):
+    evaluator: UserRef
+    status: Literal['not_started', 'draft', 'submitted']
+    submitted_at: datetime | None
+    active: bool = Field(description='Falso para quem enviou e saiu do comitê')
+
+
+class AdhocEvaluatorProgressPage(
+    ListPage[AdhocEvaluatorProgressItem, NoFilters]
+):
+    """Pareceristas efetivos e os que enviaram e saíram, sem conteúdo."""
+
+
+class AdhocOpinionManagerItem(BaseModel):
+    evaluator_number: int
+    evaluator: UserRef
+    classification: AdhocClassification
+    justification: str
+    attachment: AdhocAttachmentPublic | None
+    submitted_at: datetime
+
+
+class AdhocOpinionPeerItem(BaseModel):
+    evaluator_number: int = Field(description='O n de "Parecerista #n"')
+    is_mine: bool
+    classification: AdhocClassification
+    justification: str
+    attachment: AdhocAttachmentPublic | None
+    submitted_at: datetime
+
+
+class AdhocOpinionManagerPage(ListPage[AdhocOpinionManagerItem, NoFilters]):
+    """Pareceres enviados, com a identidade, para a gestão."""
+
+
+class AdhocOpinionPeerPage(ListPage[AdhocOpinionPeerItem, NoFilters]):
+    """Pareceres enviados, sem identidade, para o parecerista."""

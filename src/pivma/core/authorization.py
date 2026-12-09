@@ -267,6 +267,31 @@ async def replace_profile_permissions(
     await session.flush()
 
 
+async def lock_administrator_profile(
+    session: AsyncSession, profile_id: UUID | None = None
+) -> None:
+    """Trava em `FOR UPDATE` o perfil Administrador e `profile_id`.
+
+    Toda escrita que termina em `ensure_administrator_remains` chama logo
+    depois de travar as contas, antes de tocar em outro perfil ou vínculo.
+    Os perfis travam na ordem dos ids, como na designação, e a concessão
+    que espera o vínculo revogado não segura um perfil que a revogação
+    ainda vai pedir (Spec 056, FR-028).
+    """
+    await session.execute(
+        select(AccessProfile.id)
+        .where(
+            or_(
+                AccessProfile.system_key == ADMINISTRATOR_SYSTEM_KEY,
+                AccessProfile.id == profile_id,
+            )
+        )
+        .order_by(AccessProfile.id)
+        .with_for_update()
+        .execution_options(skip_soft_delete_filter=True)
+    )
+
+
 async def ensure_administrator_remains(session: AsyncSession) -> None:
     """Reject a state without an active account holding all RBAC powers."""
     await session.scalar(

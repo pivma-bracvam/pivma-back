@@ -29,6 +29,7 @@ from sqlalchemy.ext.asyncio import (
 
 from pivma.bootstrap_demo_accounts import sync_demo_accounts
 from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.adhoc_evaluation_service import may_receive_profile
 from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
 from pivma.core.database.models import (
     AccessProfile,
@@ -298,6 +299,13 @@ async def sync_initial_administrator(
         UserAccessProfile.deleted_at.is_(None),
     )
     assignment = (await session.execute(assign_stmt)).scalar_one_or_none()
+    if assignment is None and not await may_receive_profile(session, user.id):
+        logger.error(
+            'Initial administrator is an ad hoc evaluator; profile not '
+            'assigned (Spec 056, FR-028)',
+            user_id=str(user.id),
+        )
+        return
     if assignment is None:
         new_assign = UserAccessProfile(
             user_id=user.id, profile_id=admin_profile.id

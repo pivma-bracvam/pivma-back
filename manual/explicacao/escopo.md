@@ -11,7 +11,7 @@ Legenda: **Sim** atende; **Parcial** atende parte, com o limite descrito;
 flowchart LR
     E1[Etapa 1<br/>Submissão e triagem]:::sim --> E2[Etapa 2<br/>Governança e amostras]:::sim
     E2 --> E3[Etapa 3<br/>Ensaio interlaboratorial]:::parcial
-    E3 --> E4[Etapa 4<br/>Avaliação, estatística e conclusão]:::nao
+    E3 --> E4[Etapa 4<br/>Avaliação, estatística e conclusão]:::parcial
     classDef sim fill:#2e7d32,color:#fff
     classDef parcial fill:#f9a825,color:#000
     classDef nao fill:#9e9e9e,color:#fff
@@ -105,10 +105,13 @@ assinatura pelo gov.br. Veja [Fechar a bancada](../guias/fechar-a-bancada.md).
 
 | RF | Requisito | Estado | Como |
 |---|---|---|---|
-| RF048 | Designação de avaliadores ad hoc | Parcial | Cargo `adhoc_evaluator` designável; nenhuma atividade de avaliação |
-| RF049 | Distribuição dos materiais | Não | |
-| RF050 | Revisão cega | Parcial | Cegamento das amostras: o gabarito das substâncias fica restrito ao Grupo de Seleção. Na linha do tempo e no andamento, avaliador ad hoc e revisor por pares não veem o proponente nem os outros avaliadores. Não há atividade de avaliação |
-| RF051–RF054 | Pareceres e consolidação | Não | |
+| RF048 | Designação de avaliadores ad hoc | Sim | Cargo `adhoc_evaluator` designável; os designados recebem a tarefa da avaliação quando ela abre |
+| RF049 | Distribuição dos materiais | Parcial | O comitê lê os dados brutos confirmados e as métricas descritivas na plataforma, com rótulos cegos. O formulário de submissão, o plano estatístico e o protocolo não chegam ao comitê |
+| RF050 | Revisão cega | Sim | O gabarito das substâncias fica restrito ao Grupo de Seleção. Na avaliação ad hoc, laboratórios e substâncias aparecem como "Laboratório Cego #n" e "Substância #n". Na linha do tempo e no andamento, avaliador ad hoc e revisor por pares não veem o proponente nem os outros avaliadores, e um especialista não vê o parecer de outro antes do encerramento |
+| RF051 | Registro de pareceres | Sim | Cada especialista salva, edita e envia o parecer, com classificação e justificativa. Veja [Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md) |
+| RF052 | Anexação de arquivos | Parcial | Um PDF por parecer; um novo substitui o anterior |
+| RF053 | Avaliação com apoio de IA | Não | |
+| RF054 | Consolidação das recomendações | Não | A gestão lê os pareceres enviados depois do encerramento; não há consolidação |
 | RF055–RF059 | Análise estatística | Não | O Estatístico envia o plano estatístico na Etapa 2, e o BraCVAM o confere na homologação da estrutura; não há tratamento estatístico dos resultados |
 | RF060 | Validação final | Não | |
 | RF061 | Relatório final | Não | |

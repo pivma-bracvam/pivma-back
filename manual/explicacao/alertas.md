@@ -39,6 +39,7 @@ Todos os tipos trazem `process_code` e `process_title` em `params`.
 | `laboratory_run_completed` | Um laboratório conclui a execução | Grupo Gestor e Gerente do Estudo com designação efetiva | `process` | `activity_name`, `laboratory_name` |
 | `laboratory_run_waived` | O Grupo Gestor dispensa um laboratório na fase | Designados por aquele laboratório | `process` | `phase_name`, `laboratory_name` |
 | `sample_nonconformity_decided` | O Grupo de Seleção decide um problema de recebimento | Designados pelo laboratório do frasco, um alert por frasco | `sample_receipt` | `laboratory_name`, `blind_code`, `vial_status` |
+| `adhoc_evaluation_closed` | A avaliação do Comitê ad hoc encerra, pelo último envio ou pela gestão | Grupo Gestor e Gerente do Estudo com designação efetiva | `process` | `reason` (`all_submitted` ou `closed_by_manager`), `submitted_count` |
 
 A devolução da submissão, a chegada para triagem, o reenvio, a homologação
 pendente, a reabertura de atividade e o problema no recebimento chegam como
@@ -68,7 +69,8 @@ vier `submission_return_review`.
 Justificativa, parecer, resultado da IA, indicação de falha da IA, nome de
 quem avaliou ou decidiu, nome químico, CAS, SDS, orientação do Grupo de
 Seleção ou código do frasco novo. Um laboratório nunca recebe alert sobre
-outro laboratório.
+outro laboratório. O `task_opened` da avaliação ad hoc não traz laboratório, porque a
+execução é de todo o comitê.
 
 ## O alert não dá acesso
 

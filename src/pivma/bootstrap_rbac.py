@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from pivma.core.adhoc_evaluation_service import may_receive_profile
 from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
 from pivma.core.database.models import (
     AccessProfile,
@@ -47,6 +48,8 @@ async def bootstrap_administrator(
         if existing.user_id == user_id:
             return
         raise ValueError('Another account already has Administrator')
+    if not await may_receive_profile(session, user_id):
+        raise ValueError('The account is an ad hoc evaluator (FR-028)')
     assignment = UserAccessProfile(user_id=user_id, profile_id=profile.id)
     session.add(assignment)
     await session.flush()

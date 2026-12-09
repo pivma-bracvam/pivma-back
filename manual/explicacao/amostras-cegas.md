@@ -20,6 +20,7 @@ flowchart LR
 | `sample_selection_group` do processo, BraCVAM | Sim | Todos os frascos |
 | Laboratório participante | Não (`404`) | Só os do próprio laboratório; os demais respondem `404` |
 | Grupo Gestor | Não (`404`) | Não (`404`) |
+| Avaliador ad hoc | Não (`404`); na avaliação, só "Substância #n" | Não (`404`) |
 | Admin | Não (`403` no conteúdo; vê a tarefa e seu status) | Não (`403`) |
 | Qualquer um com conflito de interesse vigente | Não | Não |
 
@@ -74,6 +75,15 @@ do frasco anterior continua guardado.
 Os eventos `SAMPLE_*` da linha do tempo guardam só identificadores e
 contagens, nunca o código em texto nem a justificativa de uma decisão. A linha do tempo é visível a outros participantes, então ela não
 pode carregar a identidade das substâncias.
+
+## Rótulos da avaliação ad hoc
+
+O Comitê ad hoc não vê o código cego. Na avaliação, cada laboratório vira
+"Laboratório Cego #n" e cada substância, "Substância #n". O primeiro acesso
+do comitê sorteia os números e grava `ADHOC_LABELS_DRAWN` só com as
+contagens, sem o mapa entre rótulo e laboratório. O frasco reenviado
+continua com o rótulo da substância, e a reabertura dos resultados mantém
+os rótulos. Veja [Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md).
 
 ## O congelamento
 

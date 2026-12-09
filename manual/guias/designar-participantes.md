@@ -66,6 +66,12 @@ já ocupa o cargo `proponent` no processo que criou. Os perfis Admin e
 BraCVAM não contam como cargo, e a mesma pessoa pode ter outro cargo em
 outro processo.
 
+O cargo `adhoc_evaluator` é a exceção: quem tem perfil de acesso com
+alguma permissão, como Administrador, BraCVAM ou um perfil personalizado,
+não pode ser parecerista ad hoc (`409 adhoc_evaluator_permission_conflict`).
+Toda permissão de perfil vale na plataforma inteira, e várias abrem o
+proponente e os laboratórios.
+
 A regra vale para a designação direta, para o convite e para o aceite.
 Designação revogada ou excluída libera a pessoa. Designação ativa sem
 efeito, como a de usuário desativado ou de laboratório inativo, ainda ocupa
@@ -91,6 +97,7 @@ Veja [Administrar usuários e acessos](administrar-usuarios-e-acessos.md#vincula
 | `403 forbidden` | Quem chama não pode gerir o cargo |
 | `409 inactive_entity` | Usuário ou laboratório inativo |
 | `409 role_already_held` | O usuário já tem um cargo ativo no processo. A mensagem nomeia o cargo |
+| `409 adhoc_evaluator_permission_conflict` | Designar `adhoc_evaluator` a quem tem perfil de acesso com permissão |
 | `409` | Usuário sem vínculo com o laboratório; processo encerrado |
 
 A API confere a conta antes da regra do cargo, e a regra antes do
