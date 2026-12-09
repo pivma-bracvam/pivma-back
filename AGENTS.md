@@ -61,6 +61,24 @@ cirúrgicas, sem abstrações preventivas, refatorações não relacionadas ou
 mudanças fora do escopo. Execute os testes e verificações proporcionais à
 alteração e informe somente resultados que foram realmente executados.
 
+### PRs empilhadas
+
+Quando uma PR depende de outra ainda aberta, empilhe as duas como stack nativo
+do GitHub, com a extensão oficial `gh stack` (`gh extension install
+github/gh-stack`). Apontar a base da PR para a branch da anterior não basta: o
+GitHub só mostra a pilha e muda a base sozinho depois do merge se ela estiver
+registrada como stack.
+
+- Branches novas: `gh stack init --base develop`, `gh stack add` e
+  `gh stack submit`.
+- PRs que já existem: `gh stack link --base develop <pr-de-baixo>
+  <pr-de-cima>`.
+- Passe sempre `--base develop`. Sem a opção, o `gh stack` usa a branch padrão
+  (`main`) e troca a base da PR de baixo. Com a pilha criada, o GitHub recusa a
+  troca de volta: desfaça com `gh stack unstack <número>`, corrija com
+  `gh pr edit <pr> --base develop` e ligue de novo.
+- Confira as bases com `gh pr view <pr> --json baseRefName`.
+
 ## Testes
 
 - Use `$testing-methodology` como regra obrigatória ao planejar,
