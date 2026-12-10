@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.database.models import AuditEvent, Notification
@@ -137,14 +137,41 @@ async def cancel_pending_notifications(
     actor_id: UUID | None,
 ) -> int:
     """Cancela os envios ainda pendentes de um objeto. Não comita."""
+    return await _cancel_pending(
+        session,
+        Notification.subject_type == subject[0],
+        Notification.subject_id == subject[1],
+        reason=reason,
+        actor_id=actor_id,
+    )
+
+
+async def cancel_process_notifications(
+    session: AsyncSession,
+    *,
+    process_id: UUID,
+    reason: str,
+    actor_id: UUID | None,
+) -> int:
+    """Cancela os envios ainda pendentes de um processo. Não comita."""
+    return await _cancel_pending(
+        session,
+        Notification.process_instance_id == process_id,
+        reason=reason,
+        actor_id=actor_id,
+    )
+
+
+async def _cancel_pending(
+    session: AsyncSession,
+    *where: ColumnElement[bool],
+    reason: str,
+    actor_id: UUID | None,
+) -> int:
     pending = (
         await session.scalars(
             select(Notification)
-            .where(
-                Notification.subject_type == subject[0],
-                Notification.subject_id == subject[1],
-                Notification.status == PENDING,
-            )
+            .where(*where, Notification.status == PENDING)
             .with_for_update()
         )
     ).all()

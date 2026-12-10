@@ -9,7 +9,16 @@ from sqlalchemy import select
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core.database.models import Assignment
 from pivma.core.process_engine import utc_now
+from tests.api.routers.test_participant_references import (
+    _count_selects,  # noqa: PLC2701
+)
 from tests.api.routers.test_rbac_router import authenticate
+from tests.factories.adhoc_evaluation_factory import administrator
+from tests.factories.conclusion_factory import (
+    concluded_process,
+    open_deliberation,
+)
+from tests.factories.participant_factory import grant_cargo
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
 
@@ -88,6 +97,7 @@ async def test_processes_envelope_default_filters(client, session):
         'mine': False,
         'role': None,
         'submission_state': None,
+        'verdict': None,
     }
     assert body['sort'] == {'by': 'created_at', 'order': 'desc'}
 
@@ -147,6 +157,7 @@ async def test_processes_filters_echoed(client, session):
         'mine': True,
         'role': None,
         'submission_state': 'draft',
+        'verdict': None,
     }
 
 
@@ -376,3 +387,97 @@ async def test_process_lists_reject_per_page_above_100(client, session, path):
     response = client.get(path.format(pid=pid), params={'per_page': 101})
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+# --- Veredito (Spec 057) ---
+
+
+@pytest.fixture
+def attachments(tmp_path, monkeypatch):
+    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+
+
+async def _concluded(client, session, verdict):
+    return await concluded_process(
+        client, session, verdict=verdict, lab_count=1, votes=('favorable',)
+    )
+
+
+@pytest.mark.usefixtures('attachments')
+@pytest.mark.asyncio
+async def test_processes_verdict_filter(client, session):
+    ctx = await _concluded(client, session, 'validated')
+    other = await _concluded(client, session, 'not_validated')
+    await open_deliberation(client, session)
+    authenticate(client, await administrator(session))
+
+    listed = {
+        item['id']: item['verdict']
+        for item in _get(client, '/processes')['data']
+    }
+    body = _get(client, '/processes', verdict='validated')
+
+    assert sorted(listed.values(), key=str) == [
+        None,
+        'not_validated',
+        'validated',
+    ]
+    assert listed[str(other.process_id)] == 'not_validated'
+    assert [item['id'] for item in body['data']] == [str(ctx.process_id)]
+    assert body['pagination']['total_items'] == 1
+    assert body['filters_applied']['verdict'] == 'validated'
+
+
+@pytest.mark.asyncio
+async def test_processes_rejects_unknown_verdict(client, session):
+    authenticate(client, await _proponent(session))
+
+    response = client.get('/processes', params={'verdict': 'maybe'})
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+@pytest.mark.asyncio
+async def test_process_without_deliberation_has_no_verdict(client, session):
+    authenticate(client, await _proponent(session))
+    pid = _new_process(client)
+
+    [item] = _get(client, '/processes')['data']
+
+    assert item['verdict'] is None
+    assert _get(client, f'/processes/{pid}')['verdict'] is None
+
+
+@pytest.mark.usefixtures('attachments')
+@pytest.mark.asyncio
+async def test_processes_verdict_filter_respects_visibility(client, session):
+    ctx = await _concluded(client, session, 'validated')
+    await _concluded(client, session, 'validated')
+    authenticate(client, ctx.lab_users[0])
+
+    body = _get(client, '/processes', verdict='validated')
+
+    assert [item['id'] for item in body['data']] == [str(ctx.process_id)]
+    assert body['pagination']['total_items'] == 1
+
+
+@pytest.mark.usefixtures('attachments')
+@pytest.mark.asyncio
+async def test_verdict_is_read_once_per_page(client, session):
+    ctx = await _concluded(client, session, 'validated')
+    other = await _concluded(client, session, 'validated')
+    await grant_cargo(
+        session,
+        process_id=other.process_id,
+        user=ctx.group_manager,
+        role_key='group_manager',
+    )
+    authenticate(client, ctx.group_manager)
+    counts = []
+    for per_page in (1, 2):
+        with _count_selects() as statements:
+            body = _get(client, '/processes', per_page=per_page)
+        assert len(body['data']) == per_page
+        counts.append(sum('final_deliberations' in s for s in statements))
+
+    assert counts == [1, 1]

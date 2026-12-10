@@ -113,7 +113,11 @@ def _stub_pre_evaluation_background(monkeypatch):
 
 
 async def _make_rbac_user(session, *, system_key, name, codes):
-    """Cria um usuário com um perfil de acesso e as permissões `codes`."""
+    """Cria um usuário com um perfil de acesso e as permissões `codes`.
+
+    Um perfil de sistema existe uma vez só: se já houver, ganha as permissões
+    que faltam.
+    """
     from pivma.core.database.models import (  # noqa: PLC0415
         AccessProfile,
         AccessProfilePermission,
@@ -122,9 +126,24 @@ async def _make_rbac_user(session, *, system_key, name, codes):
     )
 
     user = UserFactory()
-    profile = AccessProfile(system_key=system_key, name=name, description=name)
+    profile = None
+    if system_key is not None:
+        profile = await session.scalar(
+            select(AccessProfile).where(AccessProfile.system_key == system_key)
+        )
+    if profile is None:
+        profile = AccessProfile(
+            system_key=system_key, name=name, description=name
+        )
     session.add_all([user, profile])
     await session.flush()
+    granted = set(
+        await session.scalars(
+            select(AccessProfilePermission.permission_id).where(
+                AccessProfilePermission.profile_id == profile.id
+            )
+        )
+    )
     for code in codes:
         permission = await session.scalar(
             select(Permission).where(Permission.code == code)
@@ -135,11 +154,12 @@ async def _make_rbac_user(session, *, system_key, name, codes):
             )
             session.add(permission)
             await session.flush()
-        session.add(
-            AccessProfilePermission(
-                profile_id=profile.id, permission_id=permission.id
+        if permission.id not in granted:
+            session.add(
+                AccessProfilePermission(
+                    profile_id=profile.id, permission_id=permission.id
+                )
             )
-        )
     session.add(UserAccessProfile(user_id=user.id, profile_id=profile.id))
     await session.commit()
     return user

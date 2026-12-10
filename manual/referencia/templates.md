@@ -96,6 +96,8 @@ flowchart TD
     end
     subgraph F4[Fase 4: Avaliação e Conclusão]
         AE[adhoc_evaluation<br/>adhoc_evaluator]
+        TC[technical_consolidation<br/>group_manager]
+        FD[final_deliberation<br/>bracvam + group_manager]
     end
     TE --> AS
     TE --> AG
@@ -103,7 +105,8 @@ flowchart TD
     SA --> SR
     SR -.->|frasco fora de ordem| RS
     SR --> RU --> DS
-    RU --> AE
+    RU --> AE --> TC --> FD
+    DS --> FD
 ```
 
 | Atividade | Fase | Tipo | Edita | Depende de | Prazo |
@@ -127,6 +130,8 @@ flowchart TD
 | `results_upload` | 3 | `results_upload`, por laboratório | `participating_laboratory` | `sample_receipt` do mesmo laboratório | — |
 | `sample_disposal` | 3 | `sample_disposal`, por laboratório, custódia | `participating_laboratory` | `results_upload` do mesmo laboratório | — |
 | `adhoc_evaluation` | 4 | `adhoc_evaluation` | `adhoc_evaluator` | `results_upload` de todos os laboratórios | — |
+| `technical_consolidation` | 4 | `technical_consolidation` | `group_manager` | `adhoc_evaluation` | — |
+| `final_deliberation` | 4 | `final_deliberation` | `bracvam`, `group_manager` | `technical_consolidation` e `sample_disposal` de todos os laboratórios | — |
 
 A coluna de edição repete a [matriz de acesso](matriz-de-acesso.md), que é a
 fonte das concessões. O template não declara quem vê ou edita.
@@ -143,6 +148,8 @@ laboratório não a resolve. Veja
 `results_upload` conclui: todo laboratório congelado confirmou os
 resultados ou saiu da fase por dispensa. Veja
 [Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md).
+`final_deliberation` encerra o processo. Veja
+[Concluir a avaliação](../guias/concluir-a-avaliacao.md).
 
 ## Provisionamento e edição
 

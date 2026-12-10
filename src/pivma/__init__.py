@@ -15,6 +15,8 @@ from pivma.routers import (
     alerts,
     auth,
     collection_templates,
+    consolidation,
+    deliberation,
     forms,
     institutional,
     invites,
@@ -85,6 +87,9 @@ app.include_router(sample_receipt.router)
 app.include_router(results.router)
 app.include_router(sample_disposal.router)
 app.include_router(adhoc_evaluation.router)
+app.include_router(consolidation.router)
+app.include_router(deliberation.router)
+app.include_router(deliberation.public_router)
 app.include_router(structure_approval.router)
 app.include_router(laboratory_runs.router)
 app.include_router(collection_templates.router)

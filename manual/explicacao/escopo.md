@@ -62,7 +62,7 @@ flowchart LR
 | RF024 | Configuração do fluxo | Parcial | Fases e atividades em YAML no repositório; pela API, só os campos dos formulários |
 | RF025 | Análise inicial | Sim | Triagem |
 | RF026 | Aprovar, devolver, rejeitar | Sim | Triagem: `APPROVED`, `NEEDS_REVISION`, `REJECTED`. Homologação da estrutura: aprovar ou reprovar pontos da Etapa 2, que voltam para nova execução |
-| RF027 | Registro de deliberações | Parcial | Decisões da triagem e da homologação da estrutura com autor, data e justificativa; a homologação guarda os pontos reprovados e os motivos; sem deliberações colegiadas |
+| RF027 | Registro de deliberações | Parcial | Decisões da triagem e da homologação da estrutura com autor, data e justificativa; a homologação guarda os pontos reprovados e os motivos; a deliberação final guarda resultado, justificativa e recomendações; sem deliberações colegiadas |
 | RF028 | Reuniões e atas | Não | |
 | RF029 | Prazos | Parcial | Prazo por atividade no template; não há prazo por participante nem ajuste manual |
 | RF030 | Visualização do fluxo | Sim | `GET /processes/{id}/progress` mostra a todo cargo do processo as fases com a situação (concluída, em andamento ou não iniciada), a fase atual, as atividades em andamento e quem ocupa os cargos, com recorte por cargo ([guia](../guias/acompanhar-andamento.md)) |
@@ -111,11 +111,11 @@ assinatura pelo gov.br. Veja [Fechar a bancada](../guias/fechar-a-bancada.md).
 | RF051 | Registro de pareceres | Sim | Cada especialista salva, edita e envia o parecer, com classificação e justificativa. Veja [Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md) |
 | RF052 | Anexação de arquivos | Parcial | Um PDF por parecer; um novo substitui o anterior |
 | RF053 | Avaliação com apoio de IA | Não | |
-| RF054 | Consolidação das recomendações | Não | A gestão lê os pareceres enviados depois do encerramento; não há consolidação |
+| RF054 | Consolidação das recomendações | Sim | O Grupo Gestor lê os pareceres lado a lado, pede esclarecimentos e envia a síntese. Veja [Concluir a avaliação](../guias/concluir-a-avaliacao.md) |
 | RF055–RF059 | Análise estatística | Não | O Estatístico envia o plano estatístico na Etapa 2, e o BraCVAM o confere na homologação da estrutura; não há tratamento estatístico dos resultados |
-| RF060 | Validação final | Não | |
-| RF061 | Relatório final | Não | |
-| RF062 | Exportação | Não | |
+| RF060 | Validação final | Sim | Deliberação do BraCVAM ou do Grupo Gestor, com resultado, justificativa e recomendações; encerra o processo |
+| RF061 | Relatório final | Parcial | Quem delibera envia o relatório em PDF, e os participantes o baixam; a plataforma não gera o relatório |
+| RF062 | Exportação | Parcial | Download do relatório final em PDF; sem exportação de dados nem planilha |
 
 ## Fora do backend
 

@@ -532,8 +532,15 @@ async def deactivate_user(
             session, user_id
         )
     )
-    # As contas travam na ordem dos ids, antes do perfil Administrador.
-    item = await lock_accounts(session, actor, user_id)
+    # As contas travam na ordem dos ids, antes do perfil Administrador:
+    # também as de quem recebe o aviso se a avaliação encerrar abaixo, lidas
+    # com os processos já travados (Spec 057, FR-016).
+    recipients = set()
+    for process in evaluator_processes:
+        recipients |= await adhoc_evaluation_service.closing_recipients(
+            session, process.id
+        )
+    item = await lock_accounts(session, actor, user_id, recipients)
     if item is None or item.deleted_at is not None:
         raise api_error(
             HTTPStatus.NOT_FOUND, 'not_found', 'Usuário não encontrado.'

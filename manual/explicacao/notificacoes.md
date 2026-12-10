@@ -2,7 +2,8 @@
 
 Usos atuais: convite por e-mail, aviso de designação, recuperação de senha,
 aviso de problema no recebimento de amostras, aviso da decisão sobre esse
-problema e aviso de devolução da submissão.
+problema, aviso de devolução da submissão, pedido de esclarecimento e aviso
+da deliberação final.
 
 Esta página trata do e-mail. O aviso dentro da plataforma, com estado de
 leitura, é o [alert](alertas.md).
@@ -51,6 +52,12 @@ stateDiagram-v2
 O conteúdo da mensagem fica cifrado no banco com `NOTIFICATION_ENCRYPTION_KEY`
 (Fernet) enquanto está pendente, e é apagado quando o envio termina. Logs e
 auditoria registram só identificadores, o tipo e o canal.
+
+## Exclusão do processo
+
+Excluir um processo cancela todos os envios pendentes ligados a ele, com
+`error_code` `process_deleted`. O aviso de devolução usa um código próprio
+(ver [Devolução da submissão](#devolucao-da-submissao)).
 
 ## Problema no recebimento
 
@@ -105,9 +112,28 @@ O envio fica ligado à designação (`subject_type`
 `error_code` `cancelled_revoked`. Os eventos `NOTIFICATION_*` desse envio só
 aparecem na linha do tempo de quem gerencia participantes.
 
+## Pedido de esclarecimento
+
+Quem recebe um pedido do Grupo Gestor recebe um e-mail
+(`clarification_requested_email`) junto com o alert, com o código e o título
+do processo. O e-mail não traz o texto do pedido nem quem pediu. A resposta
+gera só alert. Os eventos `NOTIFICATION_*` desse envio aparecem na linha do
+tempo de quem gerencia participantes.
+
+## Deliberação final
+
+Quando o BraCVAM ou o Grupo Gestor delibera, cada participante com
+designação efetiva, menos quem deliberou, recebe um e-mail
+(`final_deliberation_email`) junto com o alert. O aviso traz código, título e
+resultado. O relatório não vai anexo: a plataforma confere o acesso a cada
+download. O e-mail também não traz a justificativa, as recomendações nem quem
+deliberou.
+
+Sem o canal de e-mail configurado, só os alerts saem, nos dois casos.
+
 ## Rastro
 
-Envios ligados a um processo (convites, designações, avisos de recebimento e avisos de devolução) gravam `NOTIFICATION_SENT`,
+Envios ligados a um processo (convites, designações, avisos de recebimento, de devolução, de esclarecimento e de deliberação) gravam `NOTIFICATION_SENT`,
 `NOTIFICATION_FAILED` ou `NOTIFICATION_CANCELLED` na linha do tempo. O convite
 mostra a situação em `delivery`.
 

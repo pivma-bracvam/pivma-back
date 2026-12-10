@@ -11,7 +11,7 @@
 # Suba `version` a cada mudança de célula. Formato e validação:
 # specs/051-access-matrix/contracts/access-matrix.md.
 
-version: 3
+version: 4
 
 participants: &participants
   - admin
@@ -144,6 +144,17 @@ activities:
     track: *participants
     view: [admin, bracvam, group_manager, study_manager]
     edit: [adhoc_evaluator]
+
+  # Fase 4: conclusão (Spec 057)
+  technical_consolidation:
+    track: *participants
+    view: [admin, bracvam, study_manager]
+    edit: [group_manager]
+
+  final_deliberation:
+    track: *participants
+    view: [admin, study_manager]
+    edit: [bracvam, group_manager]
 
 # De quais cargos cada cargo vê quem é o ocupante no processo. O próprio cargo
 # entra sempre.

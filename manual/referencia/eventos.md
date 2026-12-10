@@ -28,8 +28,9 @@ flowchart TD
 - `FIELD_REVIEWED` só aparece para quem tem a permissão `triage.review`.
 - `INVITE_CREATED`, `INVITE_RESENT` e `INVITE_REVOKED` só aparecem para quem
   gerencia participantes. `INVITE_ACCEPTED` aparece também para quem aceitou.
-- `NOTIFICATION_*` do envio de um convite ou de uma designação por e-mail
-  (`subject_type` `role_assignment_invite` ou `participant_assignment`) só
+- `NOTIFICATION_*` do envio de um convite, de uma designação ou de um pedido
+  de esclarecimento por e-mail (`subject_type` `role_assignment_invite`,
+  `participant_assignment` ou `clarification_request`) só
   aparece para quem gerencia participantes. O cancelamento no aceite traz o
   autor do aceite.
 
@@ -55,6 +56,10 @@ flowchart TD
   `ADHOC_OPINION_SUBMITTED` ficam escondidos de quem tem `adhoc_evaluator`
   no processo, menos do autor: um especialista nunca vê o andamento do
   parecer de outro, nem depois do encerramento.
+- Os eventos da consolidação e dos pedidos de esclarecimento seguem
+  `technical_consolidation`: Grupo Gestor, Admin, BraCVAM e Gerente do
+  Estudo. Quem recebeu o pedido não os vê. Os da
+  deliberação seguem `final_deliberation`, com os mesmos cargos.
 - A paginação é feita depois do filtro: o total conta só o que o usuário vê.
 
 ## Quando o autor vem nulo
@@ -91,6 +96,8 @@ os eventos com o cegamento. O banco guarda o autor de todo evento; só a respost
 | Resultados | `RESULTS_DRAFT_UPLOADED`, `RESULTS_SUBMITTED` |
 | Destinação das amostras | `SAMPLE_DISPOSAL_MTR_ATTACHED`, `SAMPLE_DISPOSAL_SUBMITTED` |
 | Avaliação do Comitê ad hoc | `ADHOC_LABELS_DRAWN`, `ADHOC_OPINION_DRAFT_SAVED`, `ADHOC_OPINION_PDF_ATTACHED`, `ADHOC_OPINION_SUBMITTED`, `ADHOC_EVALUATION_CLOSED` |
+| Consolidação técnica | `CONSOLIDATION_DRAFT_SAVED`, `CONSOLIDATION_SUBMITTED`, `CLARIFICATION_REQUESTED`, `CLARIFICATION_ANSWERED` |
+| Deliberação final | `FINAL_DELIBERATION_RECORDED`, `FINAL_DELIBERATION_PUBLICATION_CHANGED` |
 | Notificações | `NOTIFICATION_SENT`, `NOTIFICATION_FAILED`, `NOTIFICATION_CANCELLED` |
 
 Vários desses eventos também geram um [alert](../explicacao/alertas.md#tipos)
@@ -125,6 +132,10 @@ para quem precisa saber. Ler um alert não grava evento aqui.
 | `ADHOC_OPINION_DRAFT_SAVED` / `ADHOC_OPINION_SUBMITTED` | `opinion_id`; nunca o número do parecer, a classificação nem a justificativa |
 | `ADHOC_OPINION_PDF_ATTACHED` | `opinion_id`, `artifact_id` |
 | `ADHOC_EVALUATION_CLOSED` | `reason` (`all_submitted` ou `closed_by_manager`), `submitted_count` |
+| `CONSOLIDATION_DRAFT_SAVED` / `CONSOLIDATION_SUBMITTED` | Vazio; nunca o texto da síntese |
+| `CLARIFICATION_REQUESTED` / `CLARIFICATION_ANSWERED` | `clarification_id`; nunca o pedido nem a resposta |
+| `FINAL_DELIBERATION_RECORDED` | `verdict` |
+| `FINAL_DELIBERATION_PUBLICATION_CHANGED` | `is_public` |
 | `INVITE_ACCEPTED` | `invite_id`, `role_key`, `assignment_id`; `existing_account: true` quando o convite designa na hora uma conta que comprovou a posse do e-mail, o que hoje não acontece |
 | `NOTIFICATION_*` | `notification_id`, `kind`, `channel`, `subject_type`, `subject_id`; nunca destinatário ou conteúdo |
 

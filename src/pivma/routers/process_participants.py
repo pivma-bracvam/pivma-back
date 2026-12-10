@@ -39,6 +39,7 @@ from pivma.core.participant_service import (
     ASSIGNMENT_SUBJECT,
     complete_role_assignment,
     create_assignment,
+    lock_open_process,
     queue_assignment_email,
 )
 from pivma.core.process_engine import (
@@ -169,6 +170,15 @@ async def _build_participant_publics(
 
 async def _get_active_process(session: Session, process_id: UUID):
     return await session.get(ProcessInstance, process_id)
+
+
+async def _require_open_process(
+    session: Session, process_id: UUID, message: str
+) -> None:
+    try:
+        await lock_open_process(session, process_id, message)
+    except ConflictError as e:
+        raise domain_conflict(e) from e
 
 
 @router.get(
@@ -315,10 +325,9 @@ async def revoke_participant(
     process = await session.get(ProcessInstance, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
-    if process.status in IMMUTABLE_PROCESS_STATUSES:
-        raise conflict(
-            'Processo encerrado não aceita alterações.', 'process_closed'
-        )
+    await _require_open_process(
+        session, process_id, 'Processo encerrado não aceita alterações.'
+    )
     if assignment.revoked_at is not None:
         raise conflict('Designação já revogada.')
 
@@ -379,10 +388,9 @@ async def complete_participant_role(
     process = await _get_active_process(session, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
-    if process.status in IMMUTABLE_PROCESS_STATUSES:
-        raise conflict(
-            'Processo encerrado não aceita alterações.', 'process_closed'
-        )
+    await _require_open_process(
+        session, process_id, 'Processo encerrado não aceita alterações.'
+    )
 
     try:
         act, run = await complete_role_assignment(
@@ -425,10 +433,9 @@ async def declare_conflict(
     process = await session.get(ProcessInstance, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
-    if process.status in IMMUTABLE_PROCESS_STATUSES:
-        raise conflict(
-            'Processo encerrado não aceita conflitos.', 'process_closed'
-        )
+    await _require_open_process(
+        session, process_id, 'Processo encerrado não aceita conflitos.'
+    )
     if assignment.revoked_at is not None:
         raise conflict('Designação revogada.')
 

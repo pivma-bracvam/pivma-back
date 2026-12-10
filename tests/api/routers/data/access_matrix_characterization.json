@@ -1914,6 +1914,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -2173,6 +2187,20 @@
               "conditional": false,
               "key": "adhoc_evaluation",
               "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
               "open_runs": [],
               "status": "BLOCKED"
             }
@@ -2583,6 +2611,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -2970,6 +3012,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -3249,6 +3305,20 @@
               "conditional": false,
               "key": "adhoc_evaluation",
               "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
               "open_runs": [],
               "status": "BLOCKED"
             }
@@ -3661,6 +3731,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -3970,6 +4054,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -4247,6 +4345,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -4510,6 +4622,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -4750,6 +4876,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -4988,6 +5128,20 @@
               "conditional": false,
               "key": "adhoc_evaluation",
               "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
               "open_runs": [],
               "status": "BLOCKED"
             }
@@ -5242,6 +5396,20 @@
               "conditional": false,
               "key": "adhoc_evaluation",
               "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
               "open_runs": [],
               "status": "BLOCKED"
             }
@@ -5523,6 +5691,20 @@
               "conditional": false,
               "key": "adhoc_evaluation",
               "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
               "open_runs": [],
               "status": "BLOCKED"
             }
@@ -5912,6 +6094,20 @@
               "name": "Avaliação Independente do Comitê ad hoc",
               "open_runs": [],
               "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
+              "open_runs": [],
+              "status": "BLOCKED"
             }
           ],
           "key": "phase_4_evaluation_conclusion",
@@ -6191,6 +6387,20 @@
               "conditional": false,
               "key": "adhoc_evaluation",
               "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "technical_consolidation",
+              "name": "Consolidação Técnica",
+              "open_runs": [],
+              "status": "BLOCKED"
+            },
+            {
+              "conditional": false,
+              "key": "final_deliberation",
+              "name": "Deliberação Final",
               "open_runs": [],
               "status": "BLOCKED"
             }

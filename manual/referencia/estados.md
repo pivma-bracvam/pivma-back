@@ -7,7 +7,7 @@ Guarda só o ciclo de vida. A posição no fluxo vem das fases e atividades.
 ```mermaid
 stateDiagram-v2
     [*] --> OPEN
-    OPEN --> CLOSED: triagem rejeita<br/>ou proponente desiste
+    OPEN --> CLOSED: triagem rejeita<br/>ou proponente desiste<br/>ou deliberação final
     OPEN --> CANCELLED: exclusão
     CLOSED --> ARCHIVED: arquivamento
     CANCELLED --> ARCHIVED: arquivamento
@@ -16,12 +16,18 @@ stateDiagram-v2
 | Valor | Significado | Muda por |
 |---|---|---|
 | `OPEN` | Em andamento | Criação |
-| `CLOSED` | Encerrado | `REJECTED` na triagem; `WITHDRAW` na revisão do retorno |
+| `CLOSED` | Encerrado | `REJECTED` na triagem; `WITHDRAW` na revisão do retorno; deliberação final |
 | `CANCELLED` | Excluído logicamente | `DELETE /processes/{id}` (proponente ou Admin/BraCVAM) |
 | `ARCHIVED` | Arquivado | `PATCH /processes/{id}/archive` (`triage.review`) |
 
 Um `CHECK` no banco aceita só esses quatro valores. `CLOSED`, `CANCELLED` e
-`ARCHIVED` não aceitam mutações (`409`).
+`ARCHIVED` não aceitam mutações (`409`). A publicação do método é a exceção:
+o BraCVAM publica e recolhe com o processo `CLOSED` ou `ARCHIVED`.
+
+O resultado do estudo não é um estado do processo. Ele fica em `verdict`,
+nulo até a deliberação final: `validated` (validado),
+`validated_with_restrictions` (validado com restrições) ou `not_validated`
+(não validado). O arquivamento preserva o `verdict`.
 
 ## Fase
 

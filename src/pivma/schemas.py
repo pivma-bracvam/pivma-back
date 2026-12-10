@@ -802,6 +802,10 @@ ProcessLifecycle = Literal['OPEN', 'CLOSED', 'CANCELLED', 'ARCHIVED']
 SubmissionState = Literal['draft', 'submitted']
 
 
+# Resultado da deliberação final (Spec 057).
+Verdict = Literal['validated', 'validated_with_restrictions', 'not_validated']
+
+
 class ProcessInstanceDetail(BaseModel):
     id: UUID
     code: str
@@ -811,6 +815,9 @@ class ProcessInstanceDetail(BaseModel):
     started_at: datetime | None = None
     closed_at: datetime | None = None
     closure_reason: str | None = None
+    verdict: Verdict | None = Field(
+        default=None, description='Resultado; nulo sem deliberação final'
+    )
     collection_template_id: UUID | None = Field(
         default=None, description='Template de coleta vinculado'
     )
@@ -2000,6 +2007,9 @@ class ProcessListFilters(BaseModel):
             'foi enviada ao menos uma vez. Nulo = todos'
         )
     )
+    verdict: Verdict | None = Field(
+        description='Resultado da deliberação final; nulo = todos'
+    )
 
 
 class ProcessTemplateListResponse(ListPage[ProcessTemplateSummary, NoFilters]):
@@ -2988,3 +2998,154 @@ class AdhocOpinionManagerPage(ListPage[AdhocOpinionManagerItem, NoFilters]):
 
 class AdhocOpinionPeerPage(ListPage[AdhocOpinionPeerItem, NoFilters]):
     """Pareceres enviados, sem identidade, para o parecerista."""
+
+
+# ---------------------------------------------------------------------------
+# Spec 057 — Consolidação técnica e deliberação final
+# ---------------------------------------------------------------------------
+
+CONCLUSION_TEXT_MAX = 20_000
+# O PostgreSQL não guarda o caractere nulo: recusado na entrada.
+NO_NUL = r'^[^\x00]*$'
+ConclusionText = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=CONCLUSION_TEXT_MAX,
+        pattern=NO_NUL,
+    ),
+]
+
+
+class ConsolidationUpdate(BaseModel):
+    """Rascunho inteiro: campo omitido ou nulo fica vazio."""
+
+    divergences: str | None = Field(
+        None, max_length=CONCLUSION_TEXT_MAX, pattern=NO_NUL
+    )
+    limitations: str | None = Field(
+        None, max_length=CONCLUSION_TEXT_MAX, pattern=NO_NUL
+    )
+    complementary_requests: str | None = Field(
+        None, max_length=CONCLUSION_TEXT_MAX, pattern=NO_NUL
+    )
+    model_config = ConfigDict(extra='forbid')
+
+
+class ConsolidationPublic(BaseModel):
+    status: Literal['draft', 'submitted']
+    divergences: str | None
+    limitations: str | None
+    complementary_requests: str | None
+    submitted_at: datetime | None
+    created_at: datetime
+    updated_at: datetime | None
+    created_by: UserRef | None
+    updated_by: UserRef | None
+
+
+class ConsolidationQuorum(BaseModel):
+    reached: bool = Field(description='A avaliação do Comitê ad hoc encerrou')
+    submitted_count: int = Field(description='Pareceres enviados')
+    evaluator_count: int = Field(
+        description='Pareceristas efetivos e os que enviaram e saíram'
+    )
+
+
+class ConsolidationVotes(BaseModel):
+    favorable: int
+    unfavorable: int
+    needs_adjustments: int
+
+
+class ConsolidationBlindLaboratory(BaseModel):
+    label: str = Field(description='Rótulo cego que os pareceristas leram')
+    laboratory: LaboratoryRef
+
+
+class ConsolidationPanel(AdhocEvaluationStatePublic):
+    quorum: ConsolidationQuorum
+    opinions: list[AdhocOpinionManagerItem] = Field(
+        description='Pareceres enviados, por número; vazio sem quórum'
+    )
+    votes: ConsolidationVotes
+    divergent: bool = Field(
+        description='Há mais de uma classificação entre os pareceres'
+    )
+    blind_laboratories: list[ConsolidationBlindLaboratory] = Field(
+        description='Laboratório real de cada rótulo; vazio sem quórum'
+    )
+    consolidation: ConsolidationPublic | None = Field(
+        description='Nula para quem só lê, enquanto for rascunho'
+    )
+
+
+class ClarificationCreate(BaseModel):
+    recipient_id: UUID
+    message: ConclusionText
+    model_config = ConfigDict(extra='forbid')
+
+
+class ClarificationAnswer(BaseModel):
+    answer: ConclusionText
+    model_config = ConfigDict(extra='forbid')
+
+
+class ClarificationPublic(BaseModel):
+    id: UUID
+    status: Literal['open', 'answered', 'closed'] = Field(
+        description='`closed`: a consolidação fechou sem resposta'
+    )
+    recipient: UserRef
+    requested_by: UserRef | None = Field(
+        description='Nulo a quem não vê a consolidação'
+    )
+    message: str
+    answer: str | None
+    requested_at: datetime
+    answered_at: datetime | None
+
+
+class ClarificationPage(ListPage[ClarificationPublic, NoFilters]):
+    """Pedidos de esclarecimento, do mais recente para o mais antigo."""
+
+
+class FinalDeliberationPublic(BaseModel):
+    verdict: Verdict
+    justification: str
+    recommendations: str
+    is_public: bool = Field(description='Se aparece na consulta pública')
+    decided_at: datetime
+    decided_by: UserRef | None = Field(
+        description='Nulo a quem não vê a atividade pela matriz de acesso'
+    )
+
+
+class FinalDeliberationState(AdhocEvaluationStatePublic):
+    deliberation: FinalDeliberationPublic | None = Field(
+        description='Nula antes do registro'
+    )
+
+
+class PublicationUpdate(BaseModel):
+    is_public: bool
+    model_config = ConfigDict(extra='forbid')
+
+
+class PublicMethod(BaseModel):
+    code: str = Field(description='Código do processo')
+    title: str
+    template: TemplateRef
+    verdict: Verdict
+    recommendations: str
+    decided_at: datetime
+    model_config = ConfigDict(extra='forbid')
+
+
+class PublicMethodFilters(BaseModel):
+    verdict: Verdict | None = Field(description='Resultado; nulo = todos')
+
+
+class PublicMethodPage(ListPage[PublicMethod, PublicMethodFilters]):
+    """Métodos publicados, do mais recente para o mais antigo."""

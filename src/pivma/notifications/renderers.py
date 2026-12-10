@@ -313,3 +313,70 @@ def render_assignment_email(payload: dict[str, Any]) -> tuple[str, str, str]:
 
 
 RENDERERS[ASSIGNMENT_EMAIL] = render_assignment_email
+
+
+# --- Pedido de esclarecimento (Spec 057) ---
+
+CLARIFICATION_REQUESTED_EMAIL = 'clarification_requested_email'
+
+
+def render_clarification_requested_email(
+    payload: dict[str, Any],
+) -> tuple[str, str, str]:
+    """Aviso a quem recebeu o pedido: só o processo, sem o texto e sem quem
+    pediu."""
+    process = f'{payload["process_code"]} — {payload["process_title"]}'
+    intro = 'Você recebeu um pedido de esclarecimento.'
+    action = 'Acesse a pi*VMA para ler o pedido e responder.'
+    text = '\n'.join([intro, '', f'Processo: {process}', '', action])
+    html = (
+        f'<p>{intro}</p><ul><li><strong>Processo:</strong> '
+        f'{escape(process)}</li></ul><p>{action}</p>'
+    )
+    subject = f'Pedido de esclarecimento — {payload["process_code"]}'
+    return subject, text, html
+
+
+RENDERERS[CLARIFICATION_REQUESTED_EMAIL] = render_clarification_requested_email
+
+
+# --- Deliberação final (Spec 057) ---
+
+FINAL_DELIBERATION_EMAIL = 'final_deliberation_email'
+
+VERDICT_LABELS = {
+    'validated': 'Validado',
+    'validated_with_restrictions': 'Validado com restrições',
+    'not_validated': 'Não validado',
+}
+
+
+def render_final_deliberation_email(
+    payload: dict[str, Any],
+) -> tuple[str, str, str]:
+    """Aviso aos participantes: processo e resultado, sem a justificativa,
+    sem quem deliberou e sem anexo."""
+    process = f'{payload["process_code"]} — {payload["process_title"]}'
+    rows = [
+        ('Processo', process),
+        ('Resultado', VERDICT_LABELS[payload['verdict']]),
+    ]
+    intro = 'A deliberação final do processo foi registrada.'
+    action = 'Acesse a pi*VMA para ler a deliberação e baixar o relatório.'
+    text = '\n'.join([
+        intro,
+        '',
+        *(f'{label}: {value}' for label, value in rows),
+        '',
+        action,
+    ])
+    items = ''.join(
+        f'<li><strong>{label}:</strong> {escape(value)}</li>'
+        for label, value in rows
+    )
+    html = f'<p>{intro}</p><ul>{items}</ul><p>{action}</p>'
+    subject = f'Deliberação final — {payload["process_code"]}'
+    return subject, text, html
+
+
+RENDERERS[FINAL_DELIBERATION_EMAIL] = render_final_deliberation_email

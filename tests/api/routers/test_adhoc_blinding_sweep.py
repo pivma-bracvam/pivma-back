@@ -28,6 +28,17 @@ from tests.factories.adhoc_evaluation_factory import (
     submit_opinion,
 )
 from tests.factories.collection_template_factory import authenticate
+from tests.factories.conclusion_factory import (
+    clarifications_url,
+    closed_evaluation,
+    concluded_process,
+    consolidation_url,
+    deliberation_url,
+    ok,
+    open_deliberation,
+    publish,
+    request_clarification,
+)
 
 JUSTIFICATION = 'Justificativa sigilosa do especialista B.'
 
@@ -145,3 +156,81 @@ async def test_evaluator_reads_after_closure_reveal_nothing(
     assert 'parecer-de-b.pdf' not in response.headers.get(
         'content-disposition', ''
     )
+
+
+# ---------------------------------------------------------------------------
+# Na conclusão do processo (Spec 057)
+# ---------------------------------------------------------------------------
+
+CONCLUSION_ROUTES = {
+    **READ_ROUTES,
+    'opinions': ('/processes/{pid}/adhoc-evaluation/opinions', None),
+    'consolidation': (consolidation_url('{pid}'), None),
+    'clarifications': (clarifications_url('{pid}'), None),
+    'deliberation': (deliberation_url('{pid}'), None),
+    'report': (deliberation_url('{pid}', '/report'), None),
+    'public_methods': ('/public/methods', None),
+}
+
+
+async def _concluded_and_public(client, session):
+    ctx = await concluded_process(client, session)
+    authenticate(client, ctx.bracvam)
+    ok(publish(client, ctx.process_id))
+    return ctx
+
+
+@pytest.mark.parametrize('route', list(CONCLUSION_ROUTES))
+@pytest.mark.parametrize(
+    ('scenario', 'denied'),
+    [
+        (open_deliberation, {'consolidation', 'deliberation', 'report'}),
+        (_concluded_and_public, {'consolidation'}),
+    ],
+    ids=['before', 'after'],
+)
+@pytest.mark.asyncio
+async def test_evaluator_reads_in_the_conclusion_reveal_nothing(
+    client, session, scenario, denied, route
+):
+    ctx = await scenario(client, session)
+    viewer = ctx.evaluators[0]
+    authenticate(client, viewer)
+    path, params = CONCLUSION_ROUTES[route]
+
+    response = client.get(
+        path.format(pid=ctx.process_id),
+        params={
+            key: value.format(pid=ctx.process_id)
+            if isinstance(value, str)
+            else value
+            for key, value in (params or {}).items()
+        },
+    )
+
+    expected = HTTPStatus.NOT_FOUND if route in denied else HTTPStatus.OK
+    assert response.status_code == expected, response.text
+    assert_blind(ctx, response, viewer=viewer)
+
+
+@pytest.mark.asyncio
+async def test_evaluator_does_not_learn_of_a_clarification(client, session):
+    """O pedido a um laboratório diria que ele está no estudo."""
+    ctx = await closed_evaluation(client, session)
+    authenticate(client, ctx.group_manager)
+    asked = request_clarification(client, ctx.process_id, ctx.lab_users[0])
+    assert asked.status_code == HTTPStatus.CREATED, asked.text
+    viewer = ctx.evaluators[0]
+    authenticate(client, viewer)
+
+    for path in (
+        clarifications_url(ctx.process_id),
+        f'/processes/{ctx.process_id}/timeline',
+        '/alerts',
+        '/tasks',
+    ):
+        response = client.get(path, params={'per_page': 100})
+
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert asked.json()['id'] not in response.text, path
+        assert_blind(ctx, response, viewer=viewer)
