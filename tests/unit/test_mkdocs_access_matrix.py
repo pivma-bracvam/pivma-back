@@ -37,7 +37,7 @@ def test_pagina_tem_uma_tabela_por_fase_a_identidade_e_a_versao():
     page = _render()
 
     assert '<!-- MATRIZ -->' not in page
-    assert 'Versão da matriz: **2**.' in page  # versão da Spec 055
+    assert 'Versão da matriz: **3**.' in page  # versão da Spec 056
     for phase in ('Fase 1: Submissão e Triagem', 'Execução da Validação'):
         assert any(phase in line for line in page.splitlines()), phase
     assert _row(page, 'triage_evaluation') == (

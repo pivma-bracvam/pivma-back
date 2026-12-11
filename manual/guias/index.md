@@ -17,6 +17,7 @@ navegador, troque por `credentials: 'include'` e envie o `Origin` do frontend.
 | [Montar um template de coleta](montar-template-de-coleta.md) | BraCVAM, Administrador |
 | [Receber amostras](receber-amostras.md) | Laboratório participante, Grupo de Seleção de Amostras |
 | [Fechar a bancada](fechar-a-bancada.md) | Laboratório participante; leitura por Estatístico, gestão e Grupo de Seleção |
+| [Avaliar como Comitê ad hoc](avaliar-como-comite-ad-hoc.md) | Avaliador ad hoc; acompanhamento e leitura pela gestão |
 | [Acompanhar o andamento de um processo](acompanhar-andamento.md) | Todos os cargos do processo |
 | [Configurar a pré-avaliação por IA](configurar-avaliacao-ia.md) | BraCVAM |
 | [Administrar usuários e acessos](administrar-usuarios-e-acessos.md) | Administrador |

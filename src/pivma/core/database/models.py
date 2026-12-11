@@ -1745,6 +1745,140 @@ class SampleDisposalItem(AuditMixin):
 
 
 # ---------------------------------------------------------------------------
+# Spec 056 — Avaliação independente do Comitê ad hoc
+# ---------------------------------------------------------------------------
+
+
+@table_registry.mapped_as_dataclass
+class BlindLabel(AuditMixin):
+    """Rótulo cego de um laboratório ou de uma substância (Spec 056, R3).
+
+    Nasce no primeiro acesso do comitê aos dados da avaliação aberta e não
+    muda depois. `subject_id` aponta para `laboratories` ou
+    `study_substances`, conforme `subject_type`, por isso fica sem FK.
+    """
+
+    __tablename__ = 'blind_labels'
+
+    id: Mapped[UUID] = mapped_column(
+        init=False,
+        primary_key=True,
+        insert_default=uuid4,
+        default_factory=uuid4,
+    )
+    process_instance_id: Mapped[UUID] = mapped_column(
+        ForeignKey('process_instances.id')
+    )
+    subject_type: Mapped[str] = mapped_column(String(16))
+    subject_id: Mapped[UUID]
+    number: Mapped[int] = mapped_column(Integer)
+
+    __table_args__ = (
+        CheckConstraint(
+            "subject_type IN ('laboratory', 'substance')",
+            name='ck_blind_labels_subject_type',
+        ),
+        CheckConstraint('number >= 1', name='ck_blind_labels_number'),
+        Index(
+            'uq_blind_labels_subject_active',
+            'process_instance_id',
+            'subject_type',
+            'subject_id',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+        Index(
+            'uq_blind_labels_number_active',
+            'process_instance_id',
+            'subject_type',
+            'number',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+    )
+
+
+@table_registry.mapped_as_dataclass
+class AdhocOpinion(AuditMixin):
+    """Parecer de um especialista numa execução de `adhoc_evaluation`.
+
+    Nasce `DRAFT` no primeiro salvamento ou anexo e passa a `SUBMITTED` no
+    envio, que não muda depois (Spec 056, R6). Quem enviou é o
+    `evaluator_user_id`; `updated_by` registra o envio.
+    """
+
+    __tablename__ = 'adhoc_opinions'
+
+    id: Mapped[UUID] = mapped_column(
+        init=False,
+        primary_key=True,
+        insert_default=uuid4,
+        default_factory=uuid4,
+    )
+    process_instance_id: Mapped[UUID] = mapped_column(
+        ForeignKey('process_instances.id')
+    )
+    activity_run_id: Mapped[UUID] = mapped_column(
+        ForeignKey('activity_runs.id')
+    )
+    evaluator_user_id: Mapped[UUID] = mapped_column(ForeignKey('users.id'))
+    evaluator_number: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, default=None
+    )
+    status: Mapped[str] = mapped_column(String(16), default='DRAFT')
+    classification: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, default=None
+    )
+    justification: Mapped[str | None] = mapped_column(
+        Text, nullable=True, default=None
+    )
+    pdf_artifact_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey('artifacts.id'), nullable=True, default=None
+    )
+    submitted_at: Mapped[datetime | None] = mapped_column(
+        nullable=True, default=None
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            'evaluator_number >= 1', name='ck_adhoc_opinions_evaluator_number'
+        ),
+        CheckConstraint(
+            "status IN ('DRAFT', 'SUBMITTED')",
+            name='ck_adhoc_opinions_status',
+        ),
+        CheckConstraint(
+            'classification IS NULL OR classification IN '
+            "('favorable', 'unfavorable', 'needs_adjustments')",
+            name='ck_adhoc_opinions_classification',
+        ),
+        CheckConstraint(
+            'justification IS NULL OR char_length(justification) <= 20000',
+            name='ck_adhoc_opinions_justification_length',
+        ),
+        CheckConstraint(
+            "status <> 'SUBMITTED' OR (classification IS NOT NULL AND "
+            'justification IS NOT NULL AND submitted_at IS NOT NULL)',
+            name='ck_adhoc_opinions_submitted_complete',
+        ),
+        Index(
+            'uq_adhoc_opinions_run_evaluator_active',
+            'activity_run_id',
+            'evaluator_user_id',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+        Index(
+            'uq_adhoc_opinions_run_number_active',
+            'activity_run_id',
+            'evaluator_number',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
 # Spec 013 — Avaliação Configurável por IA na Submissão e Triagem
 # ---------------------------------------------------------------------------
 

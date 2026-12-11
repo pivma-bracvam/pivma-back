@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core import alert_service
+from pivma.core import adhoc_evaluation_service, alert_service
 from pivma.core.authorization import (
     LABORATORY_ROLE_KEYS,
     effective_assignment_ids,
@@ -153,6 +153,15 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
         raise _role_already_held(
             await _active_role_key(session, process_id, user_id)
         ) from None
+    if role_key == adhoc_evaluation_service.EVALUATOR_ROLE:
+        try:
+            await adhoc_evaluation_service.lock_held_profiles(session, user_id)
+            await adhoc_evaluation_service.ensure_without_permissions(
+                session, user_id
+            )
+        except ConflictError:
+            await session.rollback()
+            raise
 
     session.add(
         AuditEvent(

@@ -97,23 +97,23 @@ async def attach_sds(session, process_id, substance_id) -> None:
     await session.commit()
 
 
-async def receipt_process(
+async def receipt_process(  # noqa: PLR0913
     session,
     *,
     lab_count: int = 2,
     substance_count: int = 2,
     reserve: int = 2,
     freeze: bool = True,
+    template: dict = RECEIPT_TEMPLATE,
     **substance_overrides,
 ) -> SimpleNamespace:
     """Processo com substâncias, laboratórios, gestor e recebimento aberto.
 
     Com `freeze`, conclui a definição das amostras: cada laboratório fica
-    com uma execução de recebimento em andamento.
+    com uma execução de recebimento em andamento. `template` troca o
+    template de teste por outro com as mesmas fases iniciais (Spec 056).
     """
-    ctx = await sample_process(
-        session, lab_count=lab_count, template=RECEIPT_TEMPLATE
-    )
+    ctx = await sample_process(session, lab_count=lab_count, template=template)
     ctx.group_manager = await _user(session)
     await grant_cargo(
         session,

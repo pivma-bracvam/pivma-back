@@ -40,7 +40,11 @@ from tests.factories.collection_template_factory import (
     collection_template,
     linked_process,
 )
-from tests.factories.sample_receipt_factory import codes_of, receipt_payload
+from tests.factories.sample_receipt_factory import (
+    RECEIPT_TEMPLATE,
+    codes_of,
+    receipt_payload,
+)
 
 # Uma coluna de cada tipo; só a decimal é obrigatória.
 DEFAULT_COLUMNS = (
@@ -74,10 +78,12 @@ async def results_process(
     columns=DEFAULT_COLUMNS,
     lab_count: int = 2,
     resend: bool = False,
+    process_template: dict = RECEIPT_TEMPLATE,
     **substance_overrides,
 ) -> SimpleNamespace:
     """Processo vinculado com `results_upload` aberto em cada laboratório.
 
+    `process_template` é o template de processo de ``receipt_process``.
     O contexto traz, além do de ``linked_process``, o template de coleta
     (`template`), as colunas ativas (`columns`), o cabeçalho do arquivo
     (`header`), os códigos ativos por laboratório (`codes`), na ordem de
@@ -94,6 +100,7 @@ async def results_process(
         template.id,
         complete_definition=True,
         lab_count=lab_count,
+        template=process_template,
         **substance_overrides,
     )
     ctx.template = template
@@ -146,22 +153,27 @@ async def disposal_process(
 
     Cada laboratório fica com a execução de `sample_disposal` em andamento.
     O arquivo é gravado em `ATTACHMENTS_DIR`, que o teste aponta para um
-    diretório temporário. `options` vai para ``results_process``.
+    diretório temporário. `options` vai para ``results_process``, inclusive
+    `process_template`.
     """
     ctx = await results_process(session, lab_count=lab_count, **options)
-    settings = Settings()
     for index in range(lab_count):
-        user_id = ctx.lab_users[index].id
-        upload = UploadFile(
-            file=io.BytesIO(valid_csv(ctx, index)), filename='resultados.csv'
-        )
-        draft = await results_service.upload_draft(
-            session, settings, ctx.process_id, user_id, upload
-        )
-        await results_service.submit_draft(
-            session, ctx.process_id, user_id, draft['file_id']
-        )
+        await confirm_results(session, ctx, index)
     return ctx
+
+
+async def confirm_results(session, ctx, index: int) -> None:
+    """O laboratório `index` envia o arquivo válido e confirma."""
+    user_id = ctx.lab_users[index].id
+    upload = UploadFile(
+        file=io.BytesIO(valid_csv(ctx, index)), filename='resultados.csv'
+    )
+    draft = await results_service.upload_draft(
+        session, Settings(), ctx.process_id, user_id, upload
+    )
+    await results_service.submit_draft(
+        session, ctx.process_id, user_id, draft['file_id']
+    )
 
 
 def disposal_payload(codes, **overrides) -> dict:

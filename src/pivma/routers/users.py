@@ -9,6 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.core import adhoc_evaluation_service
 from pivma.core.authorization import (
     USERS_MANAGE,
     USERS_READ,
@@ -36,6 +37,7 @@ from pivma.core.security import hash_password
 from pivma.dependencies import (
     CurrentUser,
     TrustedOrigin,
+    lock_accounts,
     require_permission,
 )
 from pivma.schemas import (
@@ -523,10 +525,16 @@ async def deactivate_user(
     actor: UserManager,
     _: TrustedOrigin,
 ) -> Response:
-    item = await session.scalar(
-        select(User).where(User.id == user_id).with_for_update()
+    # Os processos em que a conta é parecerista ad hoc travam antes da linha
+    # do usuário, na ordem da escrita do parecer (Spec 056, research R9).
+    evaluator_processes = (
+        await adhoc_evaluation_service.lock_evaluator_processes(
+            session, user_id
+        )
     )
-    if item is None:
+    # As contas travam na ordem dos ids, antes do perfil Administrador.
+    item = await lock_accounts(session, actor, user_id)
+    if item is None or item.deleted_at is not None:
         raise api_error(
             HTTPStatus.NOT_FOUND, 'not_found', 'Usuário não encontrado.'
         )
@@ -547,5 +555,8 @@ async def deactivate_user(
             HTTPStatus.CONFLICT, 'last_administrator', str(exc)
         ) from exc
 
+    # A saída do único pendente pode encerrar a avaliação (Spec 056).
+    for process in evaluator_processes:
+        await adhoc_evaluation_service.maybe_close(session, process, actor.id)
     await session.commit()
     return Response(status_code=HTTPStatus.NO_CONTENT)

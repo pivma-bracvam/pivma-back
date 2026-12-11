@@ -1905,6 +1905,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -2151,6 +2166,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -2544,6 +2574,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -2916,6 +2961,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -3182,6 +3242,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -3577,6 +3652,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -3871,6 +3961,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -4133,6 +4238,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -4381,6 +4501,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -4606,6 +4741,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -4831,6 +4981,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -5070,6 +5235,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -5336,6 +5516,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -5708,6 +5903,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",
@@ -5974,6 +6184,21 @@
           "name": "Execução da Validação",
           "order": 3,
           "status": "IN_PROGRESS"
+        },
+        {
+          "activities": [
+            {
+              "conditional": false,
+              "key": "adhoc_evaluation",
+              "name": "Avaliação Independente do Comitê ad hoc",
+              "open_runs": [],
+              "status": "BLOCKED"
+            }
+          ],
+          "key": "phase_4_evaluation_conclusion",
+          "name": "Avaliação e Conclusão",
+          "order": 4,
+          "status": "NOT_STARTED"
         }
       ],
       "process_id": "process",

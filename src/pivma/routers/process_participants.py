@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import select
 
-from pivma.core import alert_service
+from pivma.core import adhoc_evaluation_service, alert_service
 from pivma.core.authorization import (
     can_manage_participants,
     can_manage_role_assignment,
@@ -46,6 +46,7 @@ from pivma.core.process_engine import (
     AuthorizationError,
     ConflictError,
     NotFoundError,
+    _lock_process,  # noqa: PLC2701
     _maybe_close_role_assignment_activity,  # noqa: PLC2701
     utc_now,
 )
@@ -305,6 +306,12 @@ async def revoke_participant(
         raise forbidden()
     if assignment is None:
         raise not_found('Designação não encontrada.')
+    evaluator = assignment.role_key == adhoc_evaluation_service.EVALUATOR_ROLE
+    if evaluator:
+        # Trava o processo antes de gravar: o evento aponta para ele, e duas
+        # revogações que gravassem antes de travar esperariam uma pela outra
+        # (Spec 056, research R9).
+        await _lock_process(session, process_id)
     process = await session.get(ProcessInstance, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
@@ -342,6 +349,12 @@ async def revoke_participant(
     await _maybe_close_role_assignment_activity(
         session, process, assignment.role_key, current_user.id
     )
+    if evaluator:
+        # A saída do único pendente pode encerrar a avaliação (Spec 056).
+        await session.flush()
+        await adhoc_evaluation_service.maybe_close(
+            session, process, current_user.id
+        )
     await session.commit()
     return Response(status_code=HTTPStatus.NO_CONTENT)
 

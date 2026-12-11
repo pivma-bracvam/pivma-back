@@ -27,7 +27,10 @@ from pivma.core.database.models import (
 from pivma.core.security import create_access_token
 from pivma.core.settings import Settings
 from tests.conftest import _make_rbac_user
-from tests.factories.sample_receipt_factory import receipt_process
+from tests.factories.sample_receipt_factory import (
+    RECEIPT_TEMPLATE,
+    receipt_process,
+)
 
 ORIGIN = {'Origin': 'https://testserver'}
 _sequence = count(1)
@@ -143,15 +146,21 @@ async def linked_process(
     *,
     complete_definition: bool,
     lab_count: int = 2,
+    template: dict = RECEIPT_TEMPLATE,
     **substance_overrides,
 ) -> SimpleNamespace:
     """Processo de `receipt_process` vinculado ao template.
 
     Com `complete_definition`, conclui a definição das amostras, o que
-    trava o template. `substance_overrides` vai para cada substância.
+    trava o template. `substance_overrides` vai para cada substância;
+    `template` é o template de processo de `receipt_process`.
     """
     ctx = await receipt_process(
-        session, freeze=False, lab_count=lab_count, **substance_overrides
+        session,
+        freeze=False,
+        lab_count=lab_count,
+        template=template,
+        **substance_overrides,
     )
     process = await session.get(ProcessInstance, ctx.process_id)
     process.collection_template_id = template_id

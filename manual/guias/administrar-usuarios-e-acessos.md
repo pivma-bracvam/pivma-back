@@ -78,6 +78,12 @@ Restrições:
   ser reutilizado (`409 duplicate`). O Administrador não pode ser desativado.
 - Os dois oficiais têm todas as permissões ativas, incluindo as criadas no
   futuro. Perfis criados aqui têm só as permissões listadas.
+- Quem é parecerista ad hoc (`adhoc_evaluator`) em processo em andamento
+  não recebe permissão de perfil
+  (`409 adhoc_evaluator_permission_conflict`). A API recusa a concessão de
+  perfil com permissão a ele e a edição que dá permissão a um perfil que
+  ele tem. Perfil sem permissão passa. Revogue antes a designação.
+- Conta ou perfil inativo não recebe perfil (`409 inactive_entity`).
 - Ids fixos: Administrador `00000000-0000-0000-0000-000000000009`,
   BraCVAM `00000000-0000-0000-0000-00000000000a`.
 

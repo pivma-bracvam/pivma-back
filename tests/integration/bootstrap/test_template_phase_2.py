@@ -31,11 +31,12 @@ TEMPLATE_FILES = {
     'test_short_form': '05_test_short_form.yaml',
 }
 # Versões atuais dos YAML (a Spec 055 publicou a última).
+# Versões publicadas pela Spec 056.
 NEW_VERSIONS = {
-    'pre_validated_method': 9,
-    'scope_extension': 9,
-    'me_too_validation': 9,
-    'validated_method_dossier': 11,
+    'pre_validated_method': 10,
+    'scope_extension': 10,
+    'me_too_validation': 10,
+    'validated_method_dossier': 12,
 }
 PHASE_2 = 'phase_2_role_assignment'
 PLAN = 'statistical_plan'

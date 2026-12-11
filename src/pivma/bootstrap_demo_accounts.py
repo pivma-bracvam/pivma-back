@@ -13,6 +13,7 @@ import yaml
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.core.adhoc_evaluation_service import may_receive_profile
 from pivma.core.database.models import (
     AccessProfile,
     Institution,
@@ -91,11 +92,19 @@ async def _ensure_profile(
             UserAccessProfile.deleted_at.is_(None),
         )
     )
-    if assignment is None:
-        assignment = UserAccessProfile(user_id=user.id, profile_id=profile.id)
-        assignment.set_creation_audit(user.id)
-        session.add(assignment)
-        await session.flush()
+    if assignment is not None:
+        return
+    if not await may_receive_profile(session, user.id):
+        logger.error(
+            'Demo account is an ad hoc evaluator; profile not assigned '
+            '(Spec 056, FR-028)',
+            username=user.username,
+        )
+        return
+    assignment = UserAccessProfile(user_id=user.id, profile_id=profile.id)
+    assignment.set_creation_audit(user.id)
+    session.add(assignment)
+    await session.flush()
 
 
 async def _ensure_affiliation(

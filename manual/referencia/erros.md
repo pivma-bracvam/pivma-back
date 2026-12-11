@@ -80,6 +80,11 @@ cada grupo).
 | 409 | `results_draft_invalid` | Confirmar um rascunho de resultados com erro |
 | 409 | `results_draft_changed` | Ler uma página ou confirmar um rascunho de resultados cujo arquivo outro envio substituiu depois da prévia |
 | 409 | `disposal_term_outdated` | Registrar a destinação com uma versão do termo que não é mais a vigente |
+| 409 | `adhoc_opinion_submitted` | Salvar, anexar ou enviar um parecer ad hoc já enviado |
+| 409 | `adhoc_evaluation_closed` | Escrever na avaliação do Comitê ad hoc ou encerrá-la depois do encerramento |
+| 409 | `adhoc_evaluation_in_progress` | Ler os pareceres ad hoc ou baixar um PDF de parecer antes do encerramento |
+| 409 | `adhoc_opinion_missing` | Encerrar a avaliação do Comitê ad hoc sem nenhum parecer enviado |
+| 409 | `adhoc_evaluator_permission_conflict` | Designar `adhoc_evaluator` a quem tem perfil de acesso com permissão; conceder perfil com permissão a quem é parecerista ad hoc em processo em andamento, ou dar permissão a um perfil dele; rota do comitê usada por parecerista com permissão |
 | 409 | `pending_invites` | Declarar concluída a atribuição de um cargo com convite pendente |
 | 409 | `role_without_designation` | Declarar concluída a atribuição de um cargo sem designação ativa |
 | 409 | `role_already_held` | Designar ou aceitar convite de quem já tem um cargo ativo no processo |
@@ -99,6 +104,7 @@ cada grupo).
 | 422 | `invalid_options` | Coluna `select` sem opções ou com opção repetida; outro tipo com opções |
 | 422 | `invalid_point` | Reprovar na homologação uma atividade que não é ponto dela |
 | 422 | `invalid_results_file` | Arquivo de resultados ilegível, sem cabeçalho ou com mais de 10.000 linhas de dados |
+| 422 | `invalid_opinion_file` | PDF do parecer ad hoc sem a assinatura `%PDF-` |
 | 422 | `invalid_mtr_file` | MTR sem a assinatura `%PDF-` |
 | 422 | `mass_balance_mismatch` | Frasco em que consumido mais destinado difere do recebido (com `fields`, `field: items.<i>`) |
 | 422 | `inventory_mismatch` | Destinação com frasco do inventário ausente, código repetido ou código que o laboratório não recebeu |

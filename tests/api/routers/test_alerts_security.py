@@ -21,6 +21,11 @@ from tests.api.routers.test_sample_nonconformity_decision import (
 )
 from tests.api.routers.test_sample_nonconformity_router import nc_url
 from tests.api.routers.test_sample_receipt_router import ORIGIN
+from tests.factories.adhoc_evaluation_factory import (
+    evaluation_process,
+    save_opinion,
+    submit_opinion,
+)
 from tests.factories.alert_factory import alerts_for
 from tests.factories.laboratory_run_factory import (
     freeze_samples,
@@ -190,6 +195,11 @@ ALLOWED_PARAMS = {
         'blind_code',
         'vial_status',
     },
+    alert_service.ADHOC_EVALUATION_CLOSED: {
+        *PROCESS_KEYS,
+        'reason',
+        'submitted_count',
+    },
 }
 
 
@@ -260,6 +270,27 @@ async def test_laboratory_alerts_carry_only_their_kind_keys(session, client):
         alert_service.SAMPLE_NONCONFORMITY_DECIDED,
         alert_service.LABORATORY_RUN_COMPLETED,
         alert_service.LABORATORY_RUN_WAIVED,
+    }
+
+
+@pytest.mark.asyncio
+async def test_adhoc_evaluation_alerts_carry_only_their_kind_keys(
+    session, client, tmp_path, monkeypatch
+):
+    """Spec 056: abertura e encerramento da avaliação ad hoc."""
+    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+    ctx = await evaluation_process(session)
+    for evaluator in ctx.evaluators:
+        authenticate(client, evaluator)
+        save_opinion(client, ctx.process_id)
+        submit_opinion(client, ctx.process_id)
+
+    alerts = await _process_alerts(session, ctx.process_id)
+
+    _assert_fixed_keys(alerts)
+    assert {a.kind for a in alerts} >= {
+        alert_service.TASK_OPENED,
+        alert_service.ADHOC_EVALUATION_CLOSED,
     }
 
 
