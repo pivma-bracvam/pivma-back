@@ -56,6 +56,7 @@ from tests.integration.journeys.sample_steps import (
     ORIGIN,
     PDF,
     designate,
+    link_new_collection_template,
     ok,
     register_substance,
 )
@@ -183,6 +184,8 @@ async def test_grupo_gestor_compoe_a_equipe_e_homologa_a_estrutura(  # noqa: PLR
             json={'outcome': 'APPROVED', 'justification': 'Aderente.'},
         )
     )
+    # A homologação exige o template de coleta vinculado (Spec 055).
+    link_new_collection_template(client, process_id)
     tasks = _tarefas(client, process_id)
     assert ROLE_ASSIGNMENTS <= tasks.keys()
     assert {tasks[key]['status'] for key in ROLE_ASSIGNMENTS} == {'READY'}

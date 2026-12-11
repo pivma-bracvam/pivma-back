@@ -20,6 +20,7 @@ from pivma.core.authorization import (
     is_process_manager,
     user_cargos,
 )
+from pivma.core.collection_template_service import link_to_process
 from pivma.core.database.models import (
     ActivityInstance,
     ActivityRun,
@@ -76,13 +77,17 @@ from pivma.core.process_progress import (
 )
 from pivma.core.references import laboratory_refs, template_refs, user_refs
 from pivma.dependencies import CurrentUser, Session, TrustedOrigin
+from pivma.routers.samples import _DOMAIN_ERRORS, _http_error  # noqa: PLC2701
 from pivma.schemas import (
+    CollectionTemplateRef,
     CreateProcessRequest,
     FormFieldUpdateDefinition,
     FormTemplateDetailResponse,
     NoFilters,
     ParticipantRole,
     PatchSubmissionRequest,
+    ProcessCollectionTemplatePublic,
+    ProcessCollectionTemplateUpdate,
     ProcessInstanceDetail,
     ProcessLifecycle,
     ProcessLifecycleResponse,
@@ -873,6 +878,48 @@ async def patch_process_submission(
         ValidationError,
     ) as exc:
         raise _submission_http_error(exc) from exc
+
+
+@router.put(
+    '/{id}/collection-template',
+    response_model=ProcessCollectionTemplatePublic,
+    status_code=HTTPStatus.OK,
+)
+async def link_process_collection_template(
+    id: UUID,
+    body: ProcessCollectionTemplateUpdate,
+    session: Session,
+    current_user: CurrentUser,
+    _: TrustedOrigin,
+):
+    """Vincula ou troca o template de coleta antes da Etapa 3 (Spec 055)."""
+    # A permissão vem antes de qualquer consulta, para não revelar quais
+    # processos e templates existem (Spec 041, research R10).
+    if not await has_permission(
+        session, current_user.id, COLLECTION_TEMPLATES_MANAGE
+    ):
+        raise http_error(
+            HTTPStatus.FORBIDDEN,
+            'Sem permissão para vincular um template de coleta.',
+        )
+    try:
+        template, previous = await link_to_process(
+            session, id, body.collection_template_id, current_user.id
+        )
+    except _DOMAIN_ERRORS as exc:
+        raise _http_error(exc) from exc
+    await session.commit()
+    return ProcessCollectionTemplatePublic(
+        process_id=id,
+        collection_template=CollectionTemplateRef(
+            id=template.id, name=template.name
+        ),
+        previous_collection_template=(
+            CollectionTemplateRef(id=previous.id, name=previous.name)
+            if previous is not None
+            else None
+        ),
+    )
 
 
 @router.get(

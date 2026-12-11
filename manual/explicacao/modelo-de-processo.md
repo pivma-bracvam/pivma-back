@@ -139,10 +139,16 @@ dele fica completo. Se um frasco chega fora de ordem, o motor abre
 [Isolamento por laboratório](isolamento-por-laboratorio.md) e
 [Receber amostras](../guias/receber-amostras.md).
 
-`sample_receipt` é a última atividade dos templates. Nenhuma atividade de
-ensaio, envio de resultados, estatística ou avaliação ad hoc vem depois dela.
-Quando todos os laboratórios fecham o recebimento, o processo continua `OPEN`
-e sem tarefa pendente.
+Depois do recebimento, cada laboratório envia os resultados
+(`results_upload`) e presta contas dos frascos (`sample_disposal`), também
+uma execução por laboratório. A destinação é de custódia: a dispensa do
+laboratório resolve o recebimento e os resultados, mas abre a destinação.
+Veja [Fechar a bancada](../guias/fechar-a-bancada.md).
+
+`sample_disposal` é a última atividade dos templates. Nenhuma atividade de
+estatística ou avaliação ad hoc vem depois dela. Quando todos os
+laboratórios fecham a destinação, o processo continua `OPEN` e sem tarefa
+pendente.
 
 ## Encerramento
 

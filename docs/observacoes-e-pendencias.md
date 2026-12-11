@@ -62,7 +62,7 @@ Nomes no código: tabelas `collection_templates` e `collection_template_columns`
 ### PENDÊNCIAS
 
 - Colunas derivadas e semântica de "ensaios fracassados" (decisão 4): decidir quando a #30 ou outra issue as exigir.
-- A #30 passa a exigir que o processo tenha template de coleta vinculado. Um processo criado por proponente sem a permissão de gestão do catálogo fica sem vínculo, e nenhuma rota o vincula depois. A #30 precisa decidir como esse processo recebe o template. A decisão bloqueia a jornada do proponente na #30 e deve sair antes de ela começar.
+- Vínculo do processo criado sem template de coleta: resolvido na seção "Fechamento da bancada (issues #30 e #31, Spec 055)", item 2.
 
 ## Homologação da estrutura (issue #27)
 
@@ -451,3 +451,23 @@ Nomes no código: tabelas `collection_templates` e `collection_template_columns`
 ### PENDÊNCIA
 
 - **Verificação do contato**: falta decidir o canal que comprova a posse do e-mail (SMTP, WhatsApp ou Telegram) ou se a designação imediata do item 10 será abandonada. Até lá, o convite para quem tem conta exige o aceite pelo link.
+
+## Fechamento da bancada (issues #30 e #31, Spec 055)
+
+### DECISÃO TÉCNICA
+
+- **Fonte**: as issues #30 (upload de resultados) e #31 (devolução e descarte das amostras), agrupadas numa spec pelo roteiro das issues abertas (usuário, 2026-12-02). A Spec 053 é a das referências nas respostas e a 054 está reservada para a remoção dos campos obsoletos, então esta é a 055.
+- **Conflito**: a #26 deixou para a #30 o vínculo do processo criado sem template de coleta. A #31 pede o balanço de massa contra o recebido, e o recebimento (#28) não grava quantidade. A #31 pede "assinatura eletrônica do termo" sem dizer como.
+- **Decisão**:
+  1. **Atividades**: `results_upload` e `sample_disposal`, por laboratório e editadas por `participating_laboratory`, entram na fase 3 dos cinco templates de processo. `results_upload` depende de `sample_receipt`; `sample_disposal` depende de `results_upload` e tem `custody: true`, então o laboratório dispensado pula os resultados e presta contas dos frascos. Concluir `sample_disposal` encerra a participação do laboratório na bancada.
+  2. **Vínculo do template**: quem gere o catálogo (Admin e BraCVAM) vincula ou troca o template de coleta do processo por uma rota nova, enquanto a Etapa 3 do processo não começou. A homologação da estrutura lista a pendência `collection_template_missing` quando o processo tem `results_upload` e nenhum template, e não aprova com ela.
+  3. **Prévia e confirmação**: cada upload substitui o rascunho do laboratório e devolve a prévia com os erros por linha e coluna. A confirmação aceita só rascunho sem erros, grava os resultados e conclui a execução. Depois dela, upload e confirmação respondem `409`.
+  4. **Conteúdo do arquivo**: todos os códigos cegos ativos do laboratório, e só eles; cada código com o mínimo de experimentos e cada experimento com o mínimo de réplicas do template; (código, experimento, réplica) sem repetição.
+  5. **Formatos**: CSV em UTF-8 (com ou sem BOM) ou ISO-8859-1, com `;` ou `,`, e `.xlsx` (primeira planilha); decimal com ponto ou vírgula; data em `AAAA-MM-DD`, `DD/MM/AAAA` ou célula de data do Excel; até 5 MB e 10.000 linhas de dados.
+  6. **Quem vê os resultados**: o próprio laboratório; de todos os laboratórios, Estatístico, Grupo Gestor, Gerente do Estudo, Admin e BraCVAM, sempre por código cego. O avaliador ad hoc fica para a #32.
+  7. **Balanço de massa**: o laboratório informa, por frasco recebido, recebido, consumido e destinado. Consumido mais destinado igual ao recebido, sem tolerância; quantidade negativa recusada. A quantidade nominal da definição de amostras aparece só como referência.
+  8. **Inventário**: todos os frascos que o laboratório recebeu, inclusive o antigo de um reenvio. O método de destinação vai por frasco (`certified_disposal`, `autoclaving`, `incineration`, `return`), e a devolução exige o código de rastreio.
+  9. **Assinatura**: aceite explícito do termo pela conta autenticada, como no sistema PACTO da Fiocruz. O registro guarda o texto aceito, quem aceitou e quando. Assinatura pelo gov.br fica fora.
+  10. **MTR**: PDF opcional, um por registro, anexado antes do envio.
+  11. **Avisos**: nenhum e-mail nem alert novo. A abertura da tarefa já avisa o laboratório, e a conclusão da execução já avisa o Grupo Gestor e o Gerente do Estudo.
+- **Validação**: itens 2, 6, 7 e 9 decididos pelo usuário em 2026-12-07; os demais decididos pela equipe de backend no mesmo dia, sob a orientação de decidir sem pendência. Registrado em `specs/055-bench-closure/spec.md` (Clarifications).

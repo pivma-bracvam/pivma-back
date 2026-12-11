@@ -86,18 +86,20 @@ reabre a atividade nem bloqueia a aprovação. Veja
 | RF038 | Codificação de amostras | Sim | Substâncias com gabarito, faixa térmica, frasco, reserva e GHS; SDS; sugestões pelo PubChem; códigos cegos por laboratório; etiquetas com QR |
 | RF039 | Despacho | Não | |
 | RF040 | Check-in das amostras | Sim | Registro por frasco (data e hora, temperatura, embalagem, observação, fotos); inconformidade decidida pelo Grupo de Seleção: aceitar com ressalva, reenviar com código novo ou desclassificar |
-| RF041 | Registro da execução | Parcial | Motor de execução por laboratório pronto; nos templates, só o recebimento |
-| RF042 | Ingestão de resultados | Não | Formulários em atividade por laboratório respondem `409` |
-| RF043 | Dados brutos | Não | |
+| RF041 | Registro da execução | Parcial | Motor de execução por laboratório pronto; nos templates, o recebimento, o envio dos resultados e a destinação das amostras, sem atividade própria do ensaio |
+| RF042 | Ingestão de resultados | Sim | O laboratório envia o arquivo de resultados em CSV ou Excel no formato do template de coleta, vê a prévia dos erros por linha e coluna e confirma |
+| RF043 | Dados brutos | Parcial | O arquivo de resultados original fica guardado para download; sem anexo de imagens ou laudos do ensaio |
 | RF044 | Acesso por laboratório | Sim | Cada laboratório vê só a própria execução |
-| RF045 | Submissão dos resultados | Não | |
-| RF046 | Monitoramento interlaboratorial | Parcial | Gestor vê as tarefas de todos os laboratórios; o Grupo de Seleção vê as inconformidades do recebimento; sem painel de recebimento ou resultados |
+| RF045 | Submissão dos resultados | Sim | A confirmação conclui a execução do laboratório; Estatístico, Grupo Gestor, Gerente do Estudo, Admin e BraCVAM leem os resultados por código cego |
+| RF046 | Monitoramento interlaboratorial | Parcial | Gestor vê as tarefas de todos os laboratórios e recebe alert a cada execução concluída; o Grupo de Seleção vê as inconformidades do recebimento e a destinação dos frascos; sem painel de recebimento ou resultados |
 | RF047 | Reprodutibilidade | Não | |
 
 O template de coleta não tem colunas calculadas, registro de ensaio
-fracassado, reordenação em lote nem exclusão do template. Só quem tem
-`collection_templates.manage` baixa o arquivo-modelo; o laboratório não o
-baixa nem envia resultados (RF042).
+fracassado, reordenação em lote nem exclusão do template. O laboratório
+baixa o arquivo-modelo do template vinculado ao processo e envia os
+resultados nele; depois presta contas de cada frasco recebido, com o MTR
+opcional e o aceite do termo. O aceite é o da conta autenticada, sem
+assinatura pelo gov.br. Veja [Fechar a bancada](../guias/fechar-a-bancada.md).
 
 ## Avaliação ad hoc, estatística e conclusão (RF048–RF062)
 

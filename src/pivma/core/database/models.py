@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -1569,6 +1570,176 @@ class LaboratoryWaiver(AuditMixin):
             'laboratory_id',
             unique=True,
             postgresql_where=column('deleted_at').is_(None),
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Spec 055 — Fechamento da bancada (resultados e destinação das amostras)
+# ---------------------------------------------------------------------------
+
+
+@table_registry.mapped_as_dataclass
+class LaboratoryResultSubmission(AuditMixin):
+    """Envio de resultados de um laboratório numa execução (Spec 055, R9).
+
+    Um por execução de ``results_upload``. Nasce ``DRAFT`` no primeiro
+    upload e passa a ``SUBMITTED`` na confirmação, que não muda depois.
+    """
+
+    __tablename__ = 'laboratory_result_submissions'
+
+    id: Mapped[UUID] = mapped_column(
+        init=False,
+        primary_key=True,
+        insert_default=uuid4,
+        default_factory=uuid4,
+    )
+    process_instance_id: Mapped[UUID] = mapped_column(
+        ForeignKey('process_instances.id')
+    )
+    activity_run_id: Mapped[UUID] = mapped_column(
+        ForeignKey('activity_runs.id')
+    )
+    laboratory_id: Mapped[UUID] = mapped_column(ForeignKey('laboratories.id'))
+    artifact_id: Mapped[UUID] = mapped_column(ForeignKey('artifacts.id'))
+    file_format: Mapped[str] = mapped_column(String(8))
+    row_count: Mapped[int] = mapped_column(Integer)
+    error_count: Mapped[int] = mapped_column(Integer)
+    rows: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    errors: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(16), default='DRAFT')
+    submitted_at: Mapped[datetime | None] = mapped_column(
+        nullable=True, default=None
+    )
+    submitted_by: Mapped[UUID | None] = mapped_column(
+        ForeignKey('users.id'), nullable=True, default=None
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "file_format IN ('csv', 'xlsx')",
+            name='ck_result_submissions_file_format',
+        ),
+        CheckConstraint(
+            "status IN ('DRAFT', 'SUBMITTED')",
+            name='ck_result_submissions_status',
+        ),
+        Index(
+            'uq_result_submissions_run_active',
+            'activity_run_id',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+        Index(
+            'ix_result_submissions_process_lab_status',
+            'process_instance_id',
+            'laboratory_id',
+            'status',
+        ),
+    )
+
+
+@table_registry.mapped_as_dataclass
+class SampleDisposal(AuditMixin):
+    """Destinação dos frascos de um laboratório numa execução (Spec 055).
+
+    Um por execução de ``sample_disposal``; não muda depois de gravado.
+    Quem aceitou o termo é o ``created_by``.
+    """
+
+    __tablename__ = 'sample_disposals'
+
+    id: Mapped[UUID] = mapped_column(
+        init=False,
+        primary_key=True,
+        insert_default=uuid4,
+        default_factory=uuid4,
+    )
+    process_instance_id: Mapped[UUID] = mapped_column(
+        ForeignKey('process_instances.id')
+    )
+    activity_run_id: Mapped[UUID] = mapped_column(
+        ForeignKey('activity_runs.id')
+    )
+    laboratory_id: Mapped[UUID] = mapped_column(ForeignKey('laboratories.id'))
+    term_version: Mapped[int] = mapped_column(Integer)
+    term_text: Mapped[str] = mapped_column(Text)
+    term_accepted_at: Mapped[datetime]
+    mtr_artifact_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey('artifacts.id'), nullable=True, default=None
+    )
+
+    __table_args__ = (
+        Index(
+            'uq_sample_disposals_run_active',
+            'activity_run_id',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+    )
+
+
+@table_registry.mapped_as_dataclass
+class SampleDisposalItem(AuditMixin):
+    """Balanço de um frasco recebido na destinação (Spec 055)."""
+
+    __tablename__ = 'sample_disposal_items'
+
+    id: Mapped[UUID] = mapped_column(
+        init=False,
+        primary_key=True,
+        insert_default=uuid4,
+        default_factory=uuid4,
+    )
+    disposal_id: Mapped[UUID] = mapped_column(
+        ForeignKey('sample_disposals.id')
+    )
+    blind_sample_code_id: Mapped[UUID] = mapped_column(
+        ForeignKey('blind_sample_codes.id')
+    )
+    received_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    consumed_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    disposed_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    unit: Mapped[str] = mapped_column(String(16))
+    method: Mapped[str] = mapped_column(String(32))
+    tracking_code: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, default=None
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            'received_quantity >= 0',
+            name='ck_sample_disposal_items_received',
+        ),
+        CheckConstraint(
+            'consumed_quantity >= 0',
+            name='ck_sample_disposal_items_consumed',
+        ),
+        CheckConstraint(
+            'disposed_quantity >= 0',
+            name='ck_sample_disposal_items_disposed',
+        ),
+        CheckConstraint(
+            'consumed_quantity + disposed_quantity = received_quantity',
+            name='ck_sample_disposal_items_balance',
+        ),
+        CheckConstraint(
+            'length(trim(unit)) > 0', name='ck_sample_disposal_items_unit'
+        ),
+        CheckConstraint(
+            "method IN ('certified_disposal', 'autoclaving', "
+            "'incineration', 'return')",
+            name='ck_sample_disposal_items_method',
+        ),
+        CheckConstraint(
+            "method <> 'return' OR tracking_code IS NOT NULL",
+            name='ck_sample_disposal_items_tracking_code',
+        ),
+        UniqueConstraint(
+            'disposal_id',
+            'blind_sample_code_id',
+            name='uq_sample_disposal_items_code',
         ),
     )
 

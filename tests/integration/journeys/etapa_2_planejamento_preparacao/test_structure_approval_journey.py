@@ -63,6 +63,7 @@ from tests.integration.journeys.sample_steps import (
     ORIGIN,
     PDF,
     designate,
+    link_new_collection_template,
     ok,
     register_substance,
 )
@@ -199,6 +200,8 @@ async def _equipe_montada(session, client, monkeypatch, *, plano=True):
         )
     )
     assert triaged['outcome'] == 'APPROVED'
+    # A homologação exige o template de coleta vinculado (Spec 055).
+    link_new_collection_template(client, team.process_id)
     designate(client, team.process_id, team.manager, 'group_manager')
     designate(client, team.process_id, team.sponsor, 'sponsor')
     for user, role in (

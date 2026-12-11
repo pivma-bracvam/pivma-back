@@ -66,8 +66,11 @@ async def catalog_manager(session) -> User:
     )
 
 
-async def grant_catalog_permission(session, user: User) -> None:
-    """Dá a `user` um perfil personalizado só com a permissão do catálogo."""
+async def ensure_catalog_permission(session) -> Permission:
+    """Linha de `collection_templates.manage`, criada quando falta.
+
+    Com ela, o perfil BraCVAM passa a cobrir a permissão, como em produção.
+    """
     permission = await session.scalar(
         select(Permission).where(
             Permission.code == COLLECTION_TEMPLATES_MANAGE
@@ -79,6 +82,13 @@ async def grant_catalog_permission(session, user: User) -> None:
             description=f'Permission {COLLECTION_TEMPLATES_MANAGE}',
         )
         session.add(permission)
+        await session.flush()
+    return permission
+
+
+async def grant_catalog_permission(session, user: User) -> None:
+    """Dá a `user` um perfil personalizado só com a permissão do catálogo."""
+    permission = await ensure_catalog_permission(session)
     profile = AccessProfile(
         system_key='collection_editor',
         name='Editor de templates de coleta',
@@ -128,14 +138,21 @@ async def collection_template(
 
 
 async def linked_process(
-    session, template_id: UUID, *, complete_definition: bool
+    session,
+    template_id: UUID,
+    *,
+    complete_definition: bool,
+    lab_count: int = 2,
+    **substance_overrides,
 ) -> SimpleNamespace:
     """Processo de `receipt_process` vinculado ao template.
 
     Com `complete_definition`, conclui a definição das amostras, o que
-    trava o template.
+    trava o template. `substance_overrides` vai para cada substância.
     """
-    ctx = await receipt_process(session, freeze=False)
+    ctx = await receipt_process(
+        session, freeze=False, lab_count=lab_count, **substance_overrides
+    )
     process = await session.get(ProcessInstance, ctx.process_id)
     process.collection_template_id = template_id
     await session.commit()

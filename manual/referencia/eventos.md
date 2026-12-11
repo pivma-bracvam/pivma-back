@@ -44,6 +44,11 @@ flowchart TD
   `SAMPLE_VIAL_RESENT`, `SAMPLE_RECEIPT_RESOLUTION_OPENED`) seguem a atividade
   `sample_receipt_resolution`: Grupo de Seleção, Admin e BraCVAM. Nenhum
   laboratório os vê.
+- Os eventos de `results_upload` (`RESULTS_*`) e de `sample_disposal`
+  (`SAMPLE_DISPOSAL_*`) seguem a leitura da execução: o próprio laboratório
+  e os cargos em `all_laboratories.view` da atividade. O Estatístico vê os
+  dos resultados; o Grupo de Seleção, os da destinação. Outro laboratório
+  não os vê.
 - A paginação é feita depois do filtro: o total conta só o que o usuário vê.
 
 ## Quando o autor vem nulo
@@ -76,6 +81,9 @@ os eventos com o cegamento. O banco guarda o autor de todo evento; só a respost
 | Amostras cegas | `SAMPLE_SUBSTANCE_REGISTERED`, `SAMPLE_SUBSTANCE_UPDATED`, `SAMPLE_SUBSTANCE_REMOVED`, `SAMPLE_SDS_UPLOADED`, `SAMPLE_SDS_DOWNLOADED`, `SAMPLE_CODES_GENERATED`, `SAMPLE_DEFINITION_COMPLETED` |
 | Execução por laboratório | `LABORATORY_RUN_COMPLETED`, `LABORATORY_WAIVED`, `LABORATORY_RUN_REOPENED` |
 | Recebimento de amostras | `SAMPLE_RECEIPT_REGISTERED`, `SAMPLE_RECEIPT_PHOTO_ATTACHED`, `SAMPLE_RECEIPT_RESOLUTION_OPENED`, `SAMPLE_NONCONFORMITY_OPENED`, `SAMPLE_NONCONFORMITY_RESOLVED`, `SAMPLE_VIAL_RESENT` |
+| Template de coleta | `COLLECTION_TEMPLATE_LINKED` |
+| Resultados | `RESULTS_DRAFT_UPLOADED`, `RESULTS_SUBMITTED` |
+| Destinação das amostras | `SAMPLE_DISPOSAL_MTR_ATTACHED`, `SAMPLE_DISPOSAL_SUBMITTED` |
 | Notificações | `NOTIFICATION_SENT`, `NOTIFICATION_FAILED`, `NOTIFICATION_CANCELLED` |
 
 Vários desses eventos também geram um [alert](../explicacao/alertas.md#tipos)
@@ -101,6 +109,11 @@ para quem precisa saber. Ler um alert não grava evento aqui.
 | `SAMPLE_RECEIPT_REGISTERED` | `laboratory_id`, `blind_sample_code_id`, `receipt_id`, `conforming`, `deviations` |
 | `SAMPLE_NONCONFORMITY_RESOLVED` | `nonconformity_id`, `laboratory_id`, `decision` |
 | `SAMPLE_VIAL_RESENT` | `nonconformity_id`, `laboratory_id`, `replacement_code_id`, `reserve_vials_count` |
+| `COLLECTION_TEMPLATE_LINKED` | `previous_collection_template_id`, `collection_template_id` |
+| `RESULTS_DRAFT_UPLOADED` | `laboratory_id`, `submission_id`, `artifact_id`, `row_count`, `error_count`; nunca valores do arquivo |
+| `RESULTS_SUBMITTED` | `laboratory_id`, `submission_id`, `row_count` |
+| `SAMPLE_DISPOSAL_MTR_ATTACHED` | `laboratory_id`, `artifact_id` |
+| `SAMPLE_DISPOSAL_SUBMITTED` | `laboratory_id`, `disposal_id`, `item_count`, `term_version` |
 | `INVITE_ACCEPTED` | `invite_id`, `role_key`, `assignment_id`; `existing_account: true` quando o convite designa na hora uma conta que comprovou a posse do e-mail, o que hoje não acontece |
 | `NOTIFICATION_*` | `notification_id`, `kind`, `channel`, `subject_type`, `subject_id`; nunca destinatário ou conteúdo |
 

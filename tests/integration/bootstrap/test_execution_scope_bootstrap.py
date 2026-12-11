@@ -37,8 +37,9 @@ async def test_invalid_template_is_refused_without_writing(session):
 
 
 @pytest.mark.asyncio
-async def test_standard_templates_declare_only_receipt_per_laboratory(session):
-    """Spec 040: a Etapa 3 traz a primeira atividade por laboratório."""
+async def test_standard_templates_declare_bench_per_laboratory(session):
+    """Spec 040: a Etapa 3 traz as atividades por laboratório; a Spec 055
+    acrescenta o envio dos resultados e o descarte das amostras."""
     await bootstrap_all_templates(session)
 
     payloads = await session.scalars(
@@ -51,7 +52,11 @@ async def test_standard_templates_declare_only_receipt_per_laboratory(session):
             for activity in phase.get('activities', [])
             if activity.get('execution_scope', 'process') != 'process'
         ]
-        assert lab_keys == ['sample_receipt']
+        assert lab_keys == [
+            'sample_receipt',
+            'results_upload',
+            'sample_disposal',
+        ]
     lab_activities = await session.scalar(
         select(func.count())
         .select_from(ActivityInstance)
