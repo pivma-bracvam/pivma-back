@@ -132,20 +132,16 @@ async def test_triage_decision_needs_revision_and_resubmission(
     assert resubmit_resp.status_code == HTTPStatus.OK
     assert resubmit_resp.json()['run_number'] == 2
 
-    dossiers = list(
+    # O reenvio grava outro dossiê; o da rodada 1 fica como estava.
+    dossier = (
         await session.scalars(
             select(Artifact).where(
-                Artifact.process_instance_id == process_id,
+                Artifact.activity_run_id == previous_run.id,
                 Artifact.key == 'proposal_dossier',
             )
         )
-    )
-    dossier = next(
-        item
-        for item in dossiers
-        if item.metadata_payload.get('title') == 'Estudo com Diligência'
-    )
-    assert dossier is not None
+    ).one()
+    assert dossier.metadata_payload['title'] == 'Estudo com Diligência'
     assert dossier.metadata_payload['values']['method_title'] == 'Título V1'
 
     # A triagem reabre; o processo segue OPEN (Spec 030)
