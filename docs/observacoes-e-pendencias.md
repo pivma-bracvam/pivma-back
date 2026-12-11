@@ -530,3 +530,18 @@ Nomes no código: tabelas `collection_templates` e `collection_template_columns`
   18. **Deadlock no envio de e-mail**: o worker segurava o envio enquanto esperava o processo, e a exclusão fazia o inverso. Agora o worker confirma o resultado e só depois grava o evento, em outra transação. Se ele cair entre as duas, o evento se perde, e o resultado continua em `notifications`.
   19. **Designação contra encerramento**: designar e aceitar convite conferem o processo sob trava. Sem isso, uma pessoa entrava num processo que acabou de encerrar.
 - **Validação**: itens 2 a 6 decididos pelo usuário em 2026-12-09; os demais, pela equipe de backend em 2026-12-09 e 2026-12-10, sob a orientação de decidir sem pendência. Registrado em `specs/057-consolidation-deliberation/spec.md` (Clarifications).
+
+## Preferências de notificação (issue #66, Spec 058)
+
+### DECISÃO TÉCNICA
+
+- **Fonte**: a #66 pede contatos extras e escolha de avisos por categoria e canal. O RF033 pede notificações sobre solicitações, pendências, prazos, devolutivas e mudanças de status, e não fala em desligá-las.
+- **Conflito**: a verificação de contato depende de e-mail, e SMTP, WhatsApp e Telegram aguardam avaliação de orçamento. Desligar o aviso de tarefa poderia contrariar o RF033.
+- **Decisão**:
+  1. **Recorte**: a Spec 058 entrega só as preferências por categoria. A #66 continua aberta para os contatos.
+  2. **Categorias**: tarefas, andamento do processo, designações e bancada. Todas começam ligadas.
+  3. **Obrigatórios**: designações, pedido de esclarecimento, deliberação final e recuperação de senha.
+  4. **Uma chave por categoria**: vale para o alert e para o e-mail dele.
+  5. **RF033**: a tarefa continua na lista de pendências com o aviso desligado.
+  6. **Rastro**: o histórico das escolhas fica guardado, fora da linha do tempo, que outros participantes veem.
+- **Validação**: itens 1 a 4 decididos pelo usuário em 2026-12-11; 5 e 6, pela equipe de backend. Registrado em `specs/058-notification-preferences/spec.md` (Clarifications).
