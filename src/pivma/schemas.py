@@ -9,6 +9,7 @@ from pydantic import (
     EmailStr,
     Field,
     SerializerFunctionWrapHandler,
+    StrictBool,
     StringConstraints,
     TypeAdapter,
     field_validator,
@@ -2595,6 +2596,34 @@ class AlertListResponse(ListPage[AlertItem, AlertFilters]):
 
 class AlertReadAllResponse(BaseModel):
     updated: int = Field(description='Alerts que passaram a lidos')
+
+
+# ---------------------------------------------------------------------------
+# Spec 058 — Preferências de notificação
+# ---------------------------------------------------------------------------
+
+
+class NotificationCategory(BaseModel):
+    key: Literal['tasks', 'progress', 'assignments', 'bench'] = Field(
+        description='Categoria dos avisos'
+    )
+    enabled: bool = Field(description='A pessoa recebe os avisos dela')
+    mandatory: bool = Field(description='Não pode ser desligada')
+
+
+class NotificationPreferencesPublic(BaseModel):
+    categories: list[NotificationCategory] = Field(
+        description='As quatro categorias, sempre na mesma ordem'
+    )
+
+
+class NotificationPreferencesUpdate(BaseModel):
+    """Só o que muda; campo ausente ou nulo mantém a escolha."""
+
+    tasks: StrictBool | None = None
+    progress: StrictBool | None = None
+    bench: StrictBool | None = None
+    model_config = ConfigDict(extra='forbid')
 
 
 # ==========================================

@@ -63,9 +63,56 @@ vier `submission_return_review`.
   conclui a triagem, o seu alert continua lido ou não lido como estava.
 - Destinatários são calculados no momento do acontecimento. Quem ganha o
   cargo depois não recebe os alerts anteriores.
-- Cada pessoa do BraCVAM recebe o alert de toda triagem, designação e
-  homologação de todos os processos, cerca de onze por processo, porque o
-  perfil é global.
+- Quem desligou a categoria do alert não recebe, salvo os
+  [obrigatórios](#preferencias).
+- Cada pessoa do BraCVAM com a categoria de tarefas ligada recebe o alert de
+  toda triagem, designação e homologação de todos os processos, cerca de onze
+  por processo, porque o perfil é global.
+
+## Preferências
+
+Cada pessoa liga ou desliga os avisos por categoria. Quem nunca escolheu tem
+todas ligadas.
+
+| Categoria | `key` | `kind` | Dá para desligar |
+|---|---|---|---|
+| Tarefas | `tasks` | `task_opened` | Sim |
+| Andamento do processo | `progress` | `submission_status_changed`, `structure_approved`, `process_withdrawn`, `adhoc_evaluation_closed`, `clarification_answered` | Sim |
+| Andamento do processo | `progress` | `clarification_requested`, `final_deliberation_recorded` | Não |
+| Designações | `assignments` | `assignment_created`, `assignment_revoked`, `assignment_effectiveness_changed` | Não |
+| Bancada | `bench` | `laboratory_run_completed`, `laboratory_run_waived`, `sample_nonconformity_decided` | Sim |
+
+```bash
+curl -s "$API/notification-preferences" -H "Authorization: Bearer $TOKEN"
+curl -s -X PATCH "$API/notification-preferences" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"tasks": false}'
+```
+
+As duas rotas respondem com as quatro categorias, nesta ordem:
+
+```json
+{
+  "categories": [
+    {"key": "tasks", "enabled": false, "mandatory": false},
+    {"key": "progress", "enabled": true, "mandatory": false},
+    {"key": "assignments", "enabled": true, "mandatory": true},
+    {"key": "bench", "enabled": true, "mandatory": false}
+  ]
+}
+```
+
+- No `PATCH`, envie só o que muda. Campo ausente ou `null` mantém a escolha.
+- Com `mandatory: true`, mostre a chave travada. Enviar `assignments`, um
+  campo desconhecido ou um valor que não seja booleano responde
+  `422 validation_error`, e nada muda.
+- A escolha vale para os acontecimentos seguintes. Os alerts antigos e o
+  contador ficam, e religar não traz os que a pessoa perdeu.
+- A tarefa continua em `GET /tasks` com a categoria desligada.
+- A chave vale também para o [e-mail](notificacoes.md#preferencias) que
+  acompanha o alert.
+- Ninguém vê nem muda a preferência de outra pessoa, nem o Administrador. O
+  backend guarda o histórico das escolhas, fora da linha do tempo.
 
 ## O que os `params` nunca trazem
 

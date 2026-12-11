@@ -35,6 +35,7 @@ from tests.factories.institutional_factory import (
     InstitutionFactory,
     LaboratoryFactory,
 )
+from tests.factories.notification_preference_factory import turn_off
 from tests.factories.user_factory import UserFactory
 
 
@@ -1230,3 +1231,21 @@ async def test_inviting_own_email_converts_without_notifying(
     assert resp.json()['accepted_by'] == str(bracvam_id)
     assert await _assignment_alerts(session, process_id, bracvam_id) == 0
     assert await _kinds_queued(session, process_id) == []
+
+
+@pytest.mark.asyncio
+async def test_invite_email_ignores_the_notification_choice(
+    client, session, bracvam_user, email_invite_settings
+):
+    """Spec 058: o convite sai sempre, inclusive para quem já tem conta."""
+    process_id, account_id = await _planning_process_with_account(
+        client, session, bracvam_user, 'conta@exemplo.org'
+    )
+    await turn_off(session, await session.get_one(User, account_id))
+
+    resp = create_invite(
+        client, process_id, 'conta@exemplo.org', 'sponsor', channel='email'
+    )
+
+    assert resp.status_code == HTTPStatus.CREATED, resp.text
+    assert await _kinds_queued(session, process_id) == ['invite_email']

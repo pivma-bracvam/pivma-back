@@ -15,6 +15,11 @@ from tests.api.routers.test_sample_receipt_router import (
     lab_ready,
     register,
 )
+from tests.factories.alert_factory import alerts_for
+from tests.factories.notification_preference_factory import (
+    switch_between_channels,
+    turn_off,
+)
 from tests.factories.sample_factory import assign_lab
 
 DECISION_EMAIL = 'sample_receipt_decision_email'
@@ -22,11 +27,21 @@ GUIDANCE = 'Descarte o frasco antigo como resíduo químico.'
 JUSTIFICATION = 'Segredo do Grupo de Seleção.'
 
 
-async def _decided(session, client, decision='resend'):
-    """Lab 0 com dois analistas registra um frasco avariado; Ricardo decide."""
+async def _decided(
+    session, client, decision='resend', muted=None, prepare=None
+):
+    """Lab 0 com dois analistas registra um frasco avariado; Ricardo decide.
+
+    Com `muted`, o segundo analista desliga essa categoria de aviso.
+    `prepare` recebe esse analista antes da decisão.
+    """
     ctx = await lab_ready(session, client)
     assignment = await assign_lab(session, ctx.process_id, ctx.labs[0])
     ctx.second_analyst = await session.get(User, assignment.user_id)
+    if muted is not None:
+        await turn_off(session, ctx.second_analyst, muted)
+    if prepare is not None:
+        prepare(ctx.second_analyst)
     response = register(
         client, ctx.process_id, ctx.codes[0], package_state='damaged'
     )
@@ -113,3 +128,53 @@ async def test_without_email_channel_decision_is_saved_and_nothing_queued(
     assert queued == 0
     assert ctx.decided['status'] == 'RESOLVED'
     assert ctx.decided['lab_guidance'] == GUIDANCE
+
+
+@pytest.mark.parametrize(
+    ('category', 'second_receives'), [('bench', False), ('tasks', True)]
+)
+@pytest.mark.asyncio
+async def test_decision_email_follows_bench(
+    session, client, email_invite_settings, category, second_receives
+):
+    """Spec 058: a decisão é de bancada, e não de tarefas."""
+    ctx = await _decided(session, client, muted=category)
+
+    recipients = {n.recipient for n in await _decision_emails(session)}
+
+    expected = {ctx.lab_users[0].email}
+    if second_receives:
+        expected.add(ctx.second_analyst.email)
+    assert recipients == expected
+
+
+@pytest.mark.parametrize(
+    'starts_on', [True, False], ids=['turned_off', 'turned_on']
+)
+@pytest.mark.asyncio
+async def test_choice_switched_midway_keeps_alert_and_email_together(
+    session, client, email_invite_settings, monkeypatch, starts_on
+):
+    """Spec 058: a decisão usa a mesma escolha nos dois canais."""
+    kind = 'sample_nonconformity_decided'
+
+    def switch(analyst):
+        switch_between_channels(
+            monkeypatch,
+            'alert_process',
+            analyst,
+            'bench',
+            enabled=not starts_on,
+            kind=kind,
+        )
+
+    ctx = await _decided(
+        session, client, muted=None if starts_on else 'bench', prepare=switch
+    )
+
+    analyst = ctx.second_analyst
+    alerted = bool(await alerts_for(session, analyst, kind))
+    emailed = analyst.email in {
+        n.recipient for n in await _decision_emails(session)
+    }
+    assert (alerted, emailed) == (starts_on, starts_on)

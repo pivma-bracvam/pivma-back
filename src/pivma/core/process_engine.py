@@ -53,6 +53,11 @@ from pivma.core.database.models import (
     Task,
     User,
 )
+from pivma.core.notification_preference_service import (
+    TASKS,
+    EmailRecipients,
+    email_recipients,
+)
 from pivma.core.settings import Settings
 from pivma.notifications.channels import email_channel_available
 from pivma.notifications.renderers import SUBMISSION_RETURNED_EMAIL
@@ -3607,28 +3612,32 @@ async def _latest_submission_run_number(
     )
 
 
-async def _active_proponent_emails(
+async def _return_email_recipients(
     session: AsyncSession, process_id: UUID
-) -> list[str]:
-    return list(
-        await session.scalars(
-            select(User.email)
-            .join(Assignment, Assignment.user_id == User.id)
-            .where(
-                Assignment.process_instance_id == process_id,
-                Assignment.role_key == PROPONENT_ROLE_KEY,
-                Assignment.revoked_at.is_(None),
-                Assignment.deleted_at.is_(None),
-                User.deleted_at.is_(None),
-            )
-            .distinct()
-            .order_by(User.email)
+) -> EmailRecipients:
+    return await email_recipients(
+        session,
+        TASKS,
+        select(User.id, User.email)
+        .join(Assignment, Assignment.user_id == User.id)
+        .where(
+            Assignment.process_instance_id == process_id,
+            Assignment.role_key == PROPONENT_ROLE_KEY,
+            Assignment.revoked_at.is_(None),
+            Assignment.deleted_at.is_(None),
+            User.deleted_at.is_(None),
         )
+        .distinct()
+        .order_by(User.email),
     )
 
 
 async def _enqueue_return_emails(
-    session: AsyncSession, run: ActivityRun, task: Task, process_id: UUID
+    session: AsyncSession,
+    run: ActivityRun,
+    task: Task,
+    process_id: UUID,
+    emails: list[str],
 ) -> None:
     """Pede o aviso de devolução na transação do retorno (Spec 046)."""
     settings = Settings()
@@ -3642,7 +3651,7 @@ async def _enqueue_return_emails(
         'source': run.execution_reason,
         'due_date': task.due_date.isoformat() if task.due_date else None,
     }
-    for email in await _active_proponent_emails(session, process_id):
+    for email in emails:
         await enqueue_notification(
             session,
             settings,
@@ -3711,7 +3720,8 @@ async def open_return_review(
     session.add(task)
     # Sem autor: os destinatários são proponentes, e a IA grava o proponente
     # como autor de auditoria (Spec 047, research R5).
-    await alert_service.alert_task_opened(session, task, None)
+    emails, wants = await _return_email_recipients(session, process_id)
+    await alert_service.alert_task_opened(session, task, None, wants=wants)
 
     act.status = 'IN_PROGRESS'
     act.blocked_reason = None
@@ -3725,7 +3735,7 @@ async def open_return_review(
             context_data={'source': source, 'run_number': run.run_number},
         )
     )
-    await _enqueue_return_emails(session, run, task, process_id)
+    await _enqueue_return_emails(session, run, task, process_id, emails)
     return run.run_number
 
 

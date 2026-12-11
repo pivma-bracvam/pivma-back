@@ -66,4 +66,6 @@ Todos os filtros e valores estão em
 
 `GET /tasks` não diz o que o usuário já viu. Para isso, use a caixa de
 [alerts](../explicacao/alertas.md): cada tarefa nova gera um `task_opened`
-com destino na tarefa, e `unread_count` mostra quantos faltam ler.
+com destino na tarefa, e `unread_count` mostra quantos faltam ler. Quem
+[desligou os avisos de tarefa](../explicacao/alertas.md#preferencias) vê a
+tarefa nova só aqui, em `GET /tasks`.

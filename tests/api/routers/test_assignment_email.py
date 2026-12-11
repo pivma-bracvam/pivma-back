@@ -23,6 +23,7 @@ from tests.api.routers.test_participant_router import (
     revoke_participant,
 )
 from tests.conftest import email_settings
+from tests.factories.notification_preference_factory import turn_off
 from tests.factories.user_factory import UserFactory
 
 
@@ -205,3 +206,22 @@ async def test_revocation_without_email_records_no_cancellation(
         )
     )
     assert cancelled is None
+
+
+@pytest.mark.asyncio
+async def test_designation_ignores_the_notification_choice(
+    session, client, user, other_user, use_settings
+):
+    """Spec 058: designação é aviso obrigatório."""
+    use_settings(email_settings())
+    process = await _manager_and_process(session, client, user)
+    await turn_off(session, other_user)
+
+    created = create_participant(client, process.id, other_user.id, 'sponsor')
+
+    assert created.status_code == HTTPStatus.CREATED, created.text
+    [email] = await assignment_emails(session, process.id)
+    assert email.recipient == other_user.email
+    assert (
+        len(await assignment_alerts(session, process.id, other_user.id)) == 1
+    )

@@ -65,6 +65,12 @@ async def avaliacao_encerrada(session, client, bracvam_user):
 async def estudo_pronto(session, client, bracvam_user):
     """Síntese de Carla enviada e amostras destinadas: falta deliberar."""
     team = await avaliacao_encerrada(session, client, bracvam_user)
+    preparar_deliberacao(client, team)
+    return team
+
+
+def preparar_deliberacao(client, team):
+    """A síntese e a destinação das amostras, que abrem a deliberação."""
     authenticate(client, team.manager)
     ok(save_consolidation(client, team.process_id))
     ok(submit_consolidation(client, team.process_id))
@@ -78,7 +84,6 @@ async def estudo_pronto(session, client, bracvam_user):
             ),
             HTTPStatus.CREATED,
         )
-    return team
 
 
 def _avisos(client):

@@ -2467,6 +2467,46 @@ class EvaluationTestRun(AuditMixin):
 
 
 # ---------------------------------------------------------------------------
+# Spec 058 — Preferências de notificação
+# ---------------------------------------------------------------------------
+
+
+@table_registry.mapped_as_dataclass
+class NotificationPreference(AuditMixin):
+    """Escolha de uma pessoa para uma categoria de aviso.
+
+    A linha ativa é a escolha; sem linha, a categoria está ligada. As
+    excluídas são o histórico.
+    """
+
+    __tablename__ = 'notification_preferences'
+
+    id: Mapped[UUID] = mapped_column(
+        init=False,
+        primary_key=True,
+        insert_default=uuid4,
+        default_factory=uuid4,
+    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey('users.id'))
+    category: Mapped[str] = mapped_column(String(16))
+    enabled: Mapped[bool] = mapped_column(Boolean)
+
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('tasks', 'progress', 'bench')",
+            name='ck_notification_preferences_category',
+        ),
+        Index(
+            'uq_notification_preferences_active',
+            'user_id',
+            'category',
+            unique=True,
+            postgresql_where=column('deleted_at').is_(None),
+        ),
+    )
+
+
+# ---------------------------------------------------------------------------
 # Spec 036 — Base de notificações
 # ---------------------------------------------------------------------------
 
