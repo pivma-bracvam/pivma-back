@@ -35,10 +35,11 @@ o mais antigo.
 | `mine` | `true`: só onde o usuário tem o cargo `proponent` ativo | `false` |
 | `role` | um cargo do catálogo: só onde o usuário tem esse cargo efetivo | todos |
 | `submission_state` | `draft`, `submitted` | todos |
+| `verdict` | `validated`, `validated_with_restrictions`, `not_validated` | todos |
 
 `draft` traz as submissões que nunca foram enviadas. `submitted` traz as que
 foram enviadas ao menos uma vez, inclusive as devolvidas pela triagem ou pela
-IA. Os filtros se combinam e `filters_applied` devolve os quatro. Valor
+IA. Os filtros se combinam e `filters_applied` devolve todos. Valor
 inválido responde `422`.
 
 Cada item traz também `current_phase`, `open_activity_count` e `my_roles`,

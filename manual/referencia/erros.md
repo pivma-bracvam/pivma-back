@@ -84,6 +84,9 @@ cada grupo).
 | 409 | `adhoc_evaluation_closed` | Escrever na avaliação do Comitê ad hoc ou encerrá-la depois do encerramento |
 | 409 | `adhoc_evaluation_in_progress` | Ler os pareceres ad hoc ou baixar um PDF de parecer antes do encerramento |
 | 409 | `adhoc_opinion_missing` | Encerrar a avaliação do Comitê ad hoc sem nenhum parecer enviado |
+| 409 | `quorum_not_reached` | Escrever na consolidação ou pedir esclarecimento antes de a avaliação do Comitê ad hoc encerrar |
+| 409 | `consolidation_submitted` | Salvar, enviar ou pedir esclarecimento depois do envio da consolidação |
+| 409 | `clarification_answered` | Segunda resposta ao mesmo pedido de esclarecimento |
 | 409 | `adhoc_evaluator_permission_conflict` | Designar `adhoc_evaluator` a quem tem perfil de acesso com permissão; conceder perfil com permissão a quem é parecerista ad hoc em processo em andamento, ou dar permissão a um perfil dele; rota do comitê usada por parecerista com permissão |
 | 409 | `pending_invites` | Declarar concluída a atribuição de um cargo com convite pendente |
 | 409 | `role_without_designation` | Declarar concluída a atribuição de um cargo sem designação ativa |
@@ -105,6 +108,8 @@ cada grupo).
 | 422 | `invalid_point` | Reprovar na homologação uma atividade que não é ponto dela |
 | 422 | `invalid_results_file` | Arquivo de resultados ilegível, sem cabeçalho ou com mais de 10.000 linhas de dados |
 | 422 | `invalid_opinion_file` | PDF do parecer ad hoc sem a assinatura `%PDF-` |
+| 422 | `invalid_report_file` | Relatório da deliberação final sem a assinatura `%PDF-` |
+| 422 | `invalid_recipient` | Pedido de esclarecimento a quem não tem designação efetiva no processo, a quem pede ou a cargo de revisão cega |
 | 422 | `invalid_mtr_file` | MTR sem a assinatura `%PDF-` |
 | 422 | `mass_balance_mismatch` | Frasco em que consumido mais destinado difere do recebido (com `fields`, `field: items.<i>`) |
 | 422 | `inventory_mismatch` | Destinação com frasco do inventário ausente, código repetido ou código que o laboratório não recebeu |

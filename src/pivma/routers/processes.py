@@ -24,6 +24,7 @@ from pivma.core.authorization import (
     user_cargos,
 )
 from pivma.core.collection_template_service import link_to_process
+from pivma.core.consolidation_service import CLARIFICATION_SUBJECT
 from pivma.core.database.models import (
     ActivityInstance,
     ActivityRun,
@@ -36,6 +37,7 @@ from pivma.core.database.models import (
     ProcessTemplateVersion,
 )
 from pivma.core.database.models import User as UserModel
+from pivma.core.deliberation_service import verdict_clause, verdicts
 from pivma.core.errors import (
     api_error,
     domain_error,
@@ -111,6 +113,7 @@ from pivma.schemas import (
     TimelineEvent,
     TimelineListResponse,
     UpdateFormTemplateRequest,
+    Verdict,
 )
 
 logger = logging.getLogger(__name__)
@@ -155,6 +158,7 @@ NOTIFICATION_EVENT_TYPES = frozenset({
 PARTICIPANT_NOTIFICATION_SUBJECTS = frozenset({
     INVITE_SUBJECT,
     ASSIGNMENT_SUBJECT,
+    CLARIFICATION_SUBJECT,
 })
 
 
@@ -628,6 +632,7 @@ async def list_processes(  # noqa: PLR0913, PLR0917
     mine: bool = False,
     role: ParticipantRole | None = None,
     submission_state: SubmissionState | None = None,
+    verdict: Verdict | None = None,
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
@@ -651,6 +656,8 @@ async def list_processes(  # noqa: PLR0913, PLR0917
         stmt = stmt.where(role_process_clause(current_user.id, role))
     if submission_state:
         stmt = stmt.where(submission_state_clause(submission_state))
+    if verdict:
+        stmt = stmt.where(verdict_clause(verdict))
 
     items, total = await paginate_query(
         session,
@@ -666,6 +673,7 @@ async def list_processes(  # noqa: PLR0913, PLR0917
     templates = await template_refs(
         session, (process.template_version_id for process in items)
     )
+    verdict_by_process = await verdicts(session, [p.id for p in items])
     # Andamento da página em lote: três consultas, sem uma por item.
     cargos = await global_cargos(session, current_user.id)
     mine_by_process = await viewer_assignments(
@@ -691,6 +699,7 @@ async def list_processes(  # noqa: PLR0913, PLR0917
                 started_at=process.started_at,
                 closed_at=process.closed_at,
                 closure_reason=process.closure_reason,
+                verdict=verdict_by_process.get(process.id),
                 collection_template_id=process.collection_template_id,
                 available_actions=await available_lifecycle_actions(
                     session, process, current_user.id
@@ -712,6 +721,7 @@ async def list_processes(  # noqa: PLR0913, PLR0917
             mine=mine,
             role=role,
             submission_state=submission_state,
+            verdict=verdict,
         ),
         sort=SortApplied(by='created_at', order='desc'),
     )
@@ -743,6 +753,7 @@ async def get_process(id: UUID, session: Session, current_user: CurrentUser):
         started_at=p.started_at,
         closed_at=p.closed_at,
         closure_reason=p.closure_reason,
+        verdict=(await verdicts(session, [p.id])).get(p.id),
         collection_template_id=p.collection_template_id,
         available_actions=await available_lifecycle_actions(
             session, p, current_user.id

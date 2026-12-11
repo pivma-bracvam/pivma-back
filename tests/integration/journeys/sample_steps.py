@@ -225,5 +225,6 @@ def register_substance(client, process_id, payload) -> dict:
 
 def my_tasks(client, process_id) -> dict:
     """Tarefas visíveis ao usuário, por atividade: a última de cada uma."""
-    data = ok(client.get('/tasks', params={'process_id': process_id}))['data']
+    params = {'process_id': process_id, 'per_page': 100}
+    data = ok(client.get('/tasks', params=params))['data']
     return {task['activity_key']: task for task in data}

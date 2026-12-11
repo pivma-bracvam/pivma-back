@@ -155,9 +155,12 @@ reabertura dos resultados de um laboratório devolve a avaliação a
 `BLOCKED`, e a confirmação seguinte abre uma execução nova. Veja
 [Avaliar como Comitê ad hoc](../guias/avaliar-como-comite-ad-hoc.md).
 
-`adhoc_evaluation` é a última atividade dos templates. Nenhuma atividade de
-estatística ou de consolidação vem depois dela. Depois do encerramento, o
-processo continua `OPEN`.
+Encerrada a avaliação, o Grupo Gestor escreve a síntese dos pareceres
+(`technical_consolidation`). Com a síntese enviada e as amostras de todos os
+laboratórios destinadas, o BraCVAM ou o Grupo Gestor registra a deliberação
+final (`final_deliberation`), que encerra o processo. A reabertura dos
+resultados bloqueia as duas. Veja
+[Concluir a avaliação](../guias/concluir-a-avaliacao.md).
 
 ## Encerramento
 
@@ -165,9 +168,9 @@ processo continua `OPEN`.
 |---|---|---|
 | Rejeitar na triagem | BraCVAM | `CLOSED` |
 | Desistir na revisão do retorno | Proponente | `CLOSED` |
+| Deliberar | BraCVAM ou Grupo Gestor, sem conflito de interesse | `CLOSED`, com o resultado em `verdict`; fases concluídas |
 | Excluir | Proponente ou Admin/BraCVAM, com o processo `OPEN` | `CANCELLED`; fases, atividades, execuções, tarefas e pré-avaliações abertas são canceladas; documentos ficam |
 | Arquivar | Quem tem `triage.review`, sem conflito de interesse | `ARCHIVED`, a partir de `CLOSED` ou `CANCELLED` |
 
-Processo encerrado não aceita mutações (`409`). Nenhuma ação encerra o
-processo por conclusão da validação: os únicos caminhos para `CLOSED` são a
-rejeição na triagem e a desistência do proponente.
+Processo encerrado não aceita mutações (`409`), fora a publicação do método
+pelo BraCVAM.

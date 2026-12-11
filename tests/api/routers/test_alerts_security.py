@@ -27,6 +27,15 @@ from tests.factories.adhoc_evaluation_factory import (
     submit_opinion,
 )
 from tests.factories.alert_factory import alerts_for
+from tests.factories.conclusion_factory import (
+    answer_clarification,
+    closed_evaluation,
+    deliberate,
+    dispose_samples,
+    request_clarification,
+    save_consolidation,
+    submit_consolidation,
+)
 from tests.factories.laboratory_run_factory import (
     freeze_samples,
     frozen_lab_process,
@@ -200,6 +209,9 @@ ALLOWED_PARAMS = {
         'reason',
         'submitted_count',
     },
+    alert_service.CLARIFICATION_REQUESTED: PROCESS_KEYS,
+    alert_service.CLARIFICATION_ANSWERED: PROCESS_KEYS,
+    alert_service.FINAL_DELIBERATION_RECORDED: {*PROCESS_KEYS, 'verdict'},
 }
 
 
@@ -291,6 +303,35 @@ async def test_adhoc_evaluation_alerts_carry_only_their_kind_keys(
     assert {a.kind for a in alerts} >= {
         alert_service.TASK_OPENED,
         alert_service.ADHOC_EVALUATION_CLOSED,
+    }
+
+
+@pytest.mark.asyncio
+async def test_conclusion_alerts_carry_only_their_kind_keys(
+    session, client, tmp_path, monkeypatch
+):
+    """Spec 057: pedido de esclarecimento, resposta e deliberação final."""
+    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+    ctx = await closed_evaluation(client, session)
+    authenticate(client, ctx.group_manager)
+    asked = request_clarification(client, ctx.process_id, ctx.lab_users[0])
+    authenticate(client, ctx.lab_users[0])
+    answer_clarification(client, ctx.process_id, asked.json()['id'])
+    authenticate(client, ctx.group_manager)
+    save_consolidation(client, ctx.process_id)
+    submit_consolidation(client, ctx.process_id)
+    for index in range(len(ctx.labs)):
+        dispose_samples(client, ctx, index)
+    authenticate(client, ctx.group_manager)
+    deliberate(client, ctx.process_id)
+
+    alerts = await _process_alerts(session, ctx.process_id)
+
+    _assert_fixed_keys(alerts)
+    assert {a.kind for a in alerts} >= {
+        alert_service.CLARIFICATION_REQUESTED,
+        alert_service.CLARIFICATION_ANSWERED,
+        alert_service.FINAL_DELIBERATION_RECORDED,
     }
 
 

@@ -7,9 +7,7 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
-from alembic.script import ScriptDirectory
 from sqlalchemy.exc import IntegrityError
 
 from pivma.core.database.models import table_registry
@@ -82,13 +80,6 @@ async def _insert_opinion(engine, **overrides):
         ':classification, :justification, :submitted_at, :deleted_at)',
         params,
     )
-
-
-def test_is_the_single_head_after_the_previous():
-    script = ScriptDirectory.from_config(Config('alembic.ini'))
-
-    assert script.get_heads() == [REVISION]
-    assert script.get_revision(REVISION).down_revision == PREVIOUS
 
 
 @pytest.mark.asyncio

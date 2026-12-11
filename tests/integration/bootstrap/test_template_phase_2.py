@@ -30,13 +30,12 @@ TEMPLATE_FILES = {
     'validated_method_dossier': '04_validated_method_dossier.yaml',
     'test_short_form': '05_test_short_form.yaml',
 }
-# Versões atuais dos YAML (a Spec 055 publicou a última).
-# Versões publicadas pela Spec 056.
+# Versões publicadas pela Spec 057.
 NEW_VERSIONS = {
-    'pre_validated_method': 10,
-    'scope_extension': 10,
-    'me_too_validation': 10,
-    'validated_method_dossier': 12,
+    'pre_validated_method': 11,
+    'scope_extension': 11,
+    'me_too_validation': 11,
+    'validated_method_dossier': 13,
 }
 PHASE_2 = 'phase_2_role_assignment'
 PLAN = 'statistical_plan'

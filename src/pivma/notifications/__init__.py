@@ -8,6 +8,7 @@ requisição, pelo canal escolhido na configuração.
 from pivma.notifications.service import (
     ChannelUnavailableError,
     cancel_pending_notifications,
+    cancel_process_notifications,
     enqueue_notification,
     latest_by_subject,
 )
@@ -15,6 +16,7 @@ from pivma.notifications.service import (
 __all__ = [
     'ChannelUnavailableError',
     'cancel_pending_notifications',
+    'cancel_process_notifications',
     'enqueue_notification',
     'latest_by_subject',
 ]

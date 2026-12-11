@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Collection
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
@@ -80,22 +81,26 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 async def lock_accounts(
-    session: AsyncSession, actor: User, target_id: UUID | None = None
+    session: AsyncSession,
+    actor: User,
+    target_id: UUID | None = None,
+    referenced_ids: Collection[UUID] = (),
 ) -> User | None:
     """Trava as contas de uma escrita de RBAC antes de qualquer perfil.
 
-    A conta alterada fica em `FOR UPDATE` e a do autor em `FOR KEY SHARE`,
-    na ordem dos ids, a mesma em toda rota que trava um perfil ou o
-    Administrador (Spec 056, FR-028). A chave estrangeira de autoria pede
-    esse `KEY SHARE` depois; tomá-lo aqui evita esperá-lo segurando um
-    perfil.
+    A conta alterada fica em `FOR UPDATE`; a do autor e as de
+    `referenced_ids`, que a escrita vai referenciar, em `FOR KEY SHARE`.
+    Todas na ordem dos ids, a mesma em toda rota que trava um perfil ou o
+    Administrador (Spec 056, FR-028). A chave estrangeira pede esse
+    `KEY SHARE` depois; tomá-lo aqui evita esperá-lo segurando um perfil
+    (Spec 057, FR-016).
 
     Retorna a conta alterada, mesmo inativa, ou `None` se não existir.
     Responde `401` se o autor foi desativado enquanto esperava, como na
     próxima requisição dele.
     """
     target = None
-    for user_id in sorted({actor.id, target_id} - {None}):
+    for user_id in sorted({actor.id, target_id, *referenced_ids} - {None}):
         query = (
             select(User)
             .where(User.id == user_id)
@@ -106,7 +111,9 @@ async def lock_accounts(
         if user_id == target_id:
             target = await session.scalar(query.with_for_update())
         else:
-            await session.scalar(query.with_for_update(key_share=True))
+            await session.scalar(
+                query.with_for_update(read=True, key_share=True)
+            )
     # `populate_existing` relê o autor, que já está na sessão.
     if actor.deleted_at is not None:
         raise not_authenticated()

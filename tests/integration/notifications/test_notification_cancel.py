@@ -7,12 +7,17 @@ import pytest
 from pivma.notifications.channels import PermanentDeliveryError
 from pivma.notifications.service import (
     cancel_pending_notifications,
+    cancel_process_notifications,
     enqueue_notification,
 )
 from pivma.notifications.worker import process_next
+from tests.factories.process_retirement_factory import (
+    ProcessRetirementFactory,
+)
+from tests.factories.sample_factory import _user
 
 
-async def _enqueue(session, settings, kind, subject):
+async def _enqueue(session, settings, kind, subject, process_id=None):
     notification = await enqueue_notification(
         session,
         settings,
@@ -22,6 +27,7 @@ async def _enqueue(session, settings, kind, subject):
         payload={'subject': 'Olá', 'body': 'x'},
         actor_id=None,
         subject=subject,
+        process_instance_id=process_id,
     )
     await session.commit()
     return notification
@@ -61,3 +67,45 @@ async def test_cancel_only_affects_pending_notifications_of_the_subject(
     assert finished.error_code == 'smtp_permanent'
     assert untouched.status == 'pending'
     assert untouched.payload_encrypted is not None
+
+
+@pytest.mark.asyncio
+async def test_cancel_of_a_process_reaches_every_subject_of_it_only(
+    session, notification_settings, echo_kind
+):
+    factory = ProcessRetirementFactory(session)
+    deleted = await factory.draft(await _user(session))
+    other = await factory.draft(await _user(session))
+    designation, invite, elsewhere = [
+        await _enqueue(
+            session,
+            notification_settings,
+            echo_kind,
+            (subject, uuid4()),
+            process.id,
+        )
+        for subject, process in (
+            ('participant_assignment', deleted),
+            ('role_assignment_invite', deleted),
+            ('participant_assignment', other),
+        )
+    ]
+
+    cancelled = await cancel_process_notifications(
+        session,
+        process_id=deleted.id,
+        reason='process_deleted',
+        actor_id=None,
+    )
+    await session.commit()
+
+    assert cancelled == len([designation, invite])
+    for item in (designation, invite, elsewhere):
+        await session.refresh(item)
+    for item in (designation, invite):
+        assert (item.status, item.error_code) == (
+            'cancelled',
+            'process_deleted',
+        )
+        assert item.payload_encrypted is None
+    assert elsewhere.status == 'pending'

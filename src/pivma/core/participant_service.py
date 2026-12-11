@@ -77,6 +77,29 @@ def _role_already_held(role_key: str | None) -> ConflictError:
     return ConflictError(message, code='role_already_held')
 
 
+async def lock_open_process(
+    session: AsyncSession, process_id: UUID, message: str
+) -> None:
+    """Recusa processo encerrado ou excluído, com a trava em `KEY SHARE`.
+
+    É a trava que as chaves estrangeiras da designação e do evento já pedem
+    no `INSERT`, tomada antes da checagem: sem ela, a equipe mudaria num
+    processo que a deliberação final acabou de encerrar (Spec 057, research
+    R9). Uma trava mais forte daria deadlock com o catálogo
+    institucional, que trava a designação e depois grava no processo.
+    """
+    status = await session.scalar(
+        select(ProcessInstance.status)
+        .where(
+            ProcessInstance.id == process_id,
+            ProcessInstance.deleted_at.is_(None),
+        )
+        .with_for_update(read=True, key_share=True)
+    )
+    if status is None or status in IMMUTABLE_PROCESS_STATUSES:
+        raise ConflictError(message, code='process_closed')
+
+
 def _assignment_event_context(
     assignment: Assignment, *, result: str, source: str
 ) -> dict:
@@ -119,6 +142,11 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
         raise ConflictError('Usuário inativo.', code='inactive_entity')
     # Guardados antes do flush: o rollback expira os objetos da sessão.
     process_id = process.id
+    await lock_open_process(
+        session,
+        process_id,
+        'Processo encerrado não aceita novos participantes.',
+    )
     held = await _active_role_key(session, process_id, user_id)
     if held is not None:
         raise _role_already_held(held)

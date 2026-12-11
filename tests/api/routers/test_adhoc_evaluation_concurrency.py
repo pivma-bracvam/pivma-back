@@ -9,12 +9,13 @@ encerramento acontece uma vez só.
 """
 
 import asyncio
+from datetime import datetime
 from http import HTTPStatus
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma import app
@@ -32,8 +33,10 @@ from pivma.core.database.models import (
     Assignment,
     AuditEvent,
     BlindLabel,
+    User,
     UserAccessProfile,
 )
+from pivma.routers.users import deactivate_user
 from tests.api.routers.test_participant_concurrency import run_concurrently
 from tests.api.routers.test_sample_receipt_concurrency import (
     _headers,  # noqa: PLC2701
@@ -44,6 +47,7 @@ from tests.factories.adhoc_evaluation_factory import (
     EVALUATOR,
     administrator,
     evaluation_process,
+    evaluation_run,
     participants_manager,
     url,
 )
@@ -858,3 +862,130 @@ def test_profile_edit_and_designation_of_an_administrator_never_deadlock(
             assert _code(designate) == 'adhoc_evaluator_permission_conflict'
     finally:
         asyncio.run(_truncate(engine))
+
+
+WAITING_FOR_LOCK = text(
+    'SELECT count(*) FROM pg_stat_activity '
+    "WHERE wait_event_type = 'Lock' AND datname = current_database()"
+)
+
+
+async def _until_waiting(engine, count):
+    """Espera até `count` transações estarem paradas numa trava."""
+    async with asyncio.timeout(5):
+        while True:
+            async with engine.connect() as connection:
+                if await connection.scalar(WAITING_FOR_LOCK) >= count:
+                    return
+            await asyncio.sleep(0.05)
+
+
+async def _deactivate_as(engine, admin, target):
+    async with AsyncSession(engine, expire_on_commit=False) as session:
+        actor = await session.get(User, admin.id)
+        await deactivate_user(target.id, session, actor, None)
+
+
+@pytest.mark.parametrize('role', ['group_manager', 'study_manager'])
+@pytest.mark.asyncio
+async def test_deactivating_evaluator_and_recipient_never_deadlock(
+    engine, role
+):
+    """Spec 057, FR-016: a saída do último parecerista pendente encerra a
+    avaliação e avisa a gestão, enquanto outro administrador desativa quem
+    receberia o aviso. O perfil Administrador fica preso até as duas
+    desativações terem travado as contas delas."""
+    try:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            ctx = await evaluation_process(session)
+            first_admin = await administrator(session)
+            profile_id = await session.scalar(
+                select(AccessProfile.id).where(
+                    AccessProfile.system_key == 'administrator'
+                )
+            )
+            second_admin = await _user(session)
+            session.add(
+                UserAccessProfile(
+                    user_id=second_admin.id, profile_id=profile_id
+                )
+            )
+            sender, pending = ctx.evaluators
+            run = await evaluation_run(session, ctx.process_id)
+            session.add(
+                AdhocOpinion(
+                    process_instance_id=ctx.process_id,
+                    activity_run_id=run.id,
+                    evaluator_user_id=sender.id,
+                    status='SUBMITTED',
+                    submitted_at=datetime(2026, 12, 10),
+                    **OPINION,
+                )
+            )
+            await session.commit()
+        recipient = getattr(ctx, role)
+
+        async with AsyncSession(engine) as holder:
+            await holder.execute(
+                select(AccessProfile.id)
+                .where(AccessProfile.id == profile_id)
+                .with_for_update()
+            )
+            closing = asyncio.create_task(
+                _deactivate_as(engine, first_admin, pending)
+            )
+            await _until_waiting(engine, 1)
+            leaving = asyncio.create_task(
+                _deactivate_as(engine, second_admin, recipient)
+            )
+            await _until_waiting(engine, 2)
+            await holder.rollback()
+        results = await asyncio.gather(
+            closing, leaving, return_exceptions=True
+        )
+
+        assert [r for r in results if isinstance(r, BaseException)] == []
+        async with AsyncSession(engine) as session:
+            active = await session.scalars(
+                select(User.id).where(
+                    User.id.in_([pending.id, recipient.id]),
+                    User.deleted_at.is_(None),
+                )
+            )
+            assert active.all() == []
+        [event] = await _closed_events(engine, ctx)
+        assert event.context_data['reason'] == 'all_submitted'
+    finally:
+        await _truncate(engine)
+
+
+@pytest.mark.asyncio
+async def test_deactivation_does_not_wait_for_a_plain_update_of_the_author(
+    engine,
+):
+    """A conta de quem desativa trava em `KEY SHARE`, que convive com a
+    trava de um `UPDATE` comum (`FOR NO KEY UPDATE`) da mesma conta."""
+    try:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            admin = await administrator(session)
+            target = await _user(session)
+
+        async with AsyncSession(engine) as holder:
+            await holder.execute(
+                select(User.id)
+                .where(User.id == admin.id)
+                .with_for_update(key_share=True)
+            )
+            async with asyncio.timeout(5):
+                await _deactivate_as(engine, admin, target)
+            await holder.rollback()
+
+        async with AsyncSession(engine) as session:
+            deleted_at = await session.scalar(
+                select(User.deleted_at)
+                .where(User.id == target.id)
+                .execution_options(skip_soft_delete_filter=True)
+            )
+            assert deleted_at is not None
+    finally:
+        await _truncate(engine)

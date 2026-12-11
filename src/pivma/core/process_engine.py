@@ -58,6 +58,7 @@ from pivma.notifications.channels import email_channel_available
 from pivma.notifications.renderers import SUBMISSION_RETURNED_EMAIL
 from pivma.notifications.service import (
     cancel_pending_notifications,
+    cancel_process_notifications,
     enqueue_notification,
 )
 
@@ -361,6 +362,12 @@ async def delete_process(
     previous_status = process.status
     counts = await _cancel_pending_children(session, process, user_id)
     await _cancel_return_emails(session, process.id, user_id)
+    await cancel_process_notifications(
+        session,
+        process_id=process.id,
+        reason='process_deleted',
+        actor_id=user_id,
+    )
     process.status = STATUS_CANCELLED
     process.closed_at = utc_now()
     process.set_update_audit(user_id)

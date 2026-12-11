@@ -44,7 +44,7 @@ async def _proponent_with_process(client, session):
     expected = {
         'key': 'pre_validated_method',
         'name': template.name,
-        'version': 10,  # versão publicada pela Spec 056
+        'version': 11,  # versão publicada pela Spec 057
     }
     return created.json(), expected
 

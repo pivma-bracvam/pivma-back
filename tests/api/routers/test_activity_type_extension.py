@@ -140,6 +140,8 @@ async def test_template_detail_defaults_activity_type_for_legacy_templates(
                     'results_upload',
                     'sample_disposal',
                     'adhoc_evaluation',
+                    'technical_consolidation',  # Spec 057
+                    'final_deliberation',
                 }:
                     expected = activity['key']
                 else:
@@ -169,8 +171,8 @@ async def test_role_assignment_activities_unlock_on_triage_approval(
     )
     assert resp.status_code == HTTPStatus.CREATED
     process_id = resp.json()['id']
-    # A Spec 056 publicou a versão 12 do template 4.
-    assert resp.json()['template']['version'] == 12
+    # A Spec 057 publicou a versão 13 do template 4.
+    assert resp.json()['template']['version'] == 13
 
     client.post(
         f'/processes/{process_id}/activities/proposal_submission/form',

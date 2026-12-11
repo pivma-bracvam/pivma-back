@@ -117,9 +117,9 @@ FILE_NOT_FOUND = 'Arquivo não encontrado.'
 
 
 async def _activity(
-    session: AsyncSession, process_id: UUID
+    session: AsyncSession, process_id: UUID, key: str
 ) -> ActivityInstance | None:
-    """Atividade da avaliação do processo não excluído."""
+    """Atividade `key` do processo não excluído."""
     return await session.scalar(
         select(ActivityInstance)
         .join(
@@ -128,7 +128,7 @@ async def _activity(
         )
         .where(
             ActivityInstance.process_instance_id == process_id,
-            ActivityInstance.key == ACTIVITY_KEY,
+            ActivityInstance.key == key,
             ActivityInstance.deleted_at.is_(None),
             ProcessInstance.deleted_at.is_(None),
         )
@@ -140,7 +140,7 @@ async def _viewer(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> tuple[ActivityInstance, set[str]]:
     """Atividade e cargos de quem a vê pela matriz; senão, 404."""
-    act = await _activity(session, process_id)
+    act = await _activity(session, process_id, ACTIVITY_KEY)
     if act is None:
         raise NotFoundError(ACTIVITY_NOT_FOUND)
     cargos = await user_cargos(session, user_id, process_id)
@@ -921,27 +921,32 @@ async def save_draft(
     return await _opinion_public(session, opinion)
 
 
-async def _store_pdf(  # noqa: PLR0913, PLR0917
+async def store_pdf(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     settings: Settings,
     process_id: UUID,
     run: ActivityRun,
     user_id: UUID,
     upload: UploadFile,
+    *,
+    key: str,
+    invalid_code: str,
 ) -> Artifact:
     """Grava o PDF como `Artifact` da execução; em erro, desfaz tudo.
 
-    O `metadata_payload` não traz o parecerista: o artefato é da execução
-    que todo o comitê vê.
+    O `metadata_payload` não traz quem enviou: o artefato é da execução,
+    que outras pessoas veem.
     """
+    # O PostgreSQL não guarda o caractere nulo.
+    filename = (upload.filename or '').replace('\x00', '')
     artifact = Artifact(
         process_instance_id=process_id,
         activity_run_id=run.id,
-        key=PDF_KEY,
-        name=(upload.filename or 'parecer.pdf')[:255],
+        key=key,
+        name=(filename or f'{key}.pdf')[:255],
         mime_type=PDF_MIME,
         metadata_payload={
-            'original_filename': upload.filename,
+            'original_filename': filename,
             'extension': 'pdf',
         },
     )
@@ -964,7 +969,7 @@ async def _store_pdf(  # noqa: PLR0913, PLR0917
         await session.rollback()
         remove_file_best_effort(path)
         raise SampleValidationError(
-            'invalid_opinion_file', 'O arquivo não é um PDF válido.'
+            invalid_code, 'O arquivo não é um PDF válido.'
         )
     return artifact
 
@@ -981,8 +986,15 @@ async def attach_pdf(
     opinion = await _opinion_of(session, run.id, user_id)
     _require_draft(opinion)
     validate_extension(upload.filename, {'pdf'})
-    artifact = await _store_pdf(
-        session, settings, process_id, run, user_id, upload
+    artifact = await store_pdf(
+        session,
+        settings,
+        process_id,
+        run,
+        user_id,
+        upload,
+        key=PDF_KEY,
+        invalid_code='invalid_opinion_file',
     )
     if opinion is None:
         opinion = await _new_opinion(session, process_id, run, user_id)
@@ -1109,6 +1121,15 @@ async def _effective_evaluators(
     )
 
 
+async def closing_recipients(
+    session: AsyncSession, process_id: UUID
+) -> set[UUID]:
+    """Quem recebe o alert do encerramento da avaliação: a gestão."""
+    return await alert_service.participant_user_ids(
+        session, process_id, role_keys=MANAGEMENT_ROLES
+    )
+
+
 async def _close(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     process: ProcessInstance,
@@ -1138,9 +1159,7 @@ async def _close(  # noqa: PLR0913, PLR0917
         session,
         kind=alert_service.ADHOC_EVALUATION_CLOSED,
         process=process,
-        user_ids=await alert_service.participant_user_ids(
-            session, process.id, role_keys=list(MANAGEMENT_ROLES)
-        ),
+        user_ids=await closing_recipients(session, process.id),
         actor_id=actor_id,
         params=context,
     )
@@ -1153,7 +1172,7 @@ async def maybe_close(
     todo parecerista efetivo enviou. Recebe o processo já travado."""
     if process.status in IMMUTABLE_PROCESS_STATUSES:
         return
-    act = await _activity(session, process.id)
+    act = await _activity(session, process.id, ACTIVITY_KEY)
     if act is None or act.status != 'IN_PROGRESS':
         return
     run = await _current_run(session, act)

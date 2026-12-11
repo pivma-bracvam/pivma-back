@@ -35,6 +35,14 @@ Permissões e cargos são consultados no banco a cada requisição. O token não
 carrega nada além da identidade, então tirar um perfil ou revogar uma
 designação vale no pedido seguinte.
 
+## Rotas sem login
+
+`GET /public/methods` e `GET /public/methods/{code}/report` não pedem sessão.
+Elas mostram os métodos que o BraCVAM publicou, sem id, pessoa, laboratório,
+substância nem justificativa. As outras rotas do processo continuam pedindo
+login. Veja
+[Publicar o método](../guias/concluir-a-avaliacao.md#publicar-o-metodo).
+
 ## Concessões valem para cargos, não para pessoas
 
 A matriz de acesso nunca lista usuários. Ela lista cargos por atividade e

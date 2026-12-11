@@ -7,7 +7,8 @@ processos nunca pegam a mesma linha.
 
 Limite conhecido (R2): se o processo cair depois que o servidor SMTP aceitou
 a mensagem e antes do commit, a linha volta a pendente e a mensagem pode
-sair de novo.
+sair de novo. Se cair entre o resultado e o evento da linha do tempo, o
+evento se perde; o resultado continua na linha do envio.
 
 Nada do conteúdo do envio vai para log nem para `error_detail` (FR-010).
 """
@@ -120,7 +121,11 @@ async def process_next(
     *,
     now: datetime | None = None,
 ) -> bool:
-    """Processa no máximo um envio vencido e comita. Devolve se havia um."""
+    """Processa no máximo um envio vencido e comita. Devolve se havia um.
+
+    A sessão precisa de `expire_on_commit=False`: o evento lê o envio
+    depois do primeiro commit.
+    """
     current = now if now is not None else datetime.utcnow()
     notification = await _claim(session, current)
     if notification is None:
@@ -135,6 +140,13 @@ async def process_next(
     else:
         await _deliver(notification, channel, settings, current)
 
+    _log(notification, 'notification_processed')
+    # O resultado é confirmado antes do evento, que pede a trava do processo
+    # pela chave estrangeira: quem exclui o processo ou revoga a designação
+    # trava o processo e depois o envio, e segurar os dois aqui, na ordem
+    # inversa, daria deadlock (Spec 057, FR-017).
+    await session.commit()
+
     if notification.status in {SENT, FAILED}:
         event_type = (
             'NOTIFICATION_SENT'
@@ -144,8 +156,7 @@ async def process_next(
         event = audit_event(notification, event_type, None)
         if event is not None:
             session.add(event)
-    _log(notification, 'notification_processed')
-    await session.commit()
+            await session.commit()
     return True
 
 

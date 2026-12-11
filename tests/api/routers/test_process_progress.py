@@ -168,6 +168,7 @@ async def test_lista_traz_campos_do_contrato(client, session, bracvam_user):
         'mine': False,
         'role': 'sponsor',
         'submission_state': None,
+        'verdict': None,
     }
     assert body['sort'] == {'by': 'created_at', 'order': 'desc'}
 
