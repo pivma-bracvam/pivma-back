@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access_matrix import current_access_matrix
@@ -30,6 +30,13 @@ from pivma.core.database.models import (
     User,
 )
 from pivma.core.listing import paginate_query
+from pivma.core.notification_preference_service import (
+    ASSIGNMENTS,
+    BENCH,
+    PROGRESS,
+    TASKS,
+    wants_category,
+)
 
 TASK_OPENED = 'task_opened'
 SUBMISSION_STATUS_CHANGED = 'submission_status_changed'
@@ -46,6 +53,32 @@ CLARIFICATION_REQUESTED = 'clarification_requested'
 CLARIFICATION_ANSWERED = 'clarification_answered'
 FINAL_DELIBERATION_RECORDED = 'final_deliberation_recorded'
 
+# Categoria de preferência de cada tipo (Spec 058). Todo tipo precisa de uma.
+CATEGORY_BY_KIND = {
+    TASK_OPENED: TASKS,
+    SUBMISSION_STATUS_CHANGED: PROGRESS,
+    STRUCTURE_APPROVED: PROGRESS,
+    PROCESS_WITHDRAWN: PROGRESS,
+    ADHOC_EVALUATION_CLOSED: PROGRESS,
+    CLARIFICATION_REQUESTED: PROGRESS,
+    CLARIFICATION_ANSWERED: PROGRESS,
+    FINAL_DELIBERATION_RECORDED: PROGRESS,
+    ASSIGNMENT_CREATED: ASSIGNMENTS,
+    ASSIGNMENT_REVOKED: ASSIGNMENTS,
+    ASSIGNMENT_EFFECTIVENESS_CHANGED: ASSIGNMENTS,
+    LABORATORY_RUN_COMPLETED: BENCH,
+    LABORATORY_RUN_WAIVED: BENCH,
+    SAMPLE_NONCONFORMITY_DECIDED: BENCH,
+}
+# Chegam qualquer que seja a escolha da pessoa.
+MANDATORY_KINDS = frozenset({
+    ASSIGNMENT_CREATED,
+    ASSIGNMENT_REVOKED,
+    ASSIGNMENT_EFFECTIVENESS_CHANGED,
+    CLARIFICATION_REQUESTED,
+    FINAL_DELIBERATION_RECORDED,
+})
+
 TARGET_PROCESS = 'process'
 TARGET_TASK = 'task'
 TARGET_SAMPLE_RECEIPT = 'sample_receipt'
@@ -61,22 +94,27 @@ async def add_alerts(  # noqa: PLR0913
     params: dict[str, Any],
     actor_id: UUID | None,
     target_id: UUID | None = None,
+    wants: ColumnElement[bool] | None = None,
 ) -> list[Alert]:
     """Um alert por destinatário com conta ativa, sem o autor. Não comita.
 
     Um usuário qualificado por mais de um cargo recebe um só (FR-005); quem
     fez a ação não recebe (FR-006); conta desativada não recebe (FR-004).
+    Quem desligou a categoria só recebe os tipos obrigatórios (Spec 058);
+    `wants` traz a escolha já lida, quando o e-mail usa a mesma.
     """
     recipients = set(user_ids) - {actor_id}
     if not recipients:
         return []
-    active = (
-        await session.scalars(
-            select(User.id)
-            .where(User.id.in_(recipients), User.deleted_at.is_(None))
-            .order_by(User.id)
-        )
-    ).all()
+    stmt = select(User.id).where(
+        User.id.in_(recipients),
+        User.deleted_at.is_(None),
+    )
+    if kind not in MANDATORY_KINDS:
+        if wants is None:
+            wants = wants_category(CATEGORY_BY_KIND[kind])
+        stmt = stmt.where(wants)
+    active = (await session.scalars(stmt.order_by(User.id))).all()
     alerts = []
     for user_id in active:
         alert = Alert(
@@ -172,7 +210,11 @@ async def mark_all_read(session: AsyncSession, user_id: UUID) -> int:
 
 
 async def alert_task_opened(
-    session: AsyncSession, task: Task, actor_id: UUID | None
+    session: AsyncSession,
+    task: Task,
+    actor_id: UUID | None,
+    *,
+    wants: ColumnElement[bool] | None = None,
 ) -> list[Alert]:
     """`task_opened` para quem pode agir na tarefa nova (research R3).
 
@@ -221,6 +263,7 @@ async def alert_task_opened(
         target_id=task.id,
         params=params,
         actor_id=actor_id,
+        wants=wants,
     )
 
 
@@ -277,6 +320,7 @@ async def alert_process(  # noqa: PLR0913
     params: dict[str, Any] | None = None,
     target_type: str = TARGET_PROCESS,
     target_id: UUID | None = None,
+    wants: ColumnElement[bool] | None = None,
 ) -> list[Alert]:
     """Alert com o código e o título do processo, mais `params` (R12)."""
     return await add_alerts(
@@ -292,6 +336,7 @@ async def alert_process(  # noqa: PLR0913
             **(params or {}),
         },
         actor_id=actor_id,
+        wants=wants,
     )
 
 

@@ -39,6 +39,7 @@ from tests.factories.conclusion_factory import (
     request_clarification,
     timeline,
 )
+from tests.factories.notification_preference_factory import turn_off
 from tests.factories.participant_factory import grant_cargo
 from tests.factories.sample_factory import _user
 
@@ -236,8 +237,11 @@ async def test_request_without_email_sends_only_the_alert(client, session):
     assert await _emails(session, ctx, 'clarification_requested_email') == []
 
 
-async def _answered(client, session):
-    """O Grupo Gestor tem duas pessoas; responde o laboratório 0."""
+async def _answered(client, session, *, muted=False):
+    """O Grupo Gestor tem duas pessoas; responde o laboratório 0.
+
+    Com `muted`, o gestor que pediu desligou o andamento.
+    """
     ctx = await _requested(client, session)
     ctx.colleague = await _user(session)
     await grant_cargo(
@@ -246,6 +250,8 @@ async def _answered(client, session):
         user=ctx.colleague,
         role_key='group_manager',
     )
+    if muted:
+        await turn_off(session, ctx.group_manager, 'progress')
     authenticate(client, ctx.lab_users[0])
     ok(
         answer_clarification(
@@ -342,3 +348,48 @@ async def test_email_is_not_sent_after_the_process_is_deleted(
         'cancelled',
         'process_deleted',
     )
+
+
+# --- Preferências por categoria (Spec 058) ---
+
+
+@pytest.mark.asyncio
+async def test_request_email_ignores_the_choice(
+    client, session, email_invite_settings
+):
+    ctx = await closed_evaluation(client, session)
+    recipient = ctx.lab_users[0]
+    await turn_off(session, recipient)
+    authenticate(client, ctx.group_manager)
+
+    ok(
+        request_clarification(client, ctx.process_id, recipient),
+        HTTPStatus.CREATED,
+    )
+
+    [email] = await _emails(session, ctx, 'clarification_requested_email')
+    assert email.recipient == recipient.email
+
+
+@pytest.mark.asyncio
+async def test_deliberation_email_ignores_the_choice(
+    client, session, email_invite_settings
+):
+    ctx = await open_deliberation(client, session)
+    await turn_off(session, ctx.lab_users[0])
+    authenticate(client, ctx.group_manager)
+
+    ok(deliberate(client, ctx.process_id), HTTPStatus.CREATED)
+
+    emails = await _emails(session, ctx, 'final_deliberation_email')
+    recipients = [email.recipient for email in emails]
+    assert recipients.count(ctx.lab_users[0].email) == 1
+
+
+@pytest.mark.asyncio
+async def test_answer_follows_progress(client, session):
+    ctx = await _answered(client, session, muted=True)
+
+    alerts = await _alerts(session, ctx, 'clarification_answered')
+
+    assert [alert.user_id for alert in alerts] == [ctx.colleague.id]

@@ -21,6 +21,7 @@ from pivma.routers import (
     institutional,
     invites,
     laboratory_runs,
+    notification_preferences,
     pre_evaluation,
     process_participants,
     processes,
@@ -94,6 +95,7 @@ app.include_router(structure_approval.router)
 app.include_router(laboratory_runs.router)
 app.include_router(collection_templates.router)
 app.include_router(alerts.router)
+app.include_router(notification_preferences.router)
 
 
 @app.get('/')

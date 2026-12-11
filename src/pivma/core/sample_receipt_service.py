@@ -19,7 +19,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,6 +52,12 @@ from pivma.core.database.models import (
     StudySubstance,
     Task,
     User,
+)
+from pivma.core.notification_preference_service import (
+    BENCH,
+    TASKS,
+    EmailRecipients,
+    email_recipients,
 )
 from pivma.core.process_engine import (
     AuthorizationError,
@@ -642,7 +648,10 @@ def _already_registered() -> SampleConflictError:
 
 
 async def _open_resolution_run(
-    session: AsyncSession, process: ProcessInstance, user_id: UUID
+    session: AsyncSession,
+    process: ProcessInstance,
+    user_id: UUID,
+    wants: ColumnElement[bool] | None = None,
 ) -> ActivityRun:
     """Execução aberta da resolução, ou uma nova com a tarefa do Grupo."""
     act = await _activity(session, process.id, RESOLUTION_KEY)
@@ -681,7 +690,7 @@ async def _open_resolution_run(
     )
     task.set_creation_audit(user_id)
     session.add(task)
-    await alert_service.alert_task_opened(session, task, user_id)
+    await alert_service.alert_task_opened(session, task, user_id, wants=wants)
     act.status = 'IN_PROGRESS'
     act.blocked_reason = None
     act.set_update_audit(user_id)
@@ -701,23 +710,23 @@ async def _open_resolution_run(
     return run
 
 
-async def _selection_group_emails(
+async def _selection_group_recipients(
     session: AsyncSession, process_id: UUID
-) -> list[str]:
-    return list(
-        await session.scalars(
-            select(User.email)
-            .join(Assignment, Assignment.user_id == User.id)
-            .where(
-                Assignment.process_instance_id == process_id,
-                Assignment.role_key == SAMPLE_SELECTION_GROUP,
-                Assignment.revoked_at.is_(None),
-                Assignment.deleted_at.is_(None),
-                User.deleted_at.is_(None),
-            )
-            .distinct()
-            .order_by(User.email)
+) -> EmailRecipients:
+    return await email_recipients(
+        session,
+        TASKS,
+        select(User.id, User.email)
+        .join(Assignment, Assignment.user_id == User.id)
+        .where(
+            Assignment.process_instance_id == process_id,
+            Assignment.role_key == SAMPLE_SELECTION_GROUP,
+            Assignment.revoked_at.is_(None),
+            Assignment.deleted_at.is_(None),
+            User.deleted_at.is_(None),
         )
+        .distinct()
+        .order_by(User.email),
     )
 
 
@@ -739,7 +748,8 @@ async def _open_nonconformity(  # noqa: PLR0913, PLR0917
     nonconformity.set_creation_audit(user_id)
     session.add(nonconformity)
     await session.flush()
-    run = await _open_resolution_run(session, process, user_id)
+    emails, wants = await _selection_group_recipients(session, process.id)
+    run = await _open_resolution_run(session, process, user_id, wants)
     session.add(
         AuditEvent(
             process_instance_id=process.id,
@@ -766,7 +776,7 @@ async def _open_nonconformity(  # noqa: PLR0913, PLR0917
         'blind_code': vial.code,
         'deviations': list(receipt.deviations),
     }
-    for email in await _selection_group_emails(session, process.id):
+    for email in emails:
         await enqueue_notification(
             session,
             settings,
@@ -1016,26 +1026,26 @@ async def _disqualify(  # noqa: PLR0913, PLR0917
     )
 
 
-async def _laboratory_emails(
+async def _laboratory_recipients(
     session: AsyncSession, process_id: UUID, laboratory_id: UUID
-) -> list[str]:
+) -> EmailRecipients:
     """Quem tem designação efetiva pelo laboratório no processo."""
-    return list(
-        await session.scalars(
-            select(User.email)
-            .join(Assignment, Assignment.user_id == User.id)
-            .where(
-                Assignment.process_instance_id == process_id,
-                Assignment.role_key == PARTICIPATING_LABORATORY_ROLE_KEY,
-                Assignment.laboratory_id == laboratory_id,
-                Assignment.revoked_at.is_(None),
-                Assignment.deleted_at.is_(None),
-                User.deleted_at.is_(None),
-                effective_assignment_clause(),
-            )
-            .distinct()
-            .order_by(User.email)
+    return await email_recipients(
+        session,
+        BENCH,
+        select(User.id, User.email)
+        .join(Assignment, Assignment.user_id == User.id)
+        .where(
+            Assignment.process_instance_id == process_id,
+            Assignment.role_key == PARTICIPATING_LABORATORY_ROLE_KEY,
+            Assignment.laboratory_id == laboratory_id,
+            Assignment.revoked_at.is_(None),
+            Assignment.deleted_at.is_(None),
+            User.deleted_at.is_(None),
+            effective_assignment_clause(),
         )
+        .distinct()
+        .order_by(User.email),
     )
 
 
@@ -1044,6 +1054,7 @@ async def _alert_laboratory_decision(
     process: ProcessInstance,
     items: list[SampleReceiptNonconformity],
     user_id: UUID,
+    wants: ColumnElement[bool],
 ) -> None:
     """Um alert por frasco decidido aos designados do laboratório (Spec 047).
 
@@ -1078,15 +1089,17 @@ async def _alert_laboratory_decision(
             },
             target_type=alert_service.TARGET_SAMPLE_RECEIPT,
             target_id=item.receipt_id,
+            wants=wants,
         )
 
 
-async def _notify_laboratory(
+async def _notify_laboratory(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     settings: Settings,
     process: ProcessInstance,
     items: list[SampleReceiptNonconformity],
     user_id: UUID,
+    emails: list[str],
 ) -> None:
     """E-mail da decisão ao laboratório: situação e orientação (FR-049).
 
@@ -1099,7 +1112,6 @@ async def _notify_laboratory(
     laboratory = (await laboratory_refs(session, [laboratory_id]))[
         laboratory_id
     ]
-    recipients = await _laboratory_emails(session, process.id, laboratory_id)
     for item in items:
         receipt = await session.get(SampleReceipt, item.receipt_id)
         code = await session.scalar(
@@ -1115,7 +1127,7 @@ async def _notify_laboratory(
             'vial_status': STATUS_BY_DECISION[item.decision],
             'lab_guidance': item.lab_guidance,
         }
-        for email in recipients:
+        for email in emails:
             await enqueue_notification(
                 session,
                 settings,
@@ -1192,8 +1204,16 @@ async def decide_nonconformity(  # noqa: PLR0913, PLR0917
     if not await _has_open_nonconformity(session, process_id):
         await _complete_activity_run(session, run, act, user_id)
     # Antes do e-mail, que retorna cedo sem canal configurado (FR-007).
-    await _alert_laboratory_decision(session, process, decided, user_id)
-    await _notify_laboratory(session, settings, process, decided, user_id)
+    # O e-mail e o alert vão ao laboratório de `decided`, um só.
+    emails, wants = await _laboratory_recipients(
+        session, process.id, item.laboratory_id
+    )
+    await _alert_laboratory_decision(
+        session, process, decided, user_id, wants
+    )
+    await _notify_laboratory(
+        session, settings, process, decided, user_id, emails
+    )
     await session.commit()
     return (await _serialize_nonconformities(session, process_id, [item]))[0]
 

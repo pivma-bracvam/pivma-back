@@ -68,7 +68,7 @@ flowchart LR
 | RF030 | Visualização do fluxo | Sim | `GET /processes/{id}/progress` mostra a todo cargo do processo as fases com a situação (concluída, em andamento ou não iniciada), a fase atual, as atividades em andamento e quem ocupa os cargos, com recorte por cargo ([guia](../guias/acompanhar-andamento.md)) |
 | RF031 | Painel de monitoramento | Parcial | Contagens e resumo em `GET /tasks` |
 | RF032 | Comentários | Não | Só comentários nos pareceres de campo da triagem |
-| RF033 | Notificações | Parcial | Caixa de [alerts](alertas.md) por usuário com tarefas novas, decisões, designações, laboratórios e desistência; e-mail em convites, designações, recuperação de senha, problemas no recebimento de amostras, decisão sobre eles e devolução da submissão; sem lembrete de prazo, preferência por tipo nem aviso em tempo real |
+| RF033 | Notificações | Parcial | Caixa de [alerts](alertas.md) por usuário com tarefas novas, decisões, designações, laboratórios e desistência; e-mail em convites, designações, recuperação de senha, problemas no recebimento de amostras, decisão sobre eles e devolução da submissão; cada pessoa [liga ou desliga](alertas.md#preferencias) os avisos por categoria; sem lembrete de prazo nem aviso em tempo real |
 | RF034 | Logs e auditoria | Sim | Linha do tempo por processo, históricos de RBAC e catálogo, logs estruturados |
 
 Na homologação, o BraCVAM ou o Grupo Gestor confere as designações ativas, o plano

@@ -5,7 +5,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from pivma.core.database.models import (
     ActivityInstance,
@@ -35,6 +35,11 @@ from tests.api.routers.test_return_review import (
     _review_runs,
     _triage_decides_return,
     _triage_return,
+)
+from tests.factories.alert_factory import alerts_for
+from tests.factories.notification_preference_factory import (
+    switch_between_channels,
+    turn_off,
 )
 from tests.factories.participant_factory import grant_cargo
 from tests.factories.user_factory import UserFactory
@@ -454,3 +459,92 @@ async def test_process_deletion_cancels_email_of_decided_return(
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     [email] = await _emails(session)
     assert email.status == 'cancelled'
+
+
+@pytest.mark.asyncio
+async def test_proponent_with_tasks_off_gets_no_email(
+    client, session, bracvam_user, return_email_settings
+):
+    """Spec 058."""
+    del return_email_settings
+    proponent, pid = await _submitted(client, session)
+    second = await _participant(session, pid, 'proponent')
+    await turn_off(session, second, 'tasks')
+
+    _triage_decides_return(client, pid, proponent, bracvam_user, None, {})
+
+    assert [e.recipient for e in await _emails(session)] == [proponent.email]
+
+
+@pytest.mark.asyncio
+async def test_queued_email_goes_out_after_tasks_is_turned_off(
+    client, session, bracvam_user, return_email_settings
+):
+    """Spec 058: a escolha vale para os acontecimentos seguintes."""
+    proponent, _, _ = await _triage_return(client, session, bracvam_user)
+    await turn_off(session, proponent, 'tasks')
+
+    channel = await _deliver(session, return_email_settings)
+
+    assert [message.to for message in channel.sent] == [proponent.email]
+
+
+@pytest.mark.parametrize(
+    'starts_on', [True, False], ids=['turned_off', 'turned_on']
+)
+@pytest.mark.asyncio
+async def test_choice_switched_midway_keeps_alert_and_email_together(  # noqa: PLR0913, PLR0917
+    client,
+    session,
+    bracvam_user,
+    return_email_settings,
+    monkeypatch,
+    starts_on,
+):
+    """Spec 058: a devolução usa a mesma escolha nos dois canais."""
+    del return_email_settings
+    proponent, pid = await _submitted(client, session)
+    second = await _participant(session, pid, 'proponent')
+    if not starts_on:
+        await turn_off(session, second, 'tasks')
+    before = len(await alerts_for(session, second))
+    switch_between_channels(
+        monkeypatch,
+        'alert_task_opened',
+        second,
+        'tasks',
+        enabled=not starts_on,
+        kind='task_opened',
+    )
+
+    _triage_decides_return(client, pid, proponent, bracvam_user, None, {})
+
+    alerted = len(await alerts_for(session, second)) > before
+    emailed = second.email in {e.recipient for e in await _emails(session)}
+    assert (alerted, emailed) == (starts_on, starts_on)
+
+
+@pytest.mark.asyncio
+async def test_return_ignores_how_many_outsiders_turned_tasks_off(
+    client, session, bracvam_user, return_email_settings
+):
+    """Spec 058: mais contas alheias do que os 65.535 parâmetros que uma
+    consulta do PostgreSQL aceita."""
+    del return_email_settings
+    proponent, pid = await _submitted(client, session)
+    # Em modo réplica a chave estrangeira não exige que as contas existam.
+    await session.execute(text("SET session_replication_role = 'replica'"))
+    await session.execute(
+        text(
+            'INSERT INTO notification_preferences '
+            '(id, user_id, category, enabled) '
+            "SELECT gen_random_uuid(), gen_random_uuid(), 'tasks', false "
+            'FROM generate_series(1, 70000)'
+        )
+    )
+    await session.execute(text("SET session_replication_role = 'origin'"))
+    await session.commit()
+
+    _triage_decides_return(client, pid, proponent, bracvam_user, None, {})
+
+    assert [e.recipient for e in await _emails(session)] == [proponent.email]

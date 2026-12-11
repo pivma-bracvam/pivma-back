@@ -59,6 +59,21 @@ Excluir um processo cancela todos os envios pendentes ligados a ele, com
 `error_code` `process_deleted`. O aviso de devolução usa um código próprio
 (ver [Devolução da submissão](#devolucao-da-submissao)).
 
+## Preferências
+
+Três e-mails seguem a categoria que a pessoa liga ou desliga nas
+[preferências](alertas.md#preferencias):
+
+| E-mail | Categoria |
+|---|---|
+| `submission_returned_email` | Tarefas |
+| `sample_receipt_nonconformity_email` | Tarefas |
+| `sample_receipt_decision_email` | Bancada |
+
+Convite, designação, recuperação de senha, pedido de esclarecimento e
+deliberação final saem sempre. Um e-mail que já está na fila sai, mesmo que a
+pessoa desligue a categoria depois.
+
 ## Problema no recebimento
 
 Quando um laboratório registra um frasco fora de ordem, cada pessoa com

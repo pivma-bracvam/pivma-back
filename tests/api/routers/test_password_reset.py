@@ -25,6 +25,7 @@ from tests.factories.institutional_factory import (
     InstitutionFactory,
     UserInstitutionalAffiliationFactory,
 )
+from tests.factories.notification_preference_factory import turn_off
 from tests.factories.rbac_factory import (
     AccessProfileFactory,
     UserAccessProfileFactory,
@@ -857,3 +858,17 @@ def test_openapi_exposes_password_reset_routes(client):
     reset_operation = paths['/auth/reset-password']['post']
     assert reset_operation['operationId'] == 'resetPassword'
     assert '400' in reset_operation['responses']
+
+
+@pytest.mark.asyncio
+async def test_reset_email_ignores_the_notification_choice(
+    client, session, user, reset_settings
+):
+    """Spec 058: a recuperação de senha sai sempre."""
+    del reset_settings
+    await turn_off(session, user)
+
+    forgot(client, user.email)
+
+    [email] = await reset_notifications_of(session, user)
+    assert email.recipient == user.email
