@@ -37,6 +37,9 @@ jobs:
           poetry check --lock
           uv lock --check
 
+      - name: Rodar Lint
+        run: poetry run poe lint
+
       - name: Rodar Testes
         run: poetry run pytest
 

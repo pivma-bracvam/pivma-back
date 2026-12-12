@@ -22,6 +22,14 @@ poe lint
 poetry run pytest
 ```
 
+Em série, a suíte leva horas. Para dividi-la em dez processos, cada um com o próprio banco (18 minutos em 12 núcleos):
+
+```bash
+git ls-files -co --exclude-standard 'tests/**/test_*.py' | xargs -P 10 -n 5 poetry run pytest -q --no-cov -p no:cacheprovider
+```
+
+O `xargs` sai com código diferente de zero se algum lote falhar. O `pytest-xdist` não funciona aqui: alguns testes geram UUIDs nos parâmetros, e cada processo coleta nomes diferentes.
+
 ```bash
 poe docs-build
 ```

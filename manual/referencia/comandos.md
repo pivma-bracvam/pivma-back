@@ -9,6 +9,7 @@ Definidas em `[tool.poe.tasks]` do `pyproject.toml`. Rode com
 |---|---|
 | `serve` | `fastapi dev src/pivma/__init__.py` (recarrega ao salvar) |
 | `lint` | `ruff check` |
+| `lint-imports` | `lint-imports`: confere as camadas do código; ainda acusa violações conhecidas |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |
 | `test` | `pytest -s -x -vv` e relatório de cobertura em `htmlcov/`. Argumentos extras vão para o pytest |
 | `docs-serve` | Este site em `http://localhost:8008` |

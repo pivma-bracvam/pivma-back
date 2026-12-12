@@ -26,15 +26,15 @@
 
 ### Testes
 
-- [ ] T001 [US1] Jornada de linha de base: rodar `tests/integration/journeys` e `tests/api` em `develop` e registrar na mensagem do commit a contagem de testes e o tempo. É a jornada de US1: o frontend percorre o fluxo inteiro, das Etapas 1 a 4, e vê as mesmas respostas.
-- [ ] T002 [US1] Escrever `tests/api/routers/test_openapi_snapshot.py`: gera `app.openapi()`, ordena as chaves e compara com `tests/api/routers/data/openapi-snapshot.json`; na falha, mostra a diferença ([api-contract.md](contracts/api-contract.md)).
-- [ ] T003 [US1] Gravar `tests/api/routers/data/openapi-snapshot.json` a partir de `develop` e confirmar que T002 passa.
+- [X] T001 [US1] Jornada de linha de base: rodar `tests/integration/journeys` e `tests/api` em `develop` e registrar na mensagem do commit a contagem de testes e o tempo. É a jornada de US1: o frontend percorre o fluxo inteiro, das Etapas 1 a 4, e vê as mesmas respostas.
+- [X] T002 [US1] Escrever `tests/api/routers/test_openapi_snapshot.py`: gera `app.openapi()`, ordena as chaves e compara com `tests/api/routers/data/openapi-snapshot.json`; na falha, mostra a diferença ([api-contract.md](contracts/api-contract.md)).
+- [X] T003 [US1] Gravar `tests/api/routers/data/openapi-snapshot.json` a partir de `develop` e confirmar que T002 passa.
 
 ### Implementação
 
-- [ ] T004 [US5] Adicionar `import-linter` às dependências de desenvolvimento com `poetry add --group dev import-linter` e atualizar `poetry.lock` e `uv.lock`.
-- [ ] T005 [US5] Configurar os contratos de [architecture.md](contracts/architecture.md) em `pyproject.toml` e a tarefa `poe lint-imports` em modo relatório (não falha o `poe lint` ainda). Registrar a saída inicial na mensagem do commit.
-- [ ] T005a [US5] Rodar `poe lint` em `.github/workflows/deploy-dev.yaml`, no job `tests`, antes do deploy (FR-014). Hoje o workflow roda só o Pytest.
+- [X] T004 [US5] Adicionar `import-linter` às dependências de desenvolvimento com `poetry add --group dev import-linter` e atualizar `poetry.lock` e `uv.lock`.
+- [X] T005 [US5] Configurar os contratos de [architecture.md](contracts/architecture.md) em `pyproject.toml` e a tarefa `poe lint-imports` em modo relatório (não falha o `poe lint` ainda). Registrar a saída inicial na mensagem do commit.
+- [X] T005a [US5] Rodar `poe lint` em `.github/workflows/deploy-dev.yaml`, no job `tests`, antes do deploy (FR-014). Hoje o workflow roda só o Pytest.
 
 **Checkpoint**: snapshot gravado; violações de arquitetura medidas.
 
@@ -46,7 +46,7 @@
 
 ### Testes
 
-- [ ] T006 [P] [US2] Escrever `tests/unit/test_project_structure.py` com o teste de que `src/pivma/infra/` não importa `pivma.core` nem `pivma.api` (análise dos imports com `ast`). O teste das outras camadas entra nas fases seguintes.
+- [ ] T006 [P] [US2] Escrever `tests/unit/test_project_structure.py` com o teste de que `src/pivma/infra/` não importa `pivma.core` nem `pivma.api` (análise dos imports com `ast`) e de que todo pacote de `api/`, `core/` e `infra/` tem `__init__.py`, sem o qual o `import-linter` ignora o diretório. O teste das outras camadas entra nas fases seguintes.
 
 ### Implementação
 
@@ -128,6 +128,7 @@
 - [ ] T034 [US2] Mover os serviços para `core/services/<grupo>/` conforme o [plano](plan.md#núcleo), sem o sufixo `_service`.
 - [ ] T035 [US2] Levar as consultas de `api/routers/accounts/{users,rbac,auth}.py`, `catalog/institutional.py` e `processes/tasks.py` para os serviços do grupo.
 - [ ] T036 [US2] Mover os `bootstrap_*.py`, `templates_data/` e `demo_accounts.yaml` para `core/bootstrap/`; atualizar `entrypoint.sh`, `poe` e os avisos de remoção das issues #100 e #101 com os caminhos novos.
+- [ ] T036a [US5] Trocar `fastapi.UploadFile` por um `Protocol` mínimo em `core/` nos sete módulos que o importam ([architecture.md](contracts/architecture.md), Decisões da Etapa 0). O contrato "O core não conhece HTTP" passa a valer.
 - [ ] T037 [US2] Atualizar `AGENTS.md`, `README.md`, `manual/referencia/templates-yaml.md` e `src/pivma/core/bootstrap/data/templates/README.md`.
 
 **Checkpoint**: T032 verde; só `process_engine.py` continua fora da estrutura.
@@ -180,7 +181,7 @@
 - [ ] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`, cada um com o seu `outcome`. T039a a T039c passam sem mudança.
 - [ ] T058 [US3] Abertura da resolução de recebimento com `open_activity` em `core/services/samples/receipt.py`.
 - [ ] T059 [US3] Distribuir o restante de `process_engine.py` conforme o [plano](plan.md#desmonte-de-coreprocess_enginepy) e apagar o arquivo.
-- [ ] T060 [US5] Remover os `noqa: PLC2701` restantes trocando cada import privado por uma função pública; ligar `PLC2701` sem exceção e o `import-linter` em modo bloqueante no `poe lint`.
+- [ ] T060 [US5] Remover os `noqa: PLC2701` restantes trocando cada import privado por uma função pública; ligar `PLC2701` sem exceção e o `import-linter` em modo bloqueante no `poe lint`, sem os parênteses das camadas opcionais; no workflow do CI, instalar o projeto (tirar `--no-root`) para o `import-linter` achar o pacote `pivma`.
 - [ ] T061 [US2] Esvaziar a lista de pacotes não migrados em `tests/unit/test_project_structure.py` e adicionar o limite de 1.500 linhas por arquivo (SC-005).
 - [ ] T062 [US3] Atualizar `manual/explicacao/modelo-de-processo.md` e `manual/referencia/estados.md` com a tabela de transições e a regra de handler por `activity_type`.
 - [ ] T063 Atualizar `AGENTS.md` ("Estrutura do código"): tirar o aviso de migração em andamento.
