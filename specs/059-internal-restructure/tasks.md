@@ -4,7 +4,7 @@
 
 **Tests**: a suíte atual é a verificação principal; ela não muda de asserção. Os testes novos cobrem o contrato (snapshot), a estrutura, o workflow e as migrações.
 
-**Organização**: uma fase por etapa do plano, e cada etapa é uma PR. Dentro de cada fase, os testes vêm antes da implementação. Marque cada tarefa ao concluir: este arquivo também diz o que já foi migrado (ver `AGENTS.md`, "Estrutura do código").
+**Organização**: uma fase por etapa do plano, e cada etapa entra na `develop` local, sem push; a PR é única, no fim. Dentro de cada fase, os testes vêm antes da implementação. Marque cada tarefa ao concluir: este arquivo também diz o que já foi migrado (ver `AGENTS.md`, "Estrutura do código").
 
 ## Formato: `[ID] [P?] [Story] Descrição`
 
@@ -15,7 +15,7 @@
 
 - Antes de começar: `git fetch` e repetir as buscas de [research.md](research.md) na área da etapa ([quickstart.md](quickstart.md)).
 - Nenhum módulo de reexportação; cada etapa atualiza todos os imports, testes incluídos (research R9).
-- Ao terminar: `poe lint`, `poe test`, `poe docs-build` e o snapshot do OpenAPI verdes; buscas de [contracts/architecture.md](contracts/architecture.md) coladas no PR.
+- Ao terminar: `poe lint`, `poetry run pytest`, `poe docs-build` e o snapshot do OpenAPI verdes; buscas de [contracts/architecture.md](contracts/architecture.md) coladas na mensagem do commit.
 - `AGENTS.md`, `README.md` e `manual/` atualizados quando a etapa move um caminho que eles citam (FR-016).
 
 ---
@@ -26,14 +26,15 @@
 
 ### Testes
 
-- [ ] T001 [US1] Jornada de linha de base: rodar `tests/integration/journeys` e `tests/api` em `develop` e registrar no PR a contagem de testes e o tempo. É a jornada de US1: o frontend percorre o fluxo inteiro, das Etapas 1 a 4, e vê as mesmas respostas.
+- [ ] T001 [US1] Jornada de linha de base: rodar `tests/integration/journeys` e `tests/api` em `develop` e registrar na mensagem do commit a contagem de testes e o tempo. É a jornada de US1: o frontend percorre o fluxo inteiro, das Etapas 1 a 4, e vê as mesmas respostas.
 - [ ] T002 [US1] Escrever `tests/api/routers/test_openapi_snapshot.py`: gera `app.openapi()`, ordena as chaves e compara com `tests/api/routers/data/openapi-snapshot.json`; na falha, mostra a diferença ([api-contract.md](contracts/api-contract.md)).
 - [ ] T003 [US1] Gravar `tests/api/routers/data/openapi-snapshot.json` a partir de `develop` e confirmar que T002 passa.
 
 ### Implementação
 
 - [ ] T004 [US5] Adicionar `import-linter` às dependências de desenvolvimento com `poetry add --group dev import-linter` e atualizar `poetry.lock` e `uv.lock`.
-- [ ] T005 [US5] Configurar os contratos de [architecture.md](contracts/architecture.md) em `pyproject.toml` e a tarefa `poe lint-imports` em modo relatório (não falha o `poe lint` ainda). Registrar no PR a saída inicial.
+- [ ] T005 [US5] Configurar os contratos de [architecture.md](contracts/architecture.md) em `pyproject.toml` e a tarefa `poe lint-imports` em modo relatório (não falha o `poe lint` ainda). Registrar a saída inicial na mensagem do commit.
+- [ ] T005a [US5] Rodar `poe lint` em `.github/workflows/deploy-dev.yaml`, no job `tests`, antes do deploy (FR-014). Hoje o workflow roda só o Pytest.
 
 **Checkpoint**: snapshot gravado; violações de arquitetura medidas.
 
@@ -91,7 +92,7 @@
 
 - [ ] T023 [US2] Dividir `infra/db/models/__init__.py` em `base.py` e nos arquivos de [data-model.md](data-model.md#divisão-dos-modelos); o `__init__` importa todos; atualizar os imports.
 - [ ] T024 [US2] Dividir `schemas.py` em `core/schemas/common.py` e um arquivo por grupo, sem renomear nenhuma classe; atualizar os imports.
-- [ ] T025 [US2] Conferir que nenhum arquivo novo de schema ou modelo passa de 1.500 linhas (SC-005) e registrar o maior no PR.
+- [ ] T025 [US2] Conferir que nenhum arquivo novo de schema ou modelo passa de 1.500 linhas (SC-005) e registrar o maior na mensagem do commit.
 
 **Checkpoint**: T022 verde; snapshot igual (os nomes de schema não mudaram).
 
@@ -141,6 +142,9 @@
 
 - [ ] T038 [US3] Jornada de US3 em `tests/integration/journeys/etapa_1_submissao_triagem/test_workflow_transitions_journey.py`: o proponente envia, a IA devolve, o proponente contesta (revisão direta), a triagem pede ajustes, o proponente reenvia e a triagem aprova. Em cada passo, o andamento (`GET /processes/{id}/progress`) e as tarefas mostram o mesmo que hoje.
 - [ ] T039 [US3] Caracterização em `tests/integration/core/test_status_writes_characterization.py`: para cada escrita de status listada em [data-model.md](data-model.md), um cenário pela API grava a transição de origem e destino observada em `develop`. As transições observadas viram a tabela de `states.py`.
+- [ ] T039a [P] [US3] Caracterização em `tests/api/routers/test_process_closure_progress.py`: depois da rejeição na triagem, `GET /processes/{id}/progress` devolve os status de fases e atividades de hoje ([data-model.md](data-model.md#api-pública-do-workflow)).
+- [ ] T039b [P] [US3] No mesmo arquivo: o mesmo para a desistência do proponente.
+- [ ] T039c [P] [US3] No mesmo arquivo: o mesmo para a deliberação final, incluindo a atividade `BLOCKED` que não abriu.
 - [ ] T040 [P] [US3] Testes unitários em `tests/unit/core/workflow/test_states.py`: cada transição da tabela é aceita; uma transição fora dela (ex.: atividade `COMPLETED` → `CANCELLED`) levanta erro de domínio e não muda nada.
 - [ ] T041 [P] [US3] Teste em `tests/unit/core/workflow/test_handler_registry.py`: um template com `activity_type` sem handler faz a inicialização falhar com a mensagem que nomeia template, atividade e tipo.
 - [ ] T042 [P] [US3] Teste de migração em `tests/integration/migrations/test_activity_type_migration.py`: um processo criado antes da M1 fica com `submission` e `triage` e continua o fluxo de onde estava; o `downgrade` volta para `form`.
@@ -155,7 +159,7 @@
 - [ ] T048 [US3] Criar `core/workflow/laboratory.py` com as execuções por laboratório de `process_engine.py`; os casos de uso com permissão vão para `core/services/execution/laboratory_runs.py`.
 - [ ] T049 [US3] Montar `ACTIVITY_HANDLERS` em `core/services/__init__.py` com os 14 tipos de [data-model.md](data-model.md#handler) e entregá-lo ao workflow no `lifespan` de `app.py`.
 - [ ] T050 [US3] Migração M1 (`activity_type` da submissão e da triagem) e os cinco YAMLs com os tipos novos e versão nova.
-- [ ] T051 [US3] Levantar os valores de status das colunas da M2 no código e no preview ([quickstart.md](quickstart.md)); registrar a lista no PR; migração M2 com a conferência prévia; `CheckConstraint` correspondentes nos modelos.
+- [ ] T051 [US3] Levantar os valores de status das colunas da M2 no código e no preview ([quickstart.md](quickstart.md)); registrar a lista na mensagem do commit; migração M2 com a conferência prévia; `CheckConstraint` correspondentes nos modelos.
 
 **Checkpoint**: T038 a T044 verdes; suíte e snapshot iguais.
 
@@ -166,14 +170,14 @@
 ### Testes
 
 - [ ] T052 [US3] Confirmar que `tests/api/routers/test_direct_review.py` e as jornadas `test_return_review_via_ai.py`, `test_return_review_via_triage.py` e `test_structure_approval_journey.py` passam sem mudança depois de cada migração abaixo.
-- [ ] T053 [US5] Verificar localmente, sem commit, que `poe lint` falha com uma violação de cada contrato (import de `core` em `infra`, de `core.services` em `core.workflow`, nome privado de outro módulo) e registrar a saída no PR.
+- [ ] T053 [US5] Verificar localmente, sem commit, que `poe lint` falha com uma violação de cada contrato (import de `core` em `infra`, de `core.services` em `core.workflow`, nome privado de outro módulo) e registrar a saída na mensagem do commit.
 
 ### Implementação
 
 - [ ] T054 [US3] Revisão direta pela API do workflow: `cancel_run` + `advance_from` (research R4), sem escrever status em `core/services/submission/pre_evaluation.py`.
 - [ ] T055 [US3] Triagem `NEEDS_REVISION` e fim da revisão do retorno com `complete_run(advance=False)` + `block_activity` (research R5).
 - [ ] T056 [US3] Reprovação da homologação com `block_activity` e `reopen_activity` em `core/services/governance/structure_approval.py`.
-- [ ] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`.
+- [ ] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`, cada um com o seu `outcome`. T039a a T039c passam sem mudança.
 - [ ] T058 [US3] Abertura da resolução de recebimento com `open_activity` em `core/services/samples/receipt.py`.
 - [ ] T059 [US3] Distribuir o restante de `process_engine.py` conforme o [plano](plan.md#desmonte-de-coreprocess_enginepy) e apagar o arquivo.
 - [ ] T060 [US5] Remover os `noqa: PLC2701` restantes trocando cada import privado por uma função pública; ligar `PLC2701` sem exceção e o `import-linter` em modo bloqueante no `poe lint`.
@@ -181,13 +185,13 @@
 - [ ] T062 [US3] Atualizar `manual/explicacao/modelo-de-processo.md` e `manual/referencia/estados.md` com a tabela de transições e a regra de handler por `activity_type`.
 - [ ] T063 Atualizar `AGENTS.md` ("Estrutura do código"): tirar o aviso de migração em andamento.
 
-**Checkpoint**: SC-001 a SC-007 conferidos e registrados no PR.
+**Checkpoint**: SC-001 a SC-007 conferidos e registrados na descrição da PR única.
 
 ---
 
 ## Dependências e ordem
 
-- As fases rodam em ordem: cada etapa parte da anterior já em `develop` (ou empilhada com `gh stack`).
+- As fases rodam em ordem: cada etapa parte da anterior já na `develop` local.
 - Fase 7 depende das Fases 5 e 6 (erros de domínio e serviços nos grupos).
 - Fase 8 depende da Fase 7.
 - Dentro de uma fase, as tarefas marcadas [P] tocam arquivos diferentes.

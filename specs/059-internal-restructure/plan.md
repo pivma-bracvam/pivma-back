@@ -6,7 +6,7 @@
 
 ## Summary
 
-Mover `src/pivma/` para três camadas (`api`, `core`, `infra`) com nove grupos de assunto, e dar ao workflow uma tabela de transições por entidade, uma API pública e handlers por `activity_type`. A API pública não muda: um snapshot do OpenAPI e a suíte atual verificam cada etapa. São oito etapas, uma PR cada, na ordem da seção [Etapas](#etapas).
+Mover `src/pivma/` para três camadas (`api`, `core`, `infra`) com nove grupos de assunto, e dar ao workflow uma tabela de transições por entidade, uma API pública e handlers por `activity_type`. A API pública não muda: um snapshot do OpenAPI e a suíte atual verificam cada etapa. São oito etapas, com uma PR única no fim, na ordem da seção [Etapas](#etapas).
 
 ## Technical Context
 
@@ -215,7 +215,7 @@ São os únicos módulos de `core/` que fazem commit (FR-011):
 
 ## Etapas
 
-Uma PR por etapa, empilhadas com `gh stack` sobre `develop` quando houver mais de uma aberta. Cada etapa termina com: suíte inteira verde, snapshot do OpenAPI igual, `poe lint` e `poe docs-build` verdes, e as buscas de [architecture.md](contracts/architecture.md) coladas no PR.
+Cada etapa entra na `develop` local, sem push. No fim, uma branch de feature leva tudo numa PR única para `develop` (Clarifications). Cada etapa termina com: suíte inteira verde, snapshot do OpenAPI igual, `poe lint` e `poe docs-build` verdes, e as buscas de [architecture.md](contracts/architecture.md) coladas na mensagem do commit.
 
 | Etapa | Conteúdo | Natureza | História |
 |---|---|---|---|
@@ -235,4 +235,5 @@ As etapas 1 a 3 e 5 só movem código; a etapa 4 muda o mecanismo de erro e de c
 | Exceção | Por que é necessária | Alternativa mais simples rejeitada porque |
 |---|---|---|
 | Refatoração de todo `src/pivma/` (Princípio VI pede mudança cirúrgica) | O usuário pediu a reestruturação para acabar com contornos; a causa está espalhada por 12 arquivos e 9 módulos que chamam funções privadas | Corrigir só os casos tortos manteria o motor sem tabela de transições, e a próxima spec criaria outro atalho |
+| PR única no fim, e não uma por entrega (constituição, Fluxo de desenvolvimento) | O usuário decidiu nas Clarifications: ele aprovaria as próprias PRs | Uma PR por etapa não acrescentaria revisão |
 | Tabela de transições e handlers no workflow | FR-005 a FR-007 | Manter os status como strings livres deixa a constituição 2.0.0 sem cumprimento |

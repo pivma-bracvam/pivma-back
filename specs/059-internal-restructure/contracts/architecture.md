@@ -42,7 +42,7 @@ ignore_imports = [
 ]
 ```
 
-Se o `import-linter` não aceitar a exceção do `UploadFile` nesse formato, a etapa troca o tipo por um `Protocol` mínimo em `core` (nome, tipo de conteúdo, `read`) e registra a troca no PR.
+Se o `import-linter` não aceitar a exceção do `UploadFile` nesse formato, a etapa troca o tipo por um `Protocol` mínimo em `core` (nome, tipo de conteúdo, `read`) e registra a troca na mensagem do commit.
 
 ## Regras do `ruff`
 
@@ -51,7 +51,7 @@ Se o `import-linter` não aceitar a exceção do `UploadFile` nesse formato, a e
 
 ## Verificações por busca
 
-O CI não cobre estas regras com ferramenta; o PR de cada etapa roda as buscas e cola o resultado:
+O CI não cobre estas regras com ferramenta; quem conclui a etapa roda as buscas e cola o resultado na mensagem do commit:
 
 | Regra | Busca que deve voltar vazia |
 |---|---|

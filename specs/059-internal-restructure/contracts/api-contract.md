@@ -6,7 +6,7 @@ A reestruturação não muda nenhuma rota, corpo, status HTTP, código de erro o
 
 - A etapa 0 grava `tests/api/routers/data/openapi-snapshot.json` a partir de `app.openapi()` em `develop`, com as chaves ordenadas.
 - O teste `tests/api/routers/test_openapi_snapshot.py` compara o OpenAPI gerado com o snapshot e mostra a diferença quando falha.
-- Nenhuma etapa regrava o snapshot, salvo a correção de um erro decidida nas Clarifications da spec. Nesse caso, o PR regrava o snapshot, cita a decisão e mostra a diferença na descrição.
+- Nenhuma etapa regrava o snapshot, salvo a correção de um erro decidida nas Clarifications da spec. Nesse caso, o commit regrava o snapshot, cita a decisão e mostra a diferença na mensagem.
 
 ## O que conta como mudança de contrato
 

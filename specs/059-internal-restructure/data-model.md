@@ -4,7 +4,7 @@ A spec não cria tabela nem coluna. Ela muda três coisas no banco: o `activity_
 
 ## Estados e transições
 
-Ficam em `core/workflow/states.py`. Os valores são as strings de hoje, então nada muda para o frontend. As tabelas abaixo vêm das escritas de status em `develop` (`aa034d2`). A etapa 6 do [tasks.md](tasks.md) confirma cada linha com um teste de caracterização antes de ligar a validação; uma transição que o código fizer e a tabela não tiver entra na tabela com o arquivo e a linha de origem anotados no PR.
+Ficam em `core/workflow/states.py`. Os valores são as strings de hoje, então nada muda para o frontend. As tabelas abaixo vêm das escritas de status em `develop` (`aa034d2`). A etapa 6 do [tasks.md](tasks.md) confirma cada linha com um teste de caracterização antes de ligar a validação; uma transição que o código fizer e a tabela não tiver entra na tabela com o arquivo e a linha de origem anotados na mensagem do commit.
 
 ### Processo (`process_instances.status`)
 
@@ -24,7 +24,7 @@ Já tem `CHECK` (`ck_process_instances_status`). A tabela entra no workflow para
 | `NOT_STARTED` | `IN_PROGRESS` | abertura da primeira atividade da fase |
 | `IN_PROGRESS` | `COMPLETED` | triagem aprovada, homologação aprovada, encerramento |
 | `NOT_STARTED` | `COMPLETED` | encerramento pela deliberação (comportamento atual preservado) |
-| `NOT_STARTED`, `IN_PROGRESS` | `CANCELLED` | exclusão do processo |
+| `NOT_STARTED`, `IN_PROGRESS` | `CANCELLED` | exclusão do processo; desistência do proponente |
 
 `COMPLETED` e `CANCELLED` são finais.
 
@@ -76,7 +76,15 @@ Estado inicial: `IN_PROGRESS`, ou `BLOCKED` para execução por laboratório que
 | `reopen_activity(session, act, *, reason, actor_id)` | `COMPLETED` → `IN_PROGRESS` com execução nova | reabertura de pontos na homologação |
 | `cancel_run(session, run, *, actor_id)` | cancela a execução e as tarefas; a atividade volta ao status da última execução não cancelada | revisão direta (research R4), `_close_open_run` |
 | `cancel_open_work(session, process, *, actor_id)` | cancela fases, atividades, execuções e tarefas não finais | `_cancel_pending_children` |
-| `close_process(session, process, *, reason, actor_id)` | cancela o trabalho aberto, conclui as fases e fecha o processo | `deliberation_service._close_process`, `_handle_rejected_decision` (parte) |
+| `close_process(session, process, *, reason, actor_id, outcome)` | fecha o processo e aplica às fases e atividades o resultado de hoje para cada encerramento (tabela abaixo) | `deliberation_service._close_process`, `_handle_rejected_decision` (parte), desistência em `decide_return_review` |
+
+`outcome` preserva o que cada encerramento faz hoje (Clarifications):
+
+| Encerramento | Fases | Atividades |
+|---|---|---|
+| Rejeição na triagem | não mudam (issue #111) | não mudam |
+| Desistência | as não concluídas viram `CANCELLED` | as não concluídas viram `CANCELLED` |
+| Deliberação final | todas viram `COMPLETED` | as que têm execução aberta viram `CANCELLED`; as `BLOCKED` não mudam |
 
 As execuções por laboratório ficam em `core/workflow/laboratory.py`, com funções públicas equivalentes (`start_laboratory_run`, `waive_laboratory`, `reopen_laboratory_run`, `complete_laboratory_run`). `engine.py` delega a elas quando a atividade tem `execution_scope = per_laboratory`.
 
@@ -142,7 +150,7 @@ Antes de criar cada `CHECK`, a migração conta as linhas fora dos valores aceit
 | `evaluation_runs` | levantar (`in_progress`, `completed`, `failed` vistos) |
 | `notifications` | levantar (`pending`, `sent`, `failed`, `cancelled` vistos) |
 
-"Levantar" quer dizer: buscar no código todos os valores escritos na coluna e rodar `SELECT status, count(*) ... GROUP BY status` no preview. A lista final entra no PR da etapa 6.
+"Levantar" quer dizer: buscar no código todos os valores escritos na coluna e rodar `SELECT status, count(*) ... GROUP BY status` no preview. A lista final entra no commit da etapa 6.
 
 ## Divisão dos modelos
 

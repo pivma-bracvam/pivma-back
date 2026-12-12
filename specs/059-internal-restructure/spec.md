@@ -36,6 +36,9 @@
 - Q: Entram camada de repositórios, barramento de eventos ou motor BPMN? → A: Não. O SQLAlchemy assíncrono já serve de acesso a dados; os handlers são chamadas diretas na mesma transação. Decidido pela equipe de backend.
 - Q: Os arquivos movidos deixam módulos de reexportação no lugar antigo? → A: Não. Cada etapa atualiza todos os imports de uma vez, testes incluídos. Decidido pela equipe de backend.
 - Q: Onde ficam as decisões e pendências desta spec? → A: As decisões nesta seção; as pendências em issues. `docs/` saiu do repositório na constituição 2.0.0. Decidido pelo usuário.
+- Q: Cada etapa vira uma PR? → A: Não. As etapas entram na `develop` local, sem push durante a implementação. No fim, uma branch de feature leva tudo numa PR única para `develop`. O usuário aprovaria as próprias PRs e prefere assim neste caso; é uma exceção à regra de PR por entrega da constituição. O que iria para a descrição da PR de cada etapa vai para a mensagem do commit. Decidido pelo usuário.
+- Q: Os três encerramentos (rejeição na triagem, desistência e deliberação final) passam a deixar as fases no mesmo estado? → A: Não. `GET /processes/{id}/progress` mostra o status das fases, então cada encerramento preserva o resultado de hoje. A correção das fases do processo rejeitado fica fora desta spec, na issue #111. Decidido pelo usuário.
+- Q: Como rodar a suíte? → A: Com `poetry run pytest`. O `poe test` ignora a falha do Pytest (`ignore_fail = true`). Decidido pelo usuário.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -47,13 +50,13 @@ A equipe do frontend continua chamando as mesmas rotas e recebendo os mesmos cor
 
 **Why this priority**: o usuário pôs essa condição para aceitar a refatoração. Sem ela, nenhuma outra história pode entrar.
 
-**Independent Test**: comparar o OpenAPI gerado com um snapshot gravado antes da primeira etapa, e rodar a suíte completa, em cada PR.
+**Independent Test**: comparar o OpenAPI gerado com um snapshot gravado antes da primeira etapa, e rodar a suíte completa, em cada etapa.
 
 **Acceptance Scenarios**:
 
 1. **Given** o snapshot do OpenAPI gravado a partir de `develop` antes da reestruturação, **When** qualquer etapa desta spec termina, **Then** o OpenAPI gerado é idêntico ao snapshot.
 2. **Given** a suíte de testes de `develop`, **When** qualquer etapa termina, **Then** todos os testes passam sem mudança de asserção; só imports e caminhos mudam.
-3. **Given** uma etapa que encontra um erro cuja correção muda uma resposta, **When** a equipe decide corrigir, **Then** a decisão está nas Clarifications, o snapshot é regravado na mesma PR e a descrição da PR aponta a diferença.
+3. **Given** uma etapa que encontra um erro cuja correção muda uma resposta, **When** a equipe decide corrigir, **Then** a decisão está nas Clarifications, o snapshot é regravado no mesmo commit e a mensagem do commit aponta a diferença.
 
 ---
 
@@ -173,12 +176,13 @@ Quem abre uma PR que importa `core` dentro de `infra`, `core/services` dentro de
 
 - A suíte atual cobre o comportamento que o frontend usa. Onde ela não cobrir, a etapa que mexe na área escreve o teste de caracterização antes de mover o código.
 - O `import-linter` entra como dependência de desenvolvimento.
-- As etapas entram em `develop` uma por PR, na ordem do [tasks.md](tasks.md). Specs de feature podem entrar entre as etapas; a spec que vier depois de uma etapa segue a estrutura nova na parte já migrada.
+- As etapas entram na `develop` local, sem push, na ordem do [tasks.md](tasks.md). Specs de feature podem entrar entre as etapas; a spec que vier depois de uma etapa segue a estrutura nova na parte já migrada.
 - O preview e a produção podem ter valores de status que o código atual não grava mais. A migração dos `CHECK` os encontra antes de travar e para.
 
 ## Out of Scope
 
 - Mudar regras de negócio, permissões, cegamento ou a matriz de acesso.
 - Reorganizar `tests/`: os testes mudam só imports e caminhos.
+- Corrigir as fases do processo rejeitado na triagem (issue #111).
 - Corrigir as condições de corrida das issues #109 e #110, salvo decisão registrada nas Clarifications.
 - Mudar o frontend.

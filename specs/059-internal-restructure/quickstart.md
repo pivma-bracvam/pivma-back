@@ -19,7 +19,7 @@ poe lint
 ```
 
 ```bash
-poe test
+poetry run pytest
 ```
 
 ```bash
@@ -30,7 +30,7 @@ poe docs-build
 poetry run pytest tests/api/routers/test_openapi_snapshot.py -q
 ```
 
-E as buscas de [contracts/architecture.md](contracts/architecture.md), com o resultado colado no PR.
+E as buscas de [contracts/architecture.md](contracts/architecture.md), com o resultado colado na mensagem do commit.
 
 ## Etapas que movem modelos ou criam migração (3 e 6)
 

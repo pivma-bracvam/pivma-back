@@ -90,7 +90,7 @@ Sinais de que o grafo não expressa o fluxo:
 
 ### R9. Sem reexportação no lugar antigo
 
-- **Decisão**: cada etapa move os arquivos e atualiza todos os imports (código, testes, `migrations/env.py`, `pyproject.toml`, Dockerfile, `entrypoint.sh`) na mesma PR.
+- **Decisão**: cada etapa move os arquivos e atualiza todos os imports (código, testes, `migrations/env.py`, `pyproject.toml`, Dockerfile, `entrypoint.sh`) no mesmo commit.
 - **Por quê**: um módulo de reexportação vira mais um caminho para o mesmo código e adia a quebra para alguém que não sabe do contexto.
 
 ### R10. `import-linter` e `PLC2701`
