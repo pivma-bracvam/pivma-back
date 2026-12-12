@@ -78,6 +78,39 @@ Decisões copiadas de `docs/observacoes-e-pendencias.md`, seção
   vazia. Não há migração dos códigos antigos nem tratamento de processos
   abertos da Prova de Conceito.
 
+### Session 2026-11-06 (usuário, depois da entrega)
+
+Decisão tomada sem spec própria e copiada em 2026-12-12 de
+`docs/observacoes-e-pendencias.md`, seção "Conteúdo dos formulários de
+submissão", quando `docs/` saiu do repositório. As pendências desta decisão
+estão nas issues #102, #103 e #104.
+
+O formulário de 48 perguntas do BraCVAM (opções 1, 2 e 3) substitui os
+formulários provisórios da Spec 015, sem validação prévia com o BraCVAM:
+
+1. **Tipos**: Método Novo, Extensão do Domínio de Aplicação e Método Similar
+   usam os mesmos 56 campos: as 48 perguntas e os 8 anexos da seção 13.
+2. **Dossiê Completo**: usa os mesmos 56 campos e uma seção 14 com 8 anexos,
+   baseada na seção VII do OECD GD 34. É uma proposta da equipe, porque o
+   BraCVAM não enviou o formulário da opção 4.
+3. **Formulário Preliminar**: não entra no sistema. O formulário de 48
+   perguntas atende ao pedido de um formulário em toda submissão.
+4. **Obrigatórios**: 12 campos, as perguntas 1 a 7, 10 a 13 e 47. Os demais e
+   todos os anexos são opcionais.
+5. **Forma dos campos**: a pergunta 10 usa a chave `method_title`; a 11 vira
+   seleção com as três opções do próprio texto; a 8 fica em um campo.
+   Perguntas fechadas sem opções definidas ficam em texto livre. A seção 1
+   pede os dados de novo, sem trazê-los do cadastro. Cada anexo aceita um
+   arquivo.
+6. **Campos em YAML**: os formulários sobem para a versão 2, e os templates
+   de processo sobem de versão. Edições anteriores feitas no editor do
+   preview são substituídas.
+7. **IA**: nenhum campo dispara IA por padrão. O campo `terminology_notes`
+   sai do Dossiê Completo, e `method_description` do Dossiê assume a marca
+   `ai_evaluation_enabled`, que só permite atribuir uma avaliação.
+
+Obrigatórios, opções e a seção 14 são provisórios até o retorno do BraCVAM.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Proponente escolhe entre os quatro tipos com os nomes novos (Priority: P1)

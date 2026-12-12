@@ -3,7 +3,7 @@
 # O provisionamento (bootstrap_demo_accounts.py) cria estas contas, a
 # instituição e os laboratórios se faltarem. O arquivo guarda só o hash das
 # senhas; as senhas ficam fora do repositório. Remova este arquivo antes de
-# levar a develop para a main (veja docs/observacoes-e-pendencias.md).
+# levar a develop para a main (passo a passo na issue #101).
 
 institution: "Instituição de Demonstração"
 laboratories:

@@ -15,16 +15,12 @@ auditoria, isolamento de dados e cegamento quando aplicáveis.
 
 Use as fontes nesta ordem:
 
-1. Instruções explícitas do usuário para a tarefa e decisões formais posteriores
-   da equipe. As decisões registradas em
-   [`docs/observacoes-e-pendencias.md`](docs/observacoes-e-pendencias.md) são
-   decisões formais da equipe: leia a seção da issue em andamento antes de
-   especificar ou implementar, siga-a integralmente e copie as decisões para
-   a seção Clarifications da `spec.md`. Registre nesse arquivo as novas
-   divergências e decisões.
-2. [`docs/plano-de-trabalho-fase-ii.md`](docs/plano-de-trabalho-fase-ii.md), a
-   conversão em Markdown da documentação oficial de requisitos da Fase II. É a
-   principal referência de negócio e registra os requisitos RF001 a RF062.
+1. Instruções explícitas do usuário para a tarefa e decisões formais da equipe.
+   Antes de especificar, leia a issue da tarefa e a seção Clarifications das
+   specs da mesma área.
+2. [`.specify/memory/plano-de-trabalho-fase-ii.md`](.specify/memory/plano-de-trabalho-fase-ii.md),
+   a conversão em Markdown da documentação oficial de requisitos da Fase II. É
+   a principal referência de negócio e registra os requisitos RF001 a RF062.
 3. A especificação, o plano e as tarefas aprovados da feature em `specs/`.
 4. A constituição em [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 5. O código, as migrações e os testes atuais, que definem o comportamento já
@@ -36,16 +32,16 @@ validade, interpretação ou prioridade incerta, registre o conflito e peça o
 feedback do usuário antes de implementar. Não preencha essa lacuna com uma
 suposição.
 
-O protótipo está descontinuado: o guia a seguir serve apenas como contexto
-histórico e nunca prevalece sobre as decisões acima, mesmo quando um trecho
-estiver classificado como `CONFIRMADO NO MATERIAL`.
+### Onde registrar decisões e pendências
 
-Consulte [`docs/guia-prototipo.md`](docs/guia-prototipo.md) para entender a
-proposta, telas e fluxos dos vídeos do protótipo. A transcrição pode conter
-erros. Use apenas os trechos classificados como `CONFIRMADO NO MATERIAL` como
-evidência do material; trate `INFERÊNCIA` e `DÚVIDA / PONTO A VALIDAR` como
-itens que exigem validação. O guia não substitui o Plano de Trabalho nem prova
-controles de backend.
+- Decisão sobre uma feature: seção Clarifications da `spec.md`, com a data e
+  quem decidiu.
+- Decisão tomada fora do Spec Kit (mudança pontual, sem spec): descrição da PR
+  que a aplica.
+- Pendência, divergência ou dúvida ainda sem decisão: issue no GitHub.
+
+Não crie arquivos Markdown de decisões ou pendências fora de `specs/`. Um
+arquivo assim fica defasado sem que ninguém perceba.
 
 ## Fluxo de trabalho
 
@@ -78,6 +74,50 @@ registrada como stack.
   troca de volta: desfaça com `gh stack unstack <número>`, corrija com
   `gh pr edit <pr> --base develop` e ligue de novo.
 - Confira as bases com `gh pr view <pr> --json baseRefName`.
+
+## Estrutura do código
+
+A Spec 059 migra `src/pivma/` para a estrutura abaixo, por etapas. Até ela
+terminar, siga a estrutura-alvo no código que a spec já migrou e a estrutura
+atual no restante. O `tasks.md` da Spec 059 mostra o que já foi migrado.
+
+```
+src/pivma/
+  app.py                 # create_app, lifespan, routers
+  api/                   # HTTP
+    deps.py              #   sessão, usuário, settings, paginação
+    errors.py            #   único tradutor: exceção de domínio → resposta
+    routers/<grupo>/
+  core/                  # regra de negócio, sem HTTP
+    errors.py  audit.py  listing.py  references.py
+    workflow/            #   o motor: estados, transições, dependências, handlers
+    access/              #   matriz de acesso, autorização, visibilidade, JWT
+    services/<grupo>/
+    schemas/             #   common.py + um arquivo por grupo
+    bootstrap/           #   provisionamento e os YAMLs de templates
+  infra/                 # banco e serviços externos
+    settings.py  logging.py  storage.py  pubchem.py
+    db/                  #   sessão, base, models/ (um arquivo por grupo)
+    notifications/  ai/
+```
+
+Os grupos se repetem em `api/routers/`, `core/services/`, `core/schemas/` e
+`infra/db/models/`: `accounts`, `catalog`, `notifications`, `processes`,
+`submission`, `governance`, `samples`, `execution` e `conclusion`. Um assunto
+fica no mesmo grupo nas quatro pastas. Para criar um grupo novo, registre a
+decisão na spec que o cria.
+
+Regras (constituição, "Arquitetura do código"):
+
+- `api` importa `core`; `core` importa `infra`; `infra` não importa nenhuma das
+  duas. O `import-linter` confere isso no CI.
+- `core/workflow` não importa `core/services`. Cada serviço registra o handler
+  do seu `activity_type` em `core/services/__init__.py`.
+- Só `core/workflow` muda status de fase, atividade, execução e tarefa.
+- Só o router ou o worker faz commit.
+- O serviço levanta exceção de domínio (`core/errors.py`); o router não a
+  captura.
+- Nenhum módulo importa nome privado (`_nome`) de outro.
 
 ## Testes
 
@@ -114,7 +154,7 @@ ferramenta `Skill` antes da tarefa; citar o nome não basta.
   e dentro do escopo. Se uma ambiguidade puder alterar o resultado, peça
   esclarecimento antes de implementar.
 - Use `$stop-slop` somente ao redigir, editar ou revisar texto em prosa, como
-  `README.md`, `manual/` e `docs/`. Não a aplique ao código.
+  `README.md`, `manual/` e `specs/`. Não a aplique ao código.
 - Use `$testing-methodology` nas tarefas de teste (ver "Testes").
 
 `karpathy-guidelines` e `stop-slop` são cópias de projetos MIT; a origem e o
@@ -134,7 +174,8 @@ O [`README.md`](README.md) cobre só instalação, execução, tarefas,
 dependências, Docker, testes e contribuição, e aponta para o manual. Não
 duplique no README o que está no manual.
 
-`docs/` guarda as fontes de requisito e não descreve o estado do código.
+`.specify/memory/` guarda a constituição e o Plano de Trabalho. Os dois não
+descrevem o estado do código.
 
 [`brand/`](brand/README.md) é o pacote de marca da pi\*VMA (cores, fontes,
 logotipos, [`DESIGN.md`](brand/DESIGN.md)). O manual usa cópias em

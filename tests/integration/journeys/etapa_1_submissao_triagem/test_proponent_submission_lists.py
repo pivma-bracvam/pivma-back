@@ -3,7 +3,8 @@
 Parte de um deploy novo e usa a API pública. O proponente separa o que ainda
 não enviou do que já enviou, sem ver processos de outra pessoa. A submissão
 devolvida pela triagem continua entre as enviadas, para ele responder ao
-retorno. Decisão registrada em `docs/observacoes-e-pendencias.md`.
+retorno. Decisão de 2026-11-06, sem spec; o contrato está em
+`manual/referencia/listagens-e-referencias.md`.
 """
 
 from http import HTTPStatus

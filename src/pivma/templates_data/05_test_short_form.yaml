@@ -1,6 +1,6 @@
 # TEMPORÁRIO: tipo de submissão só para testar o fluxo da Fase 1 (envio,
 # triagem, devolução e reenvio) sem preencher os formulários oficiais. Será
-# removido; ver docs/observacoes-e-pendencias.md, "Formulário de teste".
+# removido antes do merge na main; o passo a passo está na issue #100.
 process_template:
   key: "test_short_form"
   name: "[TESTE] Formulário Curto"

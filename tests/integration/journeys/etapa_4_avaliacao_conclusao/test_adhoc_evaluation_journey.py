@@ -1,7 +1,7 @@
 """Jornada da Etapa 4: avaliação independente do Comitê ad hoc (Spec 056).
 
 Fonte: issue #32 e as decisões de 2026-12 em
-`docs/observacoes-e-pendencias.md` (Spec 056).
+`specs/056-adhoc-evaluation/spec.md` (Clarifications).
 
 Personas:
 

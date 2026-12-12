@@ -1,7 +1,7 @@
 """Jornada da Etapa 3: envio dos resultados da bancada (Spec 055, US1).
 
 Fonte: issue #30 e as decisões de 2026-12 em
-`docs/observacoes-e-pendencias.md` (Spec 055).
+`specs/055-bench-closure/spec.md` (Clarifications).
 
 Personas:
 

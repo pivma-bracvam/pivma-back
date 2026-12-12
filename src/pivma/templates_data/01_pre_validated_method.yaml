@@ -303,7 +303,7 @@ phases:
 forms:
   # Formulário oficial do BraCVAM (48 perguntas e anexos), comum aos tipos
   # 1, 2 e 3 e base do Dossiê. Obrigatórios e opções são provisórios: ver
-  # docs/observacoes-e-pendencias.md.
+  # specs/043-submission-types-and-code/spec.md e a issue #102.
   - key: "submission_pre_validated_v1"
     name: "Formulário de Submissão - Método Novo"
     version: 2

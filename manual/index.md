@@ -17,8 +17,8 @@ pré-avaliação por IA, triagem, composição da governança do estudo e
 preparação de amostras cegas e recebimento das amostras pelos laboratórios.
 
 Esta documentação descreve **o que o sistema faz hoje**. O histórico de cada
-mudança fica nas specs (`specs/`), e os requisitos de origem ficam em
-`docs/` (plano de trabalho e guia do protótipo).
+mudança fica nas specs (`specs/`), e os requisitos de origem ficam no Plano de
+Trabalho, em `.specify/memory/`.
 
 ```mermaid
 flowchart LR
