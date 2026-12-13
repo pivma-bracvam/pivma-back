@@ -19,7 +19,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import results_service as svc
 from pivma.core.collection_template_service import (
     CSV_MEDIA_TYPE,
@@ -53,10 +52,7 @@ def _rows_page(rows: list, page: int, per_page: int) -> ResultRowListResponse:
 async def get_results_template(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.template_for_process(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.template_for_process(session, id, current_user.id)
 
 
 @router.get(
@@ -75,12 +71,9 @@ async def download_results_template(
     current_user: CurrentUser,
     format: Annotated[Literal['csv', 'xlsx'], Query()],
 ) -> Response:
-    try:
-        content, media_type, template = await svc.template_file(
-            session, id, current_user.id, format
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    content, media_type, template = await svc.template_file(
+        session, id, current_user.id, format
+    )
     return Response(
         content=content,
         media_type=media_type,
@@ -102,22 +95,18 @@ async def upload_results_draft(  # noqa: PLR0913, PLR0917
     settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.upload_draft(
-            session, settings, id, current_user.id, file
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.upload_draft(
+        session, settings, id, current_user.id, file
+    )
+    await session.commit()
+    return result
 
 
 @router.get('/{id}/results/draft', response_model=ResultsDraftPublic)
 async def get_results_draft(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.get_draft(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.get_draft(session, id, current_user.id)
 
 
 @router.get('/{id}/results/draft/rows', response_model=ResultRowListResponse)
@@ -131,10 +120,7 @@ async def list_results_draft_rows(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        rows = await svc.draft_rows(session, id, current_user.id, file_id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    rows = await svc.draft_rows(session, id, current_user.id, file_id)
     return _rows_page(rows, page, per_page)
 
 
@@ -148,12 +134,9 @@ async def submit_results_draft(
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.submit_draft(
-            session, id, current_user.id, data.file_id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.submit_draft(session, id, current_user.id, data.file_id)
+    await session.commit()
+    return result
 
 
 @router.get('/{id}/results', response_model=ResultSubmissionListResponse)
@@ -164,10 +147,7 @@ async def list_results(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        submissions = await svc.list_submissions(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    submissions = await svc.list_submissions(session, id, current_user.id)
     items, total = paginate_items(submissions, page, per_page)
     return ResultSubmissionListResponse(
         data=items,
@@ -183,12 +163,9 @@ async def list_results(  # noqa: PLR0913, PLR0917
 async def get_results(
     id: UUID, laboratory_id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.get_submission(
-            session, id, current_user.id, laboratory_id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.get_submission(
+        session, id, current_user.id, laboratory_id
+    )
 
 
 @router.get(
@@ -202,12 +179,9 @@ async def list_results_rows(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        rows = await svc.submission_rows(
-            session, id, current_user.id, laboratory_id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    rows = await svc.submission_rows(
+        session, id, current_user.id, laboratory_id
+    )
     return _rows_page(rows, page, per_page)
 
 
@@ -219,12 +193,9 @@ async def download_results_file(
     current_user: CurrentUser,
     settings: SettingsDependency,
 ):
-    try:
-        artifact, path = await svc.submission_file(
-            session, settings, id, current_user.id, laboratory_id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    artifact, path = await svc.submission_file(
+        session, settings, id, current_user.id, laboratory_id
+    )
     return FileResponse(
         path=path,
         media_type=artifact.mime_type,

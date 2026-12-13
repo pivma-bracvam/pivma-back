@@ -8,7 +8,7 @@ from http import HTTPStatus
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import func, select
 
 from pivma.api.deps import (
@@ -18,15 +18,9 @@ from pivma.api.deps import (
     TrustedOrigin,
     require_permission,
 )
-from pivma.api.errors import domain_error
 from pivma.core import collection_template_service as svc
 from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE
 from pivma.core.listing import build_pagination, paginate_query
-from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-)
 from pivma.core.references import audit_user_refs, user_refs
 from pivma.core.schemas.catalog import (
     CollectionTemplateColumnCreate,
@@ -51,15 +45,6 @@ router = APIRouter(
 CatalogManager = Annotated[
     User, Depends(require_permission(COLLECTION_TEMPLATES_MANAGE))
 ]
-_DOMAIN_ERRORS = (NotFoundError, ConflictError, ValidationError)
-
-
-def _http_error(exc: Exception) -> HTTPException:
-    if isinstance(exc, NotFoundError):
-        return domain_error(HTTPStatus.NOT_FOUND, exc)
-    if isinstance(exc, ConflictError):
-        return domain_error(HTTPStatus.CONFLICT, exc)
-    return domain_error(HTTPStatus.UNPROCESSABLE_ENTITY, exc)
 
 
 def _summary_fields(template: CollectionTemplate, locked: bool) -> dict:
@@ -152,6 +137,7 @@ async def create_collection_template(
     template = await svc.create_template(
         session, actor.id, payload.model_dump()
     )
+    await session.commit()
     return await _template_public(session, template)
 
 
@@ -159,10 +145,7 @@ async def create_collection_template(
 async def read_collection_template(
     template_id: UUID, session: Session, _: CatalogManager
 ):
-    try:
-        template = await svc.get_template(session, template_id)
-    except _DOMAIN_ERRORS as exc:
-        raise _http_error(exc) from exc
+    template = await svc.get_template(session, template_id)
     return await _template_public(session, template)
 
 
@@ -174,15 +157,13 @@ async def update_collection_template(
     actor: CatalogManager,
     _: TrustedOrigin,
 ):
-    try:
-        template = await svc.update_template(
-            session,
-            template_id,
-            actor.id,
-            payload.model_dump(exclude_unset=True),
-        )
-    except _DOMAIN_ERRORS as exc:
-        raise _http_error(exc) from exc
+    template = await svc.update_template(
+        session,
+        template_id,
+        actor.id,
+        payload.model_dump(exclude_unset=True),
+    )
+    await session.commit()
     return await _template_public(session, template)
 
 
@@ -198,12 +179,10 @@ async def add_collection_template_column(
     actor: CatalogManager,
     _: TrustedOrigin,
 ):
-    try:
-        column = await svc.add_column(
-            session, template_id, actor.id, payload.model_dump()
-        )
-    except _DOMAIN_ERRORS as exc:
-        raise _http_error(exc) from exc
+    column = await svc.add_column(
+        session, template_id, actor.id, payload.model_dump()
+    )
+    await session.commit()
     return _column_public(column)
 
 
@@ -219,16 +198,14 @@ async def update_collection_template_column(  # noqa: PLR0913, PLR0917
     actor: CatalogManager,
     _: TrustedOrigin,
 ):
-    try:
-        column = await svc.update_column(
-            session,
-            template_id,
-            column_id,
-            actor.id,
-            payload.model_dump(exclude_unset=True),
-        )
-    except _DOMAIN_ERRORS as exc:
-        raise _http_error(exc) from exc
+    column = await svc.update_column(
+        session,
+        template_id,
+        column_id,
+        actor.id,
+        payload.model_dump(exclude_unset=True),
+    )
+    await session.commit()
     return _column_public(column)
 
 
@@ -243,10 +220,8 @@ async def delete_collection_template_column(
     actor: CatalogManager,
     _: TrustedOrigin,
 ) -> Response:
-    try:
-        await svc.delete_column(session, template_id, column_id, actor.id)
-    except _DOMAIN_ERRORS as exc:
-        raise _http_error(exc) from exc
+    await svc.delete_column(session, template_id, column_id, actor.id)
+    await session.commit()
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
@@ -266,10 +241,7 @@ async def download_collection_template_file(
     _: CatalogManager,
     format: Annotated[Literal['csv', 'xlsx'], Query()],
 ) -> Response:
-    try:
-        template = await svc.get_template(session, template_id)
-    except _DOMAIN_ERRORS as exc:
-        raise _http_error(exc) from exc
+    template = await svc.get_template(session, template_id)
     header = svc.file_header(await svc.active_columns(session, template.id))
     if format == 'csv':
         content, media_type = svc.render_csv(header), svc.CSV_MEDIA_TYPE

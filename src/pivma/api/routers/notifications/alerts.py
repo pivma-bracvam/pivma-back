@@ -75,6 +75,7 @@ async def mark_all_alerts_read(
     session: Session, current_user: CurrentUser, _: TrustedOrigin
 ):
     updated = await alert_service.mark_all_read(session, current_user.id)
+    await session.commit()
     return AlertReadAllResponse(updated=updated)
 
 
@@ -86,6 +87,7 @@ async def mark_alert_read(
     _: TrustedOrigin,
 ):
     alert = await alert_service.mark_read(session, current_user.id, alert_id)
+    await session.commit()
     if alert is None:
         raise http_error(HTTPStatus.NOT_FOUND, 'Alert não encontrado.')
     return _item(alert)

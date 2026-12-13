@@ -20,7 +20,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import adhoc_evaluation_service as svc
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import NoFilters, SortApplied
@@ -60,20 +59,14 @@ def pdf_response(artifact, path, filename) -> FileResponse:
 async def get_adhoc_evaluation(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.state(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.state(session, id, current_user.id)
 
 
 @router.get(f'{BASE}/structure', response_model=AdhocStructurePublic)
 async def get_adhoc_structure(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        result = await svc.structure(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.structure(session, id, current_user.id)
     # O primeiro acesso cria os rótulos e grava o sorteio.
     await session.commit()
     return result
@@ -87,10 +80,7 @@ async def list_adhoc_dataset(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        rows = await svc.dataset(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    rows = await svc.dataset(session, id, current_user.id)
     await session.commit()
     return _page(AdhocDatasetPage, rows, page, per_page, 'laboratory')
 
@@ -99,10 +89,7 @@ async def list_adhoc_dataset(  # noqa: PLR0913, PLR0917
 async def get_adhoc_metrics(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        result = await svc.metrics(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.metrics(session, id, current_user.id)
     await session.commit()
     return result
 
@@ -111,10 +98,7 @@ async def get_adhoc_metrics(
 async def get_own_adhoc_opinion(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.get_own_opinion(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.get_own_opinion(session, id, current_user.id)
 
 
 @router.put(f'{BASE}/opinion', response_model=AdhocOpinionPublic)
@@ -125,16 +109,13 @@ async def save_adhoc_opinion(
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        result = await svc.save_draft(
-            session,
-            id,
-            current_user.id,
-            data.classification,
-            data.justification,
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.save_draft(
+        session,
+        id,
+        current_user.id,
+        data.classification,
+        data.justification,
+    )
     await session.commit()
     return result
 
@@ -148,12 +129,7 @@ async def attach_adhoc_opinion_pdf(  # noqa: PLR0913, PLR0917
     settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
-    try:
-        result = await svc.attach_pdf(
-            session, settings, id, current_user.id, file
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.attach_pdf(session, settings, id, current_user.id, file)
     await session.commit()
     return result
 
@@ -165,10 +141,7 @@ async def download_own_adhoc_opinion_pdf(
     current_user: CurrentUser,
     settings: SettingsDependency,
 ):
-    try:
-        found = await svc.own_pdf_file(session, settings, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    found = await svc.own_pdf_file(session, settings, id, current_user.id)
     return pdf_response(*found)
 
 
@@ -179,10 +152,7 @@ async def submit_adhoc_opinion(
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        result = await svc.submit_opinion(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.submit_opinion(session, id, current_user.id)
     await session.commit()
     return result
 
@@ -195,10 +165,7 @@ async def list_adhoc_evaluators(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        items = await svc.evaluator_progress(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    items = await svc.evaluator_progress(session, id, current_user.id)
     return _page(
         AdhocEvaluatorProgressPage, items, page, per_page, 'full_name'
     )
@@ -211,10 +178,7 @@ async def close_adhoc_evaluation(
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        result = await svc.close_by_manager(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.close_by_manager(session, id, current_user.id)
     await session.commit()
     return result
 
@@ -230,10 +194,7 @@ async def list_adhoc_opinions(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        items, peer = await svc.list_opinions(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    items, peer = await svc.list_opinions(session, id, current_user.id)
     model = AdhocOpinionPeerPage if peer else AdhocOpinionManagerPage
     return _page(model, items, page, per_page, 'evaluator_number')
 
@@ -246,10 +207,7 @@ async def download_adhoc_opinion_pdf(  # noqa: PLR0913, PLR0917
     current_user: CurrentUser,
     settings: SettingsDependency,
 ):
-    try:
-        found = await svc.opinion_pdf_file(
-            session, settings, id, current_user.id, evaluator_number
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    found = await svc.opinion_pdf_file(
+        session, settings, id, current_user.id, evaluator_number
+    )
     return pdf_response(*found)

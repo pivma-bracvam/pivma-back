@@ -4,10 +4,8 @@ import copy
 
 import pytest
 
-from pivma.core.process_engine import (
-    ValidationError,
-    validate_execution_scopes,
-)
+from pivma.core.errors import ValidationError
+from pivma.core.process_engine import validate_execution_scopes
 from tests.factories.laboratory_run_factory import LAB_RUN_TEMPLATE
 
 

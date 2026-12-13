@@ -9,7 +9,7 @@ from uuid import uuid4
 import openpyxl.xml
 import pytest
 
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
 from pivma.core.results_service import (
     MAX_PREVIEW_ERRORS,
     MAX_RESULT_ROWS,

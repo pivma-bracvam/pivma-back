@@ -172,7 +172,11 @@ async def _new_process(session, version_number=None):
             ProcessTemplateVersion.version_number == version_number
         )
     version = await session.scalar(stmt)
-    return await instantiate_process(session, version, 'Processo', creator.id)
+    result = await instantiate_process(
+        session, version, 'Processo', creator.id
+    )
+    await session.commit()
+    return result
 
 
 async def _activity(session, process, key):

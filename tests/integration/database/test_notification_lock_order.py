@@ -138,6 +138,7 @@ async def _returned_process(session, settings) -> SimpleNamespace:
 
     async def act(other):
         await delete_process(other, process.id, owner.id)
+        await other.commit()
 
     ctx.act = act
     return ctx

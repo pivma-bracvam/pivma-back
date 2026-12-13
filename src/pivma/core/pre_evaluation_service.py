@@ -17,17 +17,15 @@ from sqlalchemy.orm import selectinload
 
 from pivma.core import alert_service
 from pivma.core.authorization import has_current_conflict
-from pivma.core.process_engine import (
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
+from pivma.core.process_engine import (  # noqa: PLC2701
     RETURN_SOURCE_AI,
     STATUS_ARCHIVED,
     STATUS_CANCELLED,
     STATUS_OPEN,
     TRIAGE_TASK_TITLE,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    _advance_dependent_activities,  # noqa: PLC2701
-    _latest_submission_run_number,  # noqa: PLC2701
+    _advance_dependent_activities,
+    _latest_submission_run_number,
     cancel_open_return_review,
     ensure_process_mutable,
     open_return_review,
@@ -371,7 +369,7 @@ async def request_direct_review(
             context_data={'evaluation_run_id': str(run.id)},
         )
     )
-    await session.commit()
+    await session.flush()
     return request
 
 
@@ -436,7 +434,6 @@ async def record_feedback(
             context_data={'run_id': str(run_id), 'count': recorded},
         )
     )
-    await session.commit()
     return recorded
 
 
@@ -453,8 +450,12 @@ async def retry_run(
     if old is None:
         raise NotFoundError('Execução não encontrada.')
     if old.status == 'completed':
-        raise ConflictError('Execução já concluída; nada a reprocessar.')
-    await ensure_process_mutable(session, old.process_instance_id)
+        raise ConflictError(
+            'Execução já concluída; nada a reprocessar.', code='conflict'
+        )
+    await ensure_process_mutable(
+        session, old.process_instance_id, code='conflict'
+    )
     return_cancelled = await cancel_open_return_review(
         session, old.process_instance_id, actor_id
     )
@@ -469,7 +470,8 @@ async def retry_run(
         await session.rollback()
         raise ConflictError(
             'Só a pré-avaliação mais recente, com falha e retorno aberto, '
-            'pode ser reprocessada.'
+            'pode ser reprocessada.',
+            code='conflict',
         )
 
     new_run = EvaluationRun(
@@ -482,7 +484,7 @@ async def retry_run(
     new_run.set_creation_audit(old.created_by)
     session.add(new_run)
     # O roteamento final é refeito por `_execute` ao término da nova execução.
-    await session.commit()
+    await session.flush()
     return new_run
 
 

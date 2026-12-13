@@ -4,7 +4,7 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.process_engine import ConflictError
+from pivma.core.errors import ConflictError
 from pivma.infra.db.models import (
     ActivityRun,
     Artifact,

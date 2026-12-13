@@ -209,6 +209,7 @@ async def test_sample_definition_instantiates_blocked(session):
         process = await instantiate_process(
             session, version, f'Processo {template_key}', creator.id
         )
+        await session.commit()
         act = await session.scalar(
             select(ActivityInstance).where(
                 ActivityInstance.process_instance_id == process.id,
@@ -228,6 +229,7 @@ async def test_structure_approval_instantiates_blocked_for_bracvam(session):
         process = await instantiate_process(
             session, version, f'Processo {template_key}', creator.id
         )
+        await session.commit()
         act = await session.scalar(
             select(ActivityInstance).where(
                 ActivityInstance.process_instance_id == process.id,
@@ -258,6 +260,7 @@ async def test_new_process_keeps_no_grant_in_its_activities(session):
         process = await instantiate_process(
             session, version, f'Processo {template_key}', creator.id
         )
+        await session.commit()
         count = await session.scalar(
             select(func.count())
             .select_from(ActivityInstance)
@@ -319,6 +322,7 @@ async def test_existing_process_keeps_its_template_version_structure(
     process = await instantiate_process(
         session, old_version, 'Processo antigo', creator.id
     )
+    await session.commit()
 
     await bootstrap_all_templates(session)
 

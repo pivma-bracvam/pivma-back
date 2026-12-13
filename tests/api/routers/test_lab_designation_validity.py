@@ -18,8 +18,8 @@ from pivma.core.authorization import (
     INSTITUTIONAL_CATALOGS_MANAGE,
     PROCESS_PARTICIPANTS_MANAGE,
 )
+from pivma.core.errors import NotFoundError
 from pivma.core.process_engine import (
-    NotFoundError,
     instantiate_process,
     require_activity_access,
 )
@@ -67,6 +67,7 @@ LAB_TEMPLATE = {
 async def new_process(session, proponent, title='Processo'):
     _, version, _ = await sync_template_from_dict(session, LAB_TEMPLATE)
     process = await instantiate_process(session, version, title, proponent.id)
+    await session.commit()
     await session.commit()
     return process
 

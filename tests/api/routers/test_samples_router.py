@@ -413,6 +413,7 @@ async def _blocked_sample_process(session):
     process = await instantiate_process(
         session, version, 'Processo bloqueado', creator.id
     )
+    await session.commit()
     await grant_cargo(
         session,
         process_id=process.id,

@@ -15,14 +15,10 @@ from pivma.api.deps import (
     Session,
     TrustedOrigin,
 )
-from pivma.api.errors import domain_error, http_error
+from pivma.api.errors import http_error
 from pivma.core.authorization import can_manage_process_templates
 from pivma.core.listing import build_pagination, paginate_query
-from pivma.core.process_engine import (
-    NotFoundError,
-    ValidationError,
-    update_form_template_definition,
-)
+from pivma.core.process_engine import update_form_template_definition
 from pivma.core.schemas.catalog import (
     FormFieldUpdateDefinition,
     FormTemplateDetailResponse,
@@ -222,20 +218,16 @@ async def update_form_template_definition_endpoint(
         )
 
     fields_data = [f.model_dump() for f in body.fields]
-    try:
-        template, fields = await update_form_template_definition(
-            session=session,
-            process_template_key=key,
-            form_template_key=form_key,
-            fields_data=fields_data,
-            user_id=current_user.id,
-            name=body.name,
-            description=body.description,
-        )
-    except NotFoundError as exc:
-        raise domain_error(HTTPStatus.NOT_FOUND, exc) from exc
-    except ValidationError as exc:
-        raise domain_error(HTTPStatus.UNPROCESSABLE_ENTITY, exc) from exc
+    template, fields = await update_form_template_definition(
+        session=session,
+        process_template_key=key,
+        form_template_key=form_key,
+        fields_data=fields_data,
+        user_id=current_user.id,
+        name=body.name,
+        description=body.description,
+    )
+    await session.commit()
 
     active_fields = sorted(
         [f for f in fields if f.deleted_at is None],

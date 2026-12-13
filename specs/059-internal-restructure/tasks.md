@@ -102,15 +102,15 @@
 
 ### Testes
 
-- [ ] T026 [US4] Jornada de US4 em `tests/integration/journeys/etapa_1_submissao_triagem/test_errors_and_commit_journey.py`: o proponente tenta enviar uma proposta incompleta (recebe `422` com `fields`), corrige e envia (`201`), e quem não participa tenta ler o processo (`404`). Cada passo confere o corpo `{"detail": {"code", "message"}}` atual.
-- [ ] T027 [P] [US4] Teste focado em `tests/api/routers/test_unit_of_work.py`: uma rota de escrita cujo serviço levanta erro depois de um `flush` não deixa nada gravado.
-- [ ] T028 [P] [US4] Confirmar que `tests/api/routers/test_error_contract.py` e `test_error_openapi.py` passam sem mudança.
+- [X] T026 [US4] Jornada de US4 em `tests/integration/journeys/etapa_1_submissao_triagem/test_errors_and_commit_journey.py`: o proponente tenta enviar uma proposta incompleta (recebe `422` `validation_error`, com o campo na mensagem), salva um rascunho com campo desconhecido (`422` `invalid_form_values` com `fields`), corrige e envia (`200`), e quem não participa tenta ler o processo (`404`). Cada passo confere o corpo `{"detail": {"code", "message"}}` atual.
+- [X] T027 [P] [US4] Teste focado em `tests/api/routers/test_unit_of_work.py`: uma rota de escrita cujo serviço levanta erro depois de um `flush` não deixa nada gravado.
+- [X] T028 [P] [US4] Confirmar que `tests/api/routers/test_error_contract.py` e `test_error_openapi.py` passam sem mudança.
 
 ### Implementação
 
-- [ ] T029 [US4] Criar `DomainError` e as subclasses em `core/errors.py` (research R8), mapeando as exceções atuais (`ProcessEngineError`, `AttachmentError` e as dos serviços) sem mudar `code` nem status.
-- [ ] T030 [US4] Registrar em `api/errors.py` um único `exception_handler` para `DomainError` e remover os blocos `except` de erro de domínio dos routers, grupo por grupo.
-- [ ] T031 [US4] Tirar `session.commit()` dos serviços e pôr no fim de cada rota de escrita; manter nos workers do [plano](plan.md#workers); trocar por `flush()` onde o serviço precisa de valor gerado pelo banco.
+- [X] T029 [US4] Criar `DomainError` e as subclasses em `core/errors.py` (research R8), mapeando as exceções atuais (`ProcessEngineError`, `AttachmentError` e as dos serviços) sem mudar `code` nem status.
+- [X] T030 [US4] Registrar em `api/errors.py` um único `exception_handler` para `DomainError` e remover os blocos `except` de erro de domínio dos routers, grupo por grupo.
+- [X] T031 [US4] Tirar `session.commit()` dos serviços e pôr no fim de cada rota de escrita; manter nos workers do [plano](plan.md#workers); trocar por `flush()` onde o serviço precisa de valor gerado pelo banco.
 
 **Checkpoint**: busca de commit e de `except` vazias; suíte e snapshot iguais.
 

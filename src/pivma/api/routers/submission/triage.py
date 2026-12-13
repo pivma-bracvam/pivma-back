@@ -5,13 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from pivma.api.deps import Session, TrustedOrigin, require_permission
-from pivma.api.errors import api_error, domain_error
 from pivma.core.authorization import TRIAGE_REVIEW
 from pivma.core.process_engine import (
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
     execute_triage_decision,
     save_field_reviews,
 )
@@ -38,22 +33,14 @@ async def submit_field_reviews(
     current_user: TriageUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        reviews_dicts = [r.model_dump() for r in body.reviews]
-        await save_field_reviews(
-            session=session,
-            process_id=id,
-            reviews_list=reviews_dicts,
-            user_id=current_user.id,
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
-    except AuthorizationError as e:
-        raise domain_error(HTTPStatus.FORBIDDEN, e) from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(e)
-        ) from e
+    reviews_dicts = [r.model_dump() for r in body.reviews]
+    await save_field_reviews(
+        session=session,
+        process_id=id,
+        reviews_list=reviews_dicts,
+        user_id=current_user.id,
+    )
+    await session.commit()
 
     return {'message': 'Avaliações de campo registradas com sucesso.'}
 
@@ -70,24 +57,14 @@ async def submit_triage_decision(
     current_user: TriageUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        decision, new_status, next_run = await execute_triage_decision(
-            session=session,
-            process_id=id,
-            outcome=body.outcome,
-            justification=body.justification,
-            user_id=current_user.id,
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
-    except AuthorizationError as e:
-        raise domain_error(HTTPStatus.FORBIDDEN, e) from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(e)
-        ) from e
-    except ValidationError as e:
-        raise domain_error(HTTPStatus.UNPROCESSABLE_ENTITY, e) from e
+    decision, new_status, next_run = await execute_triage_decision(
+        session=session,
+        process_id=id,
+        outcome=body.outcome,
+        justification=body.justification,
+        user_id=current_user.id,
+    )
+    await session.commit()
 
     return TriageDecisionResponse(
         process_id=id,

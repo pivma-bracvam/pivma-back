@@ -72,6 +72,7 @@ async def _approved_process(session, template_key):
     process = await instantiate_process(
         session, version, f'Processo {template_key}', creator.id
     )
+    await session.commit()
     for key in ('proposal_submission', 'triage_evaluation'):
         act = await session.scalar(
             select(ActivityInstance).where(

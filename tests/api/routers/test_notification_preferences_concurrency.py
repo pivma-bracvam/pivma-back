@@ -190,6 +190,7 @@ def test_history_keeps_the_order_of_the_changes(engine, race, people):
             first = await asyncio.to_thread(_turn_off_tasks, race, people.user)
             assert first.status_code == HTTPStatus.OK, first.text
             await change_preferences(late, people.user.id, {'tasks': True})
+            await late.commit()
         async with AsyncSession(engine) as session:
             rows = await session.scalars(
                 select(NotificationPreference).execution_options(

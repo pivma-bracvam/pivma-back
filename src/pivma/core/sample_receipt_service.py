@@ -35,22 +35,24 @@ from pivma.core.authorization import (
     effective_laboratory_ids,
     user_cargos,
 )
+from pivma.core.errors import (
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+)
 from pivma.core.notification_preference_service import (
     BENCH,
     TASKS,
     EmailRecipients,
     email_recipients,
 )
-from pivma.core.process_engine import (
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    _complete_activity_run,  # noqa: PLC2701
-    _compute_activity_due_date,  # noqa: PLC2701
-    _current_laboratory_run,  # noqa: PLC2701
-    _finish_laboratory_run,  # noqa: PLC2701
-    _lock_process,  # noqa: PLC2701
-    _template_activity_data,  # noqa: PLC2701
+from pivma.core.process_engine import (  # noqa: PLC2701
+    _complete_activity_run,
+    _compute_activity_due_date,
+    _current_laboratory_run,
+    _finish_laboratory_run,
+    _lock_process,
+    _template_activity_data,
     ensure_process_mutable,
     require_activity_access,
     utc_now,
@@ -624,7 +626,7 @@ async def register_receipt(  # noqa: PLR0913, PLR0917
         status, message = 'awaiting_decision', MESSAGE_WAITING_OTHER
     else:
         status, message = 'in_progress', MESSAGE_IN_PROGRESS
-    await session.commit()
+    await session.flush()
 
     rows = await _vial_rows(
         session, process_id, {vial.laboratory_id}, vial.code
@@ -1216,7 +1218,7 @@ async def decide_nonconformity(  # noqa: PLR0913, PLR0917
     await _notify_laboratory(
         session, settings, process, decided, user_id, emails
     )
-    await session.commit()
+    await session.flush()
     return (await _serialize_nonconformities(session, process_id, [item]))[0]
 
 
@@ -1291,7 +1293,6 @@ async def add_photo(  # noqa: PLR0913, PLR0917
             },
         )
     )
-    await session.commit()
     return {
         'id': artifact.id,
         'filename': upload.filename or artifact.name,

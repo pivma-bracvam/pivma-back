@@ -22,18 +22,17 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.attachment_service import (
-    store_upload,
-    validate_extension,
-)
+from pivma.core.attachment_service import store_upload, validate_extension
 from pivma.core.authorization import effective_laboratory_ids
-from pivma.core.process_engine import (
+from pivma.core.errors import (
     AuthorizationError,
     ConflictError,
     NotFoundError,
     ValidationError,
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
+)
+from pivma.core.process_engine import (  # noqa: PLC2701
+    _advance_dependent_activities,
+    _complete_activity_run,
     ensure_process_mutable,
     require_activity_access,
 )
@@ -50,11 +49,7 @@ from pivma.infra.db.models import (
     StudySubstance,
 )
 from pivma.infra.settings import Settings
-from pivma.infra.storage import (
-    attachment_abspath,
-    attachment_relpath,
-    remove_file_best_effort,
-)
+from pivma.infra.storage import attachment_abspath, attachment_relpath
 
 SAMPLE_ACTIVITY_KEY = 'sample_definition'
 SDS_ARTIFACT_KEY = 'sample_sds'
@@ -98,15 +93,12 @@ VIAL_SPEC_FIELDS = (
 
 class SampleConflictError(ConflictError):
     def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+        super().__init__(message, code=code)
 
 
 class SampleValidationError(ValidationError):
     def __init__(self, code: str, message: str, **extra) -> None:
-        super().__init__(message)
-        self.code = code
-        self.extra = extra
+        super().__init__(message, code=code, **extra)
 
 
 async def _sample_activity(
@@ -508,10 +500,10 @@ def _duplicate_cas(cas: str) -> SampleConflictError:
     )
 
 
-async def _commit_or_duplicate(session: AsyncSession, cas: str) -> None:
-    """Commit; CAS duplicado por corrida vira 409 (research R6)."""
+async def _flush_or_duplicate(session: AsyncSession, cas: str) -> None:
+    """Flush; CAS duplicado por corrida vira 409 (research R6)."""
     try:
-        await session.commit()
+        await session.flush()
     except IntegrityError as exc:
         await session.rollback()
         if 'uq_study_substances_process_cas_active' in str(exc):
@@ -594,7 +586,7 @@ async def create_substance(
         'SAMPLE_CODES_GENERATED',
         _codes_generated_context(substance.id, codes),
     )
-    await _commit_or_duplicate(session, cas)
+    await _flush_or_duplicate(session, cas)
     return await _serialize_one(session, process_id, substance)
 
 
@@ -638,7 +630,7 @@ async def update_substance(
         'SAMPLE_SUBSTANCE_UPDATED',
         {'substance_id': str(substance.id), 'fields': sorted(data)},
     )
-    await _commit_or_duplicate(session, substance.cas_number)
+    await _flush_or_duplicate(session, substance.cas_number)
     await session.refresh(substance)
     return await _serialize_one(session, process_id, substance)
 
@@ -678,7 +670,6 @@ async def delete_substance(
         'SAMPLE_SUBSTANCE_REMOVED',
         {'substance_id': str(substance.id)},
     )
-    await session.commit()
     return removed_file
 
 
@@ -694,8 +685,12 @@ async def upload_sds(  # noqa: PLR0913, PLR0917
     substance_id: UUID,
     user_id: UUID,
     upload: UploadFile,
-) -> dict[str, Any]:
-    """Anexa ou substitui a SDS em PDF da substância (FR-007, R7)."""
+) -> tuple[dict[str, Any], str | None]:
+    """Anexa ou substitui a SDS em PDF da substância (FR-007, R7).
+
+    Devolve também o caminho da SDS substituída: quem chama a remove do
+    disco depois do commit.
+    """
     _act, run = await _mutable_activity(session, process_id, user_id)
     substance = await _substance(session, process_id, substance_id)
     extension = validate_extension(upload.filename, set(SDS_EXTENSIONS))
@@ -746,11 +741,12 @@ async def upload_sds(  # noqa: PLR0913, PLR0917
         'SAMPLE_SDS_UPLOADED',
         {'substance_id': str(substance.id), 'artifact_id': str(artifact.id)},
     )
-    await session.commit()
-    if previous_file:
-        remove_file_best_effort(attachment_abspath(settings, previous_file))
+    await session.flush()
     await session.refresh(substance)
-    return await _serialize_one(session, process_id, substance)
+    return (
+        await _serialize_one(session, process_id, substance),
+        previous_file,
+    )
 
 
 async def get_sds(
@@ -789,7 +785,6 @@ async def get_sds(
         'SAMPLE_SDS_DOWNLOADED',
         {'substance_id': str(substance.id), 'artifact_id': str(artifact.id)},
     )
-    await session.commit()
     return artifact, path
 
 
@@ -864,7 +859,6 @@ async def complete_sample_definition(
 
         await lock_template_row(session, process.collection_template_id)
     await _advance_dependent_activities(session, process, act, user_id)
-    await session.commit()
     return {
         'activity_status': act.status,
         'substance_count': len(substances),

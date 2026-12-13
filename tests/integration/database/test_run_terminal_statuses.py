@@ -71,6 +71,7 @@ async def test_delete_process_keeps_terminal_runs(session, bracvam_user):
     runs = await _runs_with_statuses(session, ctx, TERMINAL)
 
     await delete_process(session, ctx.process_id, bracvam_user.id)
+    await session.commit()
 
     for status, run in runs.items():
         assert (await _reload(session, run)).status == status
@@ -94,6 +95,7 @@ async def test_delete_process_cancels_open_and_blocked_runs(
     )
 
     await delete_process(session, ctx.process_id, bracvam_user.id)
+    await session.commit()
 
     assert (await _reload(session, open_run)).status == 'CANCELLED'
     assert (await _reload(session, blocked)).status == 'CANCELLED'

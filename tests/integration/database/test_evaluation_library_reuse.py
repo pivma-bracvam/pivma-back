@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core import evaluation_service as svc
-from pivma.core.process_engine import ConflictError
+from pivma.core.errors import ConflictError
 from pivma.infra.db.models import (
     EvaluationAssignment,
     EvaluationDefinition,
@@ -48,6 +48,7 @@ async def _published_definition(session, user) -> EvaluationDefinition:
     )
     await session.commit()
     await svc.publish_version(session, definition.id, 1, user.id)
+    await session.commit()
     return definition
 
 
@@ -101,6 +102,7 @@ async def test_editing_published_creates_v2_and_freezes_v1(session, user):
     definition = await _published_definition(session, user)
 
     v2 = await svc.create_new_version(session, definition.id, user.id)
+    await session.commit()
     await svc.patch_draft_version(
         session,
         definition.id,
@@ -110,6 +112,7 @@ async def test_editing_published_creates_v2_and_freezes_v1(session, user):
         criteria=[_V2_CRITERION],
         user_id=user.id,
     )
+    await session.commit()
 
     v1_after = await svc.get_version(session, definition.id, 1)
     assert v2.version_number == 2
@@ -136,5 +139,6 @@ async def test_removed_definition_with_active_assignment_is_logical_delete(
     await svc.soft_delete_definition(
         session, definition.id, force=True, user_id=user.id
     )
+    await session.commit()
     stored = await session.get(EvaluationDefinition, definition.id)
     assert stored.deleted_at is not None

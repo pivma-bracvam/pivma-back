@@ -6,10 +6,8 @@ from uuid import UUID
 from fastapi import APIRouter, Path
 
 from pivma.api.deps import CurrentUser, PageQuery, PerPageQuery, Session
-from pivma.api.errors import domain_error
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.process_engine import (
-    NotFoundError,
     get_returned_submission_version,
     list_returned_submission_versions,
 )
@@ -34,23 +32,17 @@ async def list_submission_versions(
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        # O serviço filtra por acesso e ordena; a página vem depois (R2).
-        versions, total = paginate_items(
-            await list_returned_submission_versions(
-                session, id, current_user.id
-            ),
-            page,
-            per_page,
-        )
-        return SubmissionVersionListResponse(
-            data=versions,
-            pagination=build_pagination(page, per_page, total),
-            filters_applied=NoFilters(),
-            sort=SortApplied(by='returned_at', order='desc'),
-        )
-    except NotFoundError as exc:
-        raise domain_error(HTTPStatus.NOT_FOUND, exc) from exc
+    versions, total = paginate_items(
+        await list_returned_submission_versions(session, id, current_user.id),
+        page,
+        per_page,
+    )
+    return SubmissionVersionListResponse(
+        data=versions,
+        pagination=build_pagination(page, per_page, total),
+        filters_applied=NoFilters(),
+        sort=SortApplied(by='returned_at', order='desc'),
+    )
 
 
 @router.get(
@@ -64,9 +56,6 @@ async def get_submission_version(
     current_user: CurrentUser,
     run_number: int = Path(..., ge=1),
 ):
-    try:
-        return await get_returned_submission_version(
-            session, id, run_number, current_user.id
-        )
-    except NotFoundError as exc:
-        raise domain_error(HTTPStatus.NOT_FOUND, exc) from exc
+    return await get_returned_submission_version(
+        session, id, run_number, current_user.id
+    )

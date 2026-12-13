@@ -9,7 +9,6 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
-from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import structure_approval_service as svc
 from pivma.core.schemas.governance import (
     StructureApprovalPanel,
@@ -24,10 +23,7 @@ router = APIRouter(prefix='/processes', tags=['Structure Approval'])
 async def get_structure_approval(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.get_panel(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.get_panel(session, id, current_user.id)
 
 
 @router.post(
@@ -46,14 +42,13 @@ async def decide_structure_approval(
         if body.rejected_points is not None
         else None
     )
-    try:
-        return await svc.execute_structure_decision(
-            session,
-            id,
-            current_user.id,
-            body.outcome,
-            body.justification,
-            rejected,
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.execute_structure_decision(
+        session,
+        id,
+        current_user.id,
+        body.outcome,
+        body.justification,
+        rejected,
+    )
+    await session.commit()
+    return result

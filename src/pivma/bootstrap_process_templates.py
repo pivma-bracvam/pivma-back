@@ -8,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from pivma.core.access_matrix import current_access_matrix
+from pivma.core.errors import ValidationError
 from pivma.core.process_engine import (
-    ValidationError,
     _prune_evaluation_assignments,
     validate_execution_scopes,
 )

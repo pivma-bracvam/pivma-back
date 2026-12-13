@@ -195,7 +195,6 @@ async def mark_read(
 ) -> Alert | None:
     """Marca um alert do usuário. `None` se não existe ou é de outro."""
     await session.execute(_mark_read(user_id).where(Alert.id == alert_id))
-    await session.commit()
     return await session.scalar(
         _owned(user_id)
         .where(Alert.id == alert_id)
@@ -205,7 +204,6 @@ async def mark_read(
 
 async def mark_all_read(session: AsyncSession, user_id: UUID) -> int:
     result = await session.execute(_mark_read(user_id))
-    await session.commit()
     return result.rowcount
 
 

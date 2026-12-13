@@ -66,6 +66,7 @@ async def _instantiate(session, title):
     await session.commit()
     triador = await _make_bracvam(session)
     process = await instantiate_process(session, ptv, title, user.id)
+    await session.commit()
     return process, user, triador
 
 
@@ -132,6 +133,7 @@ async def test_triage_evaluation_gets_own_due_date(
         SUBMISSION_VALUES,
         user.id,
     )
+    await session.commit()
 
     submission_run, submission_task = await _task_for(
         session, process.id, 'proposal_submission'
@@ -166,9 +168,11 @@ async def test_role_assignment_activity_activated_by_triage_has_no_due_date(
         SUBMISSION_VALUES,
         user.id,
     )
+    await session.commit()
     await execute_triage_decision(
         session, process.id, 'APPROVED', 'Aprovado.', triador.id
     )
+    await session.commit()
 
     _run, task = await _task_for(session, process.id, 'assign_sponsor')
 
@@ -195,6 +199,7 @@ async def test_reopened_submission_run_gets_its_own_due_date(session):
         SUBMISSION_VALUES,
         user.id,
     )
+    await session.commit()
     first_run, first_task = await _task_for(
         session, process.id, 'proposal_submission'
     )
@@ -206,8 +211,10 @@ async def test_reopened_submission_run_gets_its_own_due_date(session):
     await execute_triage_decision(
         session, process.id, 'NEEDS_REVISION', 'Faltam detalhes.', triador.id
     )
+    await session.commit()
     # Spec 030: a submissão só reabre quando o proponente escolhe revisar.
     await decide_return_review(session, process.id, user.id, 'REVISE', None)
+    await session.commit()
     second_run, second_task = await _task_for(
         session, process.id, 'proposal_submission'
     )

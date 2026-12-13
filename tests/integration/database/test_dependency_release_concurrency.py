@@ -119,6 +119,7 @@ async def test_last_two_rejected_points_reopen_the_approval_once(engine):
                     {'activity_key': 'assign_sponsor', 'reason': 'Rever.'},
                 ],
             )
+            await setup.commit()
 
         await _race(
             engine,

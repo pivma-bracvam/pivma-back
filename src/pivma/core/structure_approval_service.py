@@ -20,16 +20,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core import alert_service
 from pivma.core.authorization import compute_effectiveness_map
 from pivma.core.collection_template_service import lock_template_row
-from pivma.core.process_engine import (
+from pivma.core.errors import ConflictError, NotFoundError, ValidationError
+from pivma.core.process_engine import (  # noqa: PLC2701
     SAMPLE_DEFINITION_ACTIVITY_TYPE,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-    _activate_activity,  # noqa: PLC2701
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
-    _frozen_laboratory_ids,  # noqa: PLC2701
-    _lock_process,  # noqa: PLC2701
+    _activate_activity,
+    _advance_dependent_activities,
+    _complete_activity_run,
+    _frozen_laboratory_ids,
+    _lock_process,
     ensure_process_mutable,
     require_activity_access,
 )
@@ -618,7 +616,6 @@ async def execute_structure_decision(  # noqa: PLR0913, PLR0917
             'STRUCTURE_REJECTED',
             {**context, 'rejected_points': rejected_points},
         )
-    await session.commit()
     return {
         'decision_id': decision.id,
         'outcome': outcome,

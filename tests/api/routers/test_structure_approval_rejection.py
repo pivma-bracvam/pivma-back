@@ -238,6 +238,7 @@ async def test_reopened_samples_accept_changes_and_regenerate_codes(
         ctx.selector.id,
         {'lot': 'L-2026-10'},
     )
+    await session.commit()
     await finish_samples(session, ctx)
 
     after = await _codes(session, ctx.process_id)

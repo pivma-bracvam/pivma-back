@@ -14,15 +14,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (
-    FIELD_TARGET_TYPES as _FIELD_TARGET_TYPES,
-)
-from pivma.core.process_engine import (
+from pivma.core.errors import (
     ConflictError,
     NotFoundError,
+    UnavailableError,
     ValidationError,
 )
+from pivma.core.listing import paginate_query
+from pivma.core.process_engine import FIELD_TARGET_TYPES as _FIELD_TARGET_TYPES
 from pivma.infra.ai.pipeline import (
     PipelineCriterion,
     PipelineRequest,
@@ -128,7 +127,9 @@ async def create_definition(  # noqa: PLR0913
         )
     )
     if clash is not None:
-        raise ConflictError('Já existe uma avaliação com esse nome.')
+        raise ConflictError(
+            'Já existe uma avaliação com esse nome.', code='conflict'
+        )
 
     definition = EvaluationDefinition(
         name=name.strip(), slug=slug, description=description, mode=mode
@@ -145,7 +146,7 @@ async def create_definition(  # noqa: PLR0913
     )
     version.set_creation_audit(user_id)
     session.add(version)
-    await session.commit()
+    await session.flush()
     await session.refresh(definition)
     fresh_version = await _get_version(session, definition.id, 1)
     return definition, fresh_version
@@ -234,11 +235,11 @@ async def soft_delete_definition(
     )
     if active_assignment is not None and not force:
         raise ConflictError(
-            'Avaliação associada a um formulário; use force=true.'
+            'Avaliação associada a um formulário; use force=true.',
+            code='conflict',
         )
     definition.deleted_at = utc_now()
     definition.deleted_by = user_id
-    await session.commit()
 
 
 # --------------------------------------------------------------------------
@@ -339,7 +340,8 @@ async def patch_draft_version(  # noqa: PLR0913
     version = await _get_version(session, definition_id, number)
     if version.status != 'draft':
         raise ConflictError(
-            'Versão publicada é imutável; crie uma nova versão.'
+            'Versão publicada é imutável; crie uma nova versão.',
+            code='conflict',
         )
 
     if objective is not None:
@@ -350,7 +352,7 @@ async def patch_draft_version(  # noqa: PLR0913
         _apply_criteria(session, version, criteria, user_id)
     version.set_update_audit(user_id)
 
-    await session.commit()
+    await session.flush()
     return await _get_version(session, definition_id, number)
 
 
@@ -360,7 +362,9 @@ async def create_new_version(
     await _get_definition(session, definition_id)
     versions = await _active_versions(session, definition_id)
     if any(v.status == 'draft' for v in versions):
-        raise ConflictError('Já existe uma versão em rascunho.')
+        raise ConflictError(
+            'Já existe uma versão em rascunho.', code='conflict'
+        )
     if not versions:
         raise NotFoundError('Versão de avaliação não encontrada.')
 
@@ -394,7 +398,7 @@ async def create_new_version(
         clone.version = new_version
         session.add(clone)
 
-    await session.commit()
+    await session.flush()
     return await _get_version(
         session, definition_id, new_version.version_number
     )
@@ -409,7 +413,7 @@ async def publish_version(
     await _get_definition(session, definition_id)
     version = await _get_version(session, definition_id, number)
     if version.status == 'published':
-        raise ConflictError('Versão já publicada.')
+        raise ConflictError('Versão já publicada.', code='conflict')
     if not _active_criteria(version):
         raise ValidationError(
             'A versão precisa de pelo menos um critério para publicar.'
@@ -420,7 +424,6 @@ async def publish_version(
     version.published_by = user_id
     version.set_update_audit(user_id)
     test_warning = version.test_run_count == 0
-    await session.commit()
     return version, test_warning
 
 
@@ -429,10 +432,19 @@ async def publish_version(
 # --------------------------------------------------------------------------
 
 
+def _ai_unavailable() -> UnavailableError:
+    return UnavailableError(
+        'Serviço de IA indisponível.', code='ai_unavailable'
+    )
+
+
 async def suggest_criteria(
     provider: ModelProvider, *, objective: str, target_type: str
 ) -> list[dict[str, Any]]:
-    suggestions = await provider.suggest_criteria(objective, target_type)
+    try:
+        suggestions = await provider.suggest_criteria(objective, target_type)
+    except Exception as exc:
+        raise _ai_unavailable() from exc
     return [
         {
             'statement': s.statement,
@@ -456,7 +468,9 @@ async def run_test(  # noqa: PLR0913
     await _get_definition(session, definition_id)
     version = await _get_version(session, definition_id, number)
     if version.status != 'draft':
-        raise ConflictError('Só versões em rascunho podem ser testadas.')
+        raise ConflictError(
+            'Só versões em rascunho podem ser testadas.', code='conflict'
+        )
 
     criteria = _active_criteria(version)
     request = PipelineRequest(
@@ -476,7 +490,10 @@ async def run_test(  # noqa: PLR0913
             for c in criteria
         ],
     )
-    outcome = await run_evaluation_pipeline(request, provider)
+    try:
+        outcome = await run_evaluation_pipeline(request, provider)
+    except Exception as exc:
+        raise _ai_unavailable() from exc
 
     results = [
         {
@@ -513,7 +530,6 @@ async def run_test(  # noqa: PLR0913
     session.add(test_run)
     version.test_run_count += 1
     version.set_update_audit(user_id)
-    await session.commit()
 
     return {
         'results': results,
@@ -556,7 +572,9 @@ async def create_reference(  # noqa: PLR0913
         )
     )
     if clash is not None:
-        raise ConflictError('Referência com esse identificador e versão.')
+        raise ConflictError(
+            'Referência com esse identificador e versão.', code='conflict'
+        )
     reference = EvaluationReference(
         identifier=identifier,
         label=label,
@@ -565,7 +583,7 @@ async def create_reference(  # noqa: PLR0913
     )
     reference.set_creation_audit(user_id)
     session.add(reference)
-    await session.commit()
+    await session.flush()
     await session.refresh(reference)
     return reference
 
@@ -717,7 +735,7 @@ async def replace_assignments(
         assignment.set_creation_audit(user_id)
         session.add(assignment)
 
-    await session.commit()
+    await session.flush()
     return await get_assignments(session, template_key)
 
 

@@ -26,6 +26,13 @@ from pivma.core.authorization import (
     process_cargos_scope,
     user_cargos,
 )
+from pivma.core.errors import (
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+    form_field_errors,
+)
 from pivma.core.notification_preference_service import (
     TASKS,
     EmailRecipients,
@@ -66,39 +73,6 @@ from pivma.infra.notifications.outbox import (
 )
 from pivma.infra.notifications.renderers import SUBMISSION_RETURNED_EMAIL
 from pivma.infra.settings import Settings
-
-
-class ProcessEngineError(Exception):
-    """Erro de domínio; `code` é o código estável da resposta (Spec 034)."""
-
-    def __init__(self, message: str = '', *, code: str | None = None) -> None:
-        super().__init__(message)
-        self.code = code
-
-
-class ValidationError(ProcessEngineError):
-    def __init__(
-        self,
-        message: str,
-        *,
-        errors: list[dict[str, str]] | None = None,
-        code: str | None = None,
-    ) -> None:
-        super().__init__(message, code=code)
-        self.errors = errors or []
-
-
-class ConflictError(ProcessEngineError):
-    pass
-
-
-class NotFoundError(ProcessEngineError):
-    pass
-
-
-class AuthorizationError(ProcessEngineError):
-    pass
-
 
 LIFECYCLE_DELETE = 'DELETE'
 LIFECYCLE_ARCHIVE = 'ARCHIVE'
@@ -271,7 +245,7 @@ async def available_lifecycle_actions(
 
 
 async def ensure_process_mutable(
-    session: AsyncSession, process_id: UUID
+    session: AsyncSession, process_id: UUID, *, code: str | None = None
 ) -> ProcessInstance:
     """Bloqueia mutações sobre processo terminal, excluído ou inexistente.
 
@@ -290,7 +264,8 @@ async def ensure_process_mutable(
         raise NotFoundError('Processo não encontrado.')
     if process.status in IMMUTABLE_PROCESS_STATUSES:
         raise ConflictError(
-            f'Processo em status {process.status!r} não permite mutações.'
+            f'Processo em status {process.status!r} não permite mutações.',
+            code=code,
         )
     return process
 
@@ -320,16 +295,12 @@ async def _locked_lifecycle_process(
     return process
 
 
-async def _commit_lifecycle_change(
+async def _flush_lifecycle_change(
     session: AsyncSession,
     process: ProcessInstance,
     user_id: UUID,
 ) -> dict[str, Any]:
-    try:
-        await session.commit()
-    except Exception:
-        await session.rollback()
-        raise
+    await session.flush()
     return {
         'id': process.id,
         'status': process.status,
@@ -389,7 +360,7 @@ async def delete_process(
             },
         )
     )
-    return await _commit_lifecycle_change(session, process, user_id)
+    return await _flush_lifecycle_change(session, process, user_id)
 
 
 async def archive_process(
@@ -424,7 +395,7 @@ async def archive_process(
             },
         )
     )
-    return await _commit_lifecycle_change(session, process, user_id)
+    return await _flush_lifecycle_change(session, process, user_id)
 
 
 async def _cancel_return_emails(
@@ -892,7 +863,7 @@ async def instantiate_process(
                     dep_row.set_creation_audit(creator_user_id)
                     session.add(dep_row)
 
-        await session.commit()
+        await session.flush()
     except Exception:
         await session.rollback()
         raise
@@ -917,6 +888,13 @@ async def require_activity_access(
     """
     cargos = await user_cargos(session, user_id, activity.process_instance_id)
     await _check_activity_access(session, user_id, activity, level, cargos)
+
+
+async def can_view_activity(
+    session: AsyncSession, user_id: UUID, activity: ActivityInstance
+) -> bool:
+    cargos = await user_cargos(session, user_id, activity.process_instance_id)
+    return current_access_matrix().allows(cargos, activity.key, 'view')
 
 
 async def _check_activity_access(
@@ -1183,7 +1161,7 @@ def _configured_option_values(options: Any) -> list[Any]:
     return result
 
 
-def _validate_draft_values(  # noqa: PLR0912
+def _draft_value_errors(  # noqa: PLR0912
     fields: list[FormField], values_dict: dict[str, Any]
 ) -> None:
     field_map = {field.field_key: field for field in fields}
@@ -1283,10 +1261,23 @@ def _validate_draft_values(  # noqa: PLR0912
                     )
                 )
 
-    if errors:
-        raise ValidationError(
-            'Valores de formulário inválidos.', errors=errors
-        )
+    return errors
+
+
+def _form_values_error(errors: list[dict[str, str]]) -> ValidationError:
+    return ValidationError(
+        'Há campos do formulário com valores inválidos.',
+        code='invalid_form_values',
+        fields=form_field_errors(errors),
+    )
+
+
+def _submission_values_error(errors: list[dict[str, str]]) -> ValidationError:
+    return ValidationError(
+        'Há campos da submissão com valores inválidos.',
+        code='invalid_submission_values',
+        fields=form_field_errors(errors),
+    )
 
 
 def _validate_submission_update_values(
@@ -1296,7 +1287,9 @@ def _validate_submission_update_values(
     require_complete: bool,
 ) -> None:
     """Valida valores de PUT/PATCH sem alterar a sessão."""
-    _validate_draft_values(fields, values_dict)
+    type_errors = _draft_value_errors(fields, values_dict)
+    if type_errors:
+        raise _submission_values_error(type_errors)
 
     non_file_fields = [f for f in fields if f.field_type != 'file_upload']
     errors: list[dict[str, str]] = []
@@ -1331,9 +1324,7 @@ def _validate_submission_update_values(
             )
 
     if errors:
-        raise ValidationError(
-            'Valores de formulário incompletos.', errors=errors
-        )
+        raise _submission_values_error(errors)
 
 
 async def _load_editable_submission(
@@ -1521,11 +1512,7 @@ async def update_process_submission(  # noqa: PLR0913, PLR0917
             },
         )
     )
-    try:
-        await session.commit()
-    except Exception:
-        await session.rollback()
-        raise
+    await session.flush()
     return await _submission_response(
         session, process, run, form_instance, template, fields
     )
@@ -1793,7 +1780,9 @@ async def save_form_values_draft(
     if form_instance.is_submitted:
         raise ConflictError('Formulário já submetido.')
 
-    _validate_draft_values(fields, values_dict)
+    errors = _draft_value_errors(fields, values_dict)
+    if errors:
+        raise _form_values_error(errors)
 
     field_map = {f.field_key: f for f in fields}
     val_stmt = select(FormValue).where(
@@ -1828,7 +1817,7 @@ async def save_form_values_draft(
             context_data={'activity_key': activity_key},
         )
     )
-    await session.commit()
+    await session.flush()
     return form_instance
 
 
@@ -3281,9 +3270,7 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
         session, form_inst.id, fields
     )
     if attachment_errors:
-        raise ValidationError(
-            'Anexos obrigatórios ausentes.', errors=attachment_errors
-        )
+        raise _form_values_error(attachment_errors)
     await _save_submitted_values(
         session, form_inst.id, fields, values_dict, user_id
     )
@@ -3315,7 +3302,7 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
         )
         await _advance_dependent_activities(session, process, act, user_id)
         process.set_update_audit(user_id)
-        await session.commit()
+        await session.flush()
         return act, current_run, None, None
 
     doc_name = (
@@ -3406,7 +3393,7 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
         )
         process.set_update_audit(user_id)
 
-    await session.commit()
+    await session.flush()
     return act, current_run, artifact, pending_run
 
 
@@ -3502,7 +3489,6 @@ async def save_field_reviews(
             context_data={'count': len(reviews_list)},
         )
     )
-    await session.commit()
 
 
 async def _open_new_submission_run(
@@ -3960,7 +3946,7 @@ async def execute_triage_decision(
     else:
         raise ValidationError(f'Resultado de triagem inválido: {outcome!r}.')
 
-    await session.commit()
+    await session.flush()
     return decision, process.status, return_review_run
 
 
@@ -4159,5 +4145,5 @@ async def update_form_template_definition(  # noqa: PLR0912, PLR0913, PLR0914, P
         latest_version.definition_payload = payload
         latest_version.set_update_audit(user_id)
 
-    await session.commit()
+    await session.flush()
     return form_template, result_fields

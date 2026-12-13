@@ -6,8 +6,10 @@ garantem que a validação de `assigned_role` do template não muda.
 
 import pytest
 
-from pivma.core.process_engine import (
+from pivma.core.errors import (
     ValidationError,
+)
+from pivma.core.process_engine import (
     _resolve_activity_cargo,  # noqa: PLC2701
 )
 

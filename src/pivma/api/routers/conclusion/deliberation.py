@@ -19,7 +19,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.api.routers.conclusion.adhoc_evaluation import pdf_response
 from pivma.core import deliberation_service as svc
 from pivma.core.listing import build_pagination
@@ -31,6 +30,7 @@ from pivma.core.schemas.conclusion import (
     PublicMethodFilters,
     PublicMethodPage,
 )
+from pivma.infra.storage import remove_file_best_effort
 
 router = APIRouter(prefix='/processes', tags=['Final Deliberation'])
 public_router = APIRouter(prefix='/public/methods', tags=['Public Methods'])
@@ -41,10 +41,7 @@ BASE = '/{id}/final-deliberation'
 async def get_final_deliberation(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.state(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.state(session, id, current_user.id)
 
 
 @router.post(
@@ -63,19 +60,23 @@ async def record_final_deliberation(  # noqa: PLR0913, PLR0917
     settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
+    result, report_path = await svc.deliberate(
+        session,
+        settings,
+        id,
+        current_user.id,
+        verdict=verdict,
+        justification=justification,
+        recommendations=recommendations,
+        report=report,
+    )
     try:
-        return await svc.deliberate(
-            session,
-            settings,
-            id,
-            current_user.id,
-            verdict=verdict,
-            justification=justification,
-            recommendations=recommendations,
-            report=report,
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+        await session.commit()
+    except BaseException:
+        await session.rollback()
+        remove_file_best_effort(report_path)
+        raise
+    return result
 
 
 @router.get(f'{BASE}/report', response_class=FileResponse)
@@ -85,10 +86,7 @@ async def download_final_report(
     current_user: CurrentUser,
     settings: SettingsDependency,
 ):
-    try:
-        found = await svc.report_file(session, settings, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    found = await svc.report_file(session, settings, id, current_user.id)
     return pdf_response(*found)
 
 
@@ -100,12 +98,9 @@ async def update_publication(
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        result = await svc.set_publication(
-            session, id, current_user.id, data.is_public
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.set_publication(
+        session, id, current_user.id, data.is_public
+    )
     await session.commit()
     return result
 
@@ -134,8 +129,5 @@ async def download_public_report(
     code: str, session: Session, settings: SettingsDependency
 ):
     """Relatório final de um método publicado. Não exige login."""
-    try:
-        found = await svc.public_report_file(session, settings, code)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    found = await svc.public_report_file(session, settings, code)
     return pdf_response(*found)

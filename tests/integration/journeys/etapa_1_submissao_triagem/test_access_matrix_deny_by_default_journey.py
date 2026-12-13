@@ -21,7 +21,7 @@ import pytest
 from sqlalchemy import func, select
 
 from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
 from pivma.infra.db.models import ProcessTemplate
 from tests.factories.access_matrix_factory import (
     NEW_KEY,

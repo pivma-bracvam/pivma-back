@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.core import sample_service
-from pivma.core.process_engine import ConflictError
+from pivma.core.errors import ConflictError
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -137,7 +137,9 @@ async def committed_sample_process(engine: AsyncEngine, *, lab_count=2):
 
 async def _in_new_session(engine, func_, *args):
     async with AsyncSession(engine, expire_on_commit=False) as sess:
-        return await func_(sess, *args)
+        result = await func_(sess, *args)
+        await sess.commit()
+        return result
 
 
 @pytest.mark.asyncio
@@ -188,6 +190,7 @@ async def _substance_with_sds(engine, ctx, cas):
             ctx.selector.id,
             substance_payload(cas_number=cas),
         )
+        await setup.commit()
         run = await setup.scalar(
             select(ActivityRun)
             .join(

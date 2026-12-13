@@ -20,7 +20,6 @@ from pivma.core.invite_service import (
     is_expired,
     mask_email,
 )
-from pivma.core.process_engine import ConflictError, NotFoundError
 from pivma.core.schemas.governance import (
     InviteAcceptResponse,
     InvitePreview,
@@ -84,16 +83,7 @@ async def accept_invite_endpoint(
             'O e-mail autenticado não corresponde ao convite.',
         )
 
-    try:
-        invite, assignment_id = await accept_invite(
-            session, invite, current_user
-        )
-    except NotFoundError as e:
-        raise _not_found() from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, e.code or 'conflict', str(e)
-        ) from e
+    invite, assignment_id = await accept_invite(session, invite, current_user)
 
     await session.commit()
     await session.refresh(invite)

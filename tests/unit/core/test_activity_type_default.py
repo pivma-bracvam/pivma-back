@@ -71,6 +71,7 @@ async def test_activity_defaults_to_form_when_type_is_omitted(session):
         title='Instância de teste',
         creator_user_id=user.id,
     )
+    await session.commit()
 
     stmt = select(ActivityInstance).where(
         ActivityInstance.process_instance_id == process.id

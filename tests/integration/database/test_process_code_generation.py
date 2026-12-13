@@ -46,6 +46,7 @@ async def _version_and_user(session):
 
 async def _create(session, version, user):
     process = await instantiate_process(session, version, 'Processo', user.id)
+    await session.commit()
     return process.code
 
 
@@ -90,6 +91,7 @@ async def test_concurrent_process_creation_yields_distinct_crcodes(
             process = await instantiate_process(
                 session, template_version, 'Processo concorrente', user_id
             )
+            await session.commit()
             return process.id, process.code
 
     try:
@@ -186,6 +188,7 @@ async def test_failed_instantiation_rolls_back_all_process_records(
     )
     await session.refresh(version)
     process = await instantiate_process(session, version, 'Processo', user_id)
+    await session.commit()
     assert process.code == 'VAL-2026-0001'
 
 
@@ -211,6 +214,7 @@ async def test_falha_com_contador_existente_nao_consome_numero(
 
     await session.refresh(version)
     process = await instantiate_process(session, version, 'Processo', user_id)
+    await session.commit()
     assert process.code == 'VAL-2026-0002'
 
 

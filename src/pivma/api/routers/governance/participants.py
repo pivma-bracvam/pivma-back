@@ -37,13 +37,10 @@ from pivma.core.participant_service import (
     lock_open_process,
     queue_assignment_email,
 )
-from pivma.core.process_engine import (
+from pivma.core.process_engine import (  # noqa: PLC2701
     IMMUTABLE_PROCESS_STATUSES,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    _lock_process,  # noqa: PLC2701
-    _maybe_close_role_assignment_activity,  # noqa: PLC2701
+    _lock_process,
+    _maybe_close_role_assignment_activity,
     utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
@@ -69,10 +66,7 @@ from pivma.infra.db.models import (
     ProcessInstance,
     RoleAssignmentInvite,
 )
-from pivma.infra.notifications import (
-    ChannelUnavailableError,
-    cancel_pending_notifications,
-)
+from pivma.infra.notifications import cancel_pending_notifications
 
 router = APIRouter(prefix='/processes', tags=['Process Participants'])
 
@@ -83,10 +77,6 @@ def not_found(detail: str) -> HTTPException:
 
 def conflict(detail: str, code: str = 'conflict') -> HTTPException:
     return api_error(HTTPStatus.CONFLICT, code, detail)
-
-
-def domain_conflict(exc: ConflictError) -> HTTPException:
-    return conflict(str(exc), exc.code or 'conflict')
 
 
 def forbidden() -> HTTPException:
@@ -166,15 +156,6 @@ async def _get_active_process(session: Session, process_id: UUID):
     return await session.get(ProcessInstance, process_id)
 
 
-async def _require_open_process(
-    session: Session, process_id: UUID, message: str
-) -> None:
-    try:
-        await lock_open_process(session, process_id, message)
-    except ConflictError as e:
-        raise domain_conflict(e) from e
-
-
 @router.get(
     '/{process_id}/participants',
     response_model=ParticipantListResponse,
@@ -248,20 +229,15 @@ async def create_participant(
             'process_closed',
         )
 
-    try:
-        assignment = await create_assignment(
-            session,
-            process,
-            user_id=payload.user_id,
-            role_key=payload.role_key,
-            laboratory_id=payload.laboratory_id,
-            actor_id=current_user.id,
-            source='api',
-        )
-    except NotFoundError as e:
-        raise not_found(str(e)) from e
-    except ConflictError as e:
-        raise domain_conflict(e) from e
+    assignment = await create_assignment(
+        session,
+        process,
+        user_id=payload.user_id,
+        role_key=payload.role_key,
+        laboratory_id=payload.laboratory_id,
+        actor_id=current_user.id,
+        source='api',
+    )
     await queue_assignment_email(
         session, settings, assignment, process, current_user.id
     )
@@ -319,7 +295,7 @@ async def revoke_participant(
     process = await session.get(ProcessInstance, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
-    await _require_open_process(
+    await lock_open_process(
         session, process_id, 'Processo encerrado não aceita alterações.'
     )
     if assignment.revoked_at is not None:
@@ -382,20 +358,13 @@ async def complete_participant_role(
     process = await _get_active_process(session, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
-    await _require_open_process(
+    await lock_open_process(
         session, process_id, 'Processo encerrado não aceita alterações.'
     )
 
-    try:
-        act, run = await complete_role_assignment(
-            session, process, role_key, current_user.id
-        )
-    except AuthorizationError as e:
-        raise forbidden() from e
-    except NotFoundError as e:
-        raise not_found(str(e)) from e
-    except ConflictError as e:
-        raise domain_conflict(e) from e
+    act, run = await complete_role_assignment(
+        session, process, role_key, current_user.id
+    )
 
     await session.commit()
     return RoleAssignmentCompletionResponse(
@@ -427,7 +396,7 @@ async def declare_conflict(
     process = await session.get(ProcessInstance, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')
-    await _require_open_process(
+    await lock_open_process(
         session, process_id, 'Processo encerrado não aceita conflitos.'
     )
     if assignment.revoked_at is not None:
@@ -590,24 +559,17 @@ async def create_participant_invite(
             'Processo encerrado não aceita novos convites.', 'process_closed'
         )
 
-    try:
-        invite, token = await create_invite(
-            session,
-            process,
-            email=payload.email,
-            role_key=payload.role_key,
-            laboratory_id=payload.laboratory_id,
-            channel=payload.channel,
-            actor_id=current_user.id,
-            expiration_hours=settings.INVITE_EXPIRATION_HOURS,
-            settings=settings,
-        )
-    except NotFoundError as e:
-        raise not_found(str(e)) from e
-    except ConflictError as e:
-        raise domain_conflict(e) from e
-    except ChannelUnavailableError as e:
-        raise conflict(str(e), 'channel_unavailable') from e
+    invite, token = await create_invite(
+        session,
+        process,
+        email=payload.email,
+        role_key=payload.role_key,
+        laboratory_id=payload.laboratory_id,
+        channel=payload.channel,
+        actor_id=current_user.id,
+        expiration_hours=settings.INVITE_EXPIRATION_HOURS,
+        settings=settings,
+    )
 
     await session.commit()
     await session.refresh(invite)
@@ -680,18 +642,13 @@ async def resend_participant_invite(
     ):
         raise forbidden()
 
-    try:
-        invite, token = await resend_invite(
-            session,
-            invite,
-            actor_id=current_user.id,
-            expiration_hours=settings.INVITE_EXPIRATION_HOURS,
-            settings=settings,
-        )
-    except ConflictError as e:
-        raise domain_conflict(e) from e
-    except ChannelUnavailableError as e:
-        raise conflict(str(e), 'channel_unavailable') from e
+    invite, token = await resend_invite(
+        session,
+        invite,
+        actor_id=current_user.id,
+        expiration_hours=settings.INVITE_EXPIRATION_HOURS,
+        settings=settings,
+    )
 
     await session.commit()
     await session.refresh(invite)
@@ -716,10 +673,7 @@ async def revoke_participant_invite(
     ):
         raise forbidden()
 
-    try:
-        invite = await revoke_invite(session, invite, actor_id=current_user.id)
-    except ConflictError as e:
-        raise domain_conflict(e) from e
+    invite = await revoke_invite(session, invite, actor_id=current_user.id)
 
     process = await session.get(ProcessInstance, process_id)
     if process is not None:

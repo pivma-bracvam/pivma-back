@@ -7,16 +7,13 @@ rotas; quem não vê o processo recebe 404.
 from http import HTTPStatus
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from sqlalchemy import select
 
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
-from pivma.api.errors import api_error, domain_error, http_error
+from pivma.api.errors import http_error
 from pivma.core.authorization import is_process_manager
 from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
     process_visibility_clause,
     reopen_laboratory_run,
     waive_laboratory,
@@ -32,22 +29,6 @@ from pivma.core.schemas.execution import (
 from pivma.infra.db.models import ActivityInstance, Phase, ProcessInstance
 
 router = APIRouter(prefix='/processes', tags=['Laboratory Runs'])
-
-
-def _http_error(exc: Exception) -> HTTPException:
-    if isinstance(exc, NotFoundError):
-        return domain_error(HTTPStatus.NOT_FOUND, exc)
-    if isinstance(exc, ConflictError):
-        return api_error(
-            HTTPStatus.CONFLICT, exc.code or 'invalid_transition', str(exc)
-        )
-    if isinstance(exc, ValidationError):
-        return api_error(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            exc.code or 'validation_error',
-            str(exc),
-        )
-    raise exc
 
 
 async def _require_process_manager(session, user_id, process_id) -> None:
@@ -78,17 +59,14 @@ async def create_laboratory_waiver(  # noqa: PLR0913, PLR0917
     _origin: TrustedOrigin,
 ):
     await _require_process_manager(session, current_user.id, id)
-    try:
-        waiver, waived_keys = await waive_laboratory(
-            session,
-            id,
-            phase_key,
-            body.laboratory_id,
-            body.reason,
-            current_user.id,
-        )
-    except (NotFoundError, ConflictError, ValidationError) as exc:
-        raise _http_error(exc) from exc
+    waiver, waived_keys = await waive_laboratory(
+        session,
+        id,
+        phase_key,
+        body.laboratory_id,
+        body.reason,
+        current_user.id,
+    )
     await session.commit()
 
     phase = await session.get(Phase, waiver.phase_id)
@@ -123,17 +101,14 @@ async def reopen_laboratory_execution(  # noqa: PLR0913, PLR0917
     _origin: TrustedOrigin,
 ):
     await _require_process_manager(session, current_user.id, id)
-    try:
-        run, reblocked = await reopen_laboratory_run(
-            session,
-            id,
-            activity_key,
-            laboratory_id,
-            body.reason,
-            current_user.id,
-        )
-    except (NotFoundError, ConflictError, ValidationError) as exc:
-        raise _http_error(exc) from exc
+    run, reblocked = await reopen_laboratory_run(
+        session,
+        id,
+        activity_key,
+        laboratory_id,
+        body.reason,
+        current_user.id,
+    )
     await session.commit()
 
     act_status = await session.scalar(

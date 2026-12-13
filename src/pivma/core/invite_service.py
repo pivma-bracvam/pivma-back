@@ -22,15 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core import contact_verification
 from pivma.core.authorization import LABORATORY_ROLE_KEYS
+from pivma.core.errors import ConflictError, NotFoundError
 from pivma.core.participant_service import (
     create_assignment,
     queue_assignment_email,
 )
-from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    _find_role_assignment_activity,  # noqa: PLC2701
-    _maybe_close_role_assignment_activity,  # noqa: PLC2701
+from pivma.core.process_engine import (  # noqa: PLC2701
+    _find_role_assignment_activity,
+    _maybe_close_role_assignment_activity,
 )
 from pivma.core.references import audit_user_refs, laboratory_refs, user_refs
 from pivma.core.schemas.common import ProcessRef
@@ -44,7 +43,6 @@ from pivma.infra.db.models import (
 )
 from pivma.infra.notifications.channels import email_channel_available
 from pivma.infra.notifications.outbox import (
-    ChannelUnavailableError,
     cancel_pending_notifications,
     enqueue_notification,
     latest_by_subject,
@@ -189,8 +187,9 @@ def _require_email_channel(settings: Settings) -> None:
     if not (
         email_channel_available(settings) and settings.INVITE_URL_TEMPLATE
     ):
-        raise ChannelUnavailableError(
-            'O envio de convites por e-mail não está configurado.'
+        raise ConflictError(
+            'O envio de convites por e-mail não está configurado.',
+            code='channel_unavailable',
         )
 
 
@@ -392,7 +391,8 @@ async def resend_invite(
         )
     if await _role_assignment_activity_is_completed(session, invite):
         raise ConflictError(
-            'A etapa de atribuição de cargo deste convite já se encerrou.'
+            'A etapa de atribuição de cargo deste convite já se encerrou.',
+            code='conflict',
         )
 
     previous_expires_at = invite.expires_at
@@ -439,7 +439,8 @@ async def revoke_invite(
         )
     if await _role_assignment_activity_is_completed(session, invite):
         raise ConflictError(
-            'A etapa de atribuição de cargo deste convite já se encerrou.'
+            'A etapa de atribuição de cargo deste convite já se encerrou.',
+            code='conflict',
         )
 
     invite.status = REVOKED
@@ -497,17 +498,21 @@ async def accept_invite(
 
     process = await session.get(ProcessInstance, invite.process_instance_id)
     if process is None:
-        raise NotFoundError('Processo não encontrado.')
+        raise NotFoundError('Convite não encontrado.')
 
-    assignment = await create_assignment(
-        session,
-        process,
-        user_id=current_user.id,
-        role_key=invite.role_key,
-        laboratory_id=invite.laboratory_id,
-        actor_id=current_user.id,
-        source='invite',
-    )
+    try:
+        assignment = await create_assignment(
+            session,
+            process,
+            user_id=current_user.id,
+            role_key=invite.role_key,
+            laboratory_id=invite.laboratory_id,
+            actor_id=current_user.id,
+            source='invite',
+        )
+    except NotFoundError as error:
+        # Quem aceita não vê qual registro do convite deixou de existir.
+        raise NotFoundError('Convite não encontrado.') from error
 
     invite.status = ACCEPTED
     invite.accepted_at = datetime.utcnow()

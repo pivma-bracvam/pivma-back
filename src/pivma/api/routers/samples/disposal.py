@@ -19,7 +19,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import sample_disposal_service as svc
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import NoFilters, SortApplied
@@ -40,10 +39,7 @@ router = APIRouter(prefix='/processes', tags=['Sample Disposal'])
 async def get_disposal_inventory(
     id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.inventory(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.inventory(session, id, current_user.id)
 
 
 @router.put('/{id}/sample-disposal/mtr', response_model=DisposalAttachment)
@@ -55,12 +51,9 @@ async def attach_disposal_mtr(  # noqa: PLR0913, PLR0917
     settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.attach_mtr(
-            session, settings, id, current_user.id, file
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.attach_mtr(session, settings, id, current_user.id, file)
+    await session.commit()
+    return result
 
 
 @router.post(
@@ -75,10 +68,9 @@ async def submit_sample_disposal(
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.submit(session, id, current_user.id, body)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.submit(session, id, current_user.id, body)
+    await session.commit()
+    return result
 
 
 @router.get('/{id}/sample-disposal', response_model=SampleDisposalListResponse)
@@ -89,10 +81,7 @@ async def list_sample_disposals(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        disposals = await svc.list_disposals(session, id, current_user.id)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    disposals = await svc.list_disposals(session, id, current_user.id)
     items, total = paginate_items(disposals, page, per_page)
     return SampleDisposalListResponse(
         data=items,
@@ -109,12 +98,7 @@ async def list_sample_disposals(  # noqa: PLR0913, PLR0917
 async def get_sample_disposal(
     id: UUID, laboratory_id: UUID, session: Session, current_user: CurrentUser
 ):
-    try:
-        return await svc.get_disposal(
-            session, id, current_user.id, laboratory_id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.get_disposal(session, id, current_user.id, laboratory_id)
 
 
 @router.get('/{id}/sample-disposal/{laboratory_id}/mtr')
@@ -125,12 +109,9 @@ async def download_disposal_mtr(
     current_user: CurrentUser,
     settings: SettingsDependency,
 ):
-    try:
-        artifact, path = await svc.mtr_file(
-            session, settings, id, current_user.id, laboratory_id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    artifact, path = await svc.mtr_file(
+        session, settings, id, current_user.id, laboratory_id
+    )
     return FileResponse(
         path=path,
         media_type=artifact.mime_type,

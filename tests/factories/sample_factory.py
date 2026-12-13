@@ -153,6 +153,7 @@ async def sample_process(
     process = await instantiate_process(
         session, version, 'Estudo cego', creator.id
     )
+    await session.commit()
     selector = await _user(session)
     await grant_cargo(
         session,

@@ -46,14 +46,12 @@ from pivma.core.collection_template_service import (
     RESERVED_COLUMN_KEYS,
     active_columns,
 )
-from pivma.core.process_engine import (
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
+from pivma.core.process_engine import (  # noqa: PLC2701
     IMMUTABLE_PROCESS_STATUSES,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
-    _lock_process,  # noqa: PLC2701
+    _advance_dependent_activities,
+    _complete_activity_run,
+    _lock_process,
     ensure_process_mutable,
     utc_now,
 )

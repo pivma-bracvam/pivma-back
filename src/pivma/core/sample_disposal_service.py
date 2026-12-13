@@ -24,11 +24,9 @@ from pivma.core.attachment_service import (
     store_upload,
     validate_extension,
 )
+from pivma.core.errors import ConflictError, NotFoundError, ValidationError
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
     complete_laboratory_run,
     utc_now,
 )
@@ -258,7 +256,7 @@ async def attach_mtr(
             },
         )
     )
-    await session.commit()
+    await session.flush()
     return _attachment(artifact)
 
 
@@ -381,7 +379,7 @@ async def submit(
     await complete_laboratory_run(
         session, process_id, DISPOSAL_KEY, laboratory_of(run), user_id
     )
-    await session.commit()
+    await session.flush()
     return await _disposal_public(session, disposal, run.run_number)
 
 

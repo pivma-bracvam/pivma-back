@@ -1,11 +1,8 @@
 import pytest
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.process_engine import (
-    NotFoundError,
-    ValidationError,
-    update_form_template_definition,
-)
+from pivma.core.errors import NotFoundError, ValidationError
+from pivma.core.process_engine import update_form_template_definition
 from tests.factories.user_factory import UserFactory
 
 
@@ -45,6 +42,7 @@ async def test_update_form_template_sync_and_validation(session):
         name='Formulário Atualizado Teste',
         description='Descrição atualizada',
     )
+    await session.commit()
 
     assert template.name == 'Formulário Atualizado Teste'
     expected_count = 2

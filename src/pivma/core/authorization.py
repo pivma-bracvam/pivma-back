@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from pivma.core.access_matrix import Level, current_access_matrix
+from pivma.core.errors import ConflictError
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
@@ -22,11 +23,6 @@ from pivma.infra.db.models import (
     UserAccessProfile,
     UserInstitutionalAffiliation,
 )
-
-
-class LastAdministratorError(ValueError):
-    """A operação deixaria o sistema sem administrador ativo (Spec 034)."""
-
 
 RBAC_READ = 'rbac.read'
 RBAC_PROFILES_MANAGE = 'rbac.profiles.manage'
@@ -243,7 +239,8 @@ async def replace_profile_permissions(
         )
     )
     if len(permissions) != len(requested):
-        raise ValueError('Permissão não encontrada.')
+        await session.rollback()
+        raise ConflictError('Permissão não encontrada.', code='conflict')
     current = list(
         await session.scalars(
             select(AccessProfilePermission).where(
@@ -326,8 +323,10 @@ async def ensure_administrator_remains(session: AsyncSession) -> None:
         .limit(1)
     )
     if result.first() is None:
-        raise LastAdministratorError(
-            'É preciso manter ao menos um administrador ativo.'
+        await session.rollback()
+        raise ConflictError(
+            'É preciso manter ao menos um administrador ativo.',
+            code='last_administrator',
         )
 
 

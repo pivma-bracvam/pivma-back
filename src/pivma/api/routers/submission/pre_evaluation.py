@@ -10,15 +10,10 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks
 
 from pivma.api.deps import AdminUser, CurrentUser, Session, TrustedOrigin
-from pivma.api.errors import domain_error, http_error
+from pivma.api.errors import http_error
 from pivma.core import pre_evaluation_service as svc
 from pivma.core.authorization import TRIAGE_REVIEW, has_permission
-from pivma.core.process_engine import (
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    get_current_activity_run,
-)
+from pivma.core.process_engine import get_current_activity_run
 from pivma.core.schemas.submission import (
     PreEvaluationResponse,
     ReviewerFeedbackRequest,
@@ -38,12 +33,9 @@ async def _ensure_can_read(
     session: Session, process_id: UUID, user_id: UUID
 ) -> None:
     """Ler a pré-avaliação exige ver a submissão (Spec 030, FR-017)."""
-    try:
-        await get_current_activity_run(
-            session, process_id, 'proposal_submission', user_id, 'view'
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
+    await get_current_activity_run(
+        session, process_id, 'proposal_submission', user_id, 'view'
+    )
 
 
 @router.get('/{id}/pre-evaluation', response_model=PreEvaluationResponse)
@@ -54,10 +46,7 @@ async def get_pre_evaluation(
     run_id: UUID | None = None,
 ):
     await _ensure_can_read(session, id, current_user.id)
-    try:
-        return await svc.get_pre_evaluation(session, id, run_id)
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
+    return await svc.get_pre_evaluation(session, id, run_id)
 
 
 @router.post(
@@ -78,18 +67,14 @@ async def record_feedback(  # noqa: PLR0913, PLR0917
             HTTPStatus.FORBIDDEN,
             'Apenas o BraCVAM registra feedback da pré-avaliação.',
         )
-    try:
-        recorded = await svc.record_feedback(
-            session,
-            id,
-            run_id,
-            current_user.id,
-            [item.model_dump() for item in body.items],
-        )
-    except AuthorizationError as e:
-        raise domain_error(HTTPStatus.FORBIDDEN, e) from e
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
+    recorded = await svc.record_feedback(
+        session,
+        id,
+        run_id,
+        current_user.id,
+        [item.model_dump() for item in body.items],
+    )
+    await session.commit()
     return ReviewerFeedbackResponse(recorded=recorded)
 
 
@@ -105,9 +90,7 @@ async def retry_pre_evaluation(
     run = await session.get(EvaluationRun, run_id)
     if run is None:
         raise http_error(HTTPStatus.NOT_FOUND, 'Execução não encontrada.')
-    try:
-        new_run = await svc.retry_run(session, run_id, actor.id)
-    except (ConflictError, AuthorizationError) as e:
-        raise domain_error(HTTPStatus.CONFLICT, e) from e
+    new_run = await svc.retry_run(session, run_id, actor.id)
+    await session.commit()
     background_tasks.add_task(svc.run_pre_evaluation, new_run.id)
     return {'new_run_id': str(new_run.id), 'status': new_run.status}

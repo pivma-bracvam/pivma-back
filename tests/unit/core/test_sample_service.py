@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from pivma.core import sample_service
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
 from pivma.core.sample_service import (
     CODE_ALPHABET,
     CODE_LENGTH,

@@ -29,6 +29,7 @@ async def _edit(session, form_key, fields, user_id, name=None):
     await update_form_template_definition(
         session, TEMPLATE, form_key, fields, user_id, name=name
     )
+    await session.commit()
 
 
 def _yaml_changing_form(monkeypatch, form_key, change):

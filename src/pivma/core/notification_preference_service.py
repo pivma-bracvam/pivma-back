@@ -106,7 +106,7 @@ async def get_preferences(
 async def change_preferences(
     session: AsyncSession, user_id: UUID, changes: dict[str, bool]
 ) -> bool:
-    """Grava as escolhas que mudaram; a anterior vira histórico. Comita.
+    """Grava as escolhas que mudaram; a anterior vira histórico.
 
     `False`, sem gravar, se a conta foi desativada enquanto esperava.
     """
@@ -142,5 +142,4 @@ async def change_preferences(
         preference.set_creation_audit(user_id)
         preference.created_at = clock
         session.add(preference)
-    await session.commit()
     return True

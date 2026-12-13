@@ -15,12 +15,15 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from pivma.core.attachment_service import AttachmentError
-from pivma.core.errors import field_errors, generic_error
-from pivma.core.process_engine import (
+from pivma.core.errors import (
     AuthorizationError,
     ConflictError,
+    DomainError,
     NotFoundError,
+    UnavailableError,
     ValidationError,
+    field_errors,
+    generic_error,
 )
 
 logger = logging.getLogger(__name__)
@@ -33,14 +36,13 @@ _ATTACHMENT_ERROR_STATUS = {
     'extension_not_allowed': HTTPStatus.UNPROCESSABLE_ENTITY,
 }
 
-# Exceções de domínio que `domain_http_error` traduz.
-DOMAIN_ERRORS = (
-    AttachmentError,
-    NotFoundError,
-    AuthorizationError,
-    ConflictError,
-    ValidationError,
-)
+_DOMAIN_STATUS = {
+    NotFoundError: HTTPStatus.NOT_FOUND,
+    AuthorizationError: HTTPStatus.FORBIDDEN,
+    ConflictError: HTTPStatus.CONFLICT,
+    ValidationError: HTTPStatus.UNPROCESSABLE_ENTITY,
+    UnavailableError: HTTPStatus.SERVICE_UNAVAILABLE,
+}
 
 
 def api_error(
@@ -58,41 +60,33 @@ def http_error(status: int, message: str) -> HTTPException:
     return api_error(status, generic_error(status)[0], message)
 
 
-def domain_error(status: int, exc: Exception) -> HTTPException:
-    """Erro a partir de uma exceção de domínio: usa o `code` dela, se houver.
-
-    A mensagem da exceção de domínio é escrita para o usuário, em português.
-    """
-    code = getattr(exc, 'code', None) or generic_error(status)[0]
-    return api_error(status, code, str(exc))
-
-
-def attachment_http_error(error: AttachmentError) -> HTTPException:
-    status = _ATTACHMENT_ERROR_STATUS.get(
-        error.code, HTTPStatus.UNPROCESSABLE_ENTITY
-    )
-    return api_error(status, error.code, error.message)
-
-
-def domain_http_error(exc: Exception) -> HTTPException:
+def _domain_status(exc: DomainError) -> int:
     if isinstance(exc, AttachmentError):
-        return attachment_http_error(exc)
-    if isinstance(exc, NotFoundError):
-        return domain_error(HTTPStatus.NOT_FOUND, exc)
-    if isinstance(exc, AuthorizationError):
-        return domain_error(HTTPStatus.FORBIDDEN, exc)
-    if isinstance(exc, ConflictError):
-        return api_error(
-            HTTPStatus.CONFLICT, exc.code or 'invalid_transition', str(exc)
+        return _ATTACHMENT_ERROR_STATUS.get(
+            exc.code, HTTPStatus.UNPROCESSABLE_ENTITY
         )
-    if isinstance(exc, ValidationError):
-        return api_error(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            exc.code or 'validation_error',
-            str(exc),
-            **getattr(exc, 'extra', {}),
+    return next(
+        status
+        for error_type, status in _DOMAIN_STATUS.items()
+        if isinstance(exc, error_type)
+    )
+
+
+async def _domain_exception_handler(
+    request: Request, exc: DomainError
+) -> JSONResponse:
+    """Único tradutor de exceção de domínio para resposta (Spec 059, R8)."""
+    status = _domain_status(exc)
+    code = exc.code
+    if code is None:
+        # Conflito sem código próprio é quase sempre de estado do fluxo.
+        code = (
+            'invalid_transition'
+            if isinstance(exc, ConflictError)
+            else generic_error(status)[0]
         )
-    raise exc
+    detail = {'code': code, 'message': str(exc), **exc.extra}
+    return JSONResponse(status_code=status, content={'detail': detail})
 
 
 def _error_body(status: int, detail) -> dict:
@@ -147,6 +141,7 @@ async def _unhandled_exception_handler(
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(DomainError, _domain_exception_handler)
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(
         RequestValidationError, _validation_exception_handler

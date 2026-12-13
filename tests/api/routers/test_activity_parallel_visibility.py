@@ -71,6 +71,7 @@ async def _parallel_process(session):
     process = await instantiate_process(
         session, version, 'Processo paralelo', creator.id
     )
+    await session.commit()
     return process.id
 
 

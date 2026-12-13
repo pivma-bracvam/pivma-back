@@ -117,6 +117,7 @@ async def results_process(
             ctx.lab_users[index].id,
             data.model_dump(),
         )
+        await session.commit()
 
     if resend:
         ctx.replaced_code = ctx.codes[0][0]
@@ -136,6 +137,7 @@ async def results_process(
             'resend',
             'Frasco avariado no transporte.',
         )
+        await session.commit()
         ctx.codes[0] = await codes_of(session, ctx, 0)
     for index, codes in enumerate(ctx.codes):
         for code in codes:
@@ -168,9 +170,11 @@ async def confirm_results(session, ctx, index: int) -> None:
     draft = await results_service.upload_draft(
         session, Settings(), ctx.process_id, user_id, upload
     )
+    await session.commit()
     await results_service.submit_draft(
         session, ctx.process_id, user_id, draft['file_id']
     )
+    await session.commit()
 
 
 def disposal_payload(codes, **overrides) -> dict:

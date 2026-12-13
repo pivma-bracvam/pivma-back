@@ -8,6 +8,43 @@ português para exibir. Nenhuma resposta repete valores enviados pelo usuário.
 from collections.abc import Iterable
 from typing import Any
 
+
+class DomainError(Exception):
+    """Erro de regra de negócio, traduzido para HTTP em `api/errors.py`.
+
+    `message` vai para o usuário, em português. `code` é o código estável da
+    resposta (Spec 034); sem ele, vale o padrão do tipo. `extra` acrescenta
+    contexto ao corpo do erro.
+    """
+
+    def __init__(
+        self, message: str = '', *, code: str | None = None, **extra: Any
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.extra = extra
+
+
+class NotFoundError(DomainError):
+    pass
+
+
+class AuthorizationError(DomainError):
+    pass
+
+
+class ConflictError(DomainError):
+    pass
+
+
+class ValidationError(DomainError):
+    pass
+
+
+class UnavailableError(DomainError):
+    """Um serviço externo de que a operação depende não respondeu."""
+
+
 # Código e mensagem padrão de cada status sem código específico.
 GENERIC_ERRORS: dict[int, tuple[str, str]] = {
     400: ('bad_request', 'Requisição inválida.'),

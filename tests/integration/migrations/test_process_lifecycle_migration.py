@@ -413,6 +413,7 @@ async def test_pending_triage_still_decidable_after_upgrade(
         decision, status, _ = await execute_triage_decision(
             session, process_id, 'APPROVED', 'Aprovado.', user_id
         )
+        await session.commit()
 
     assert decision.outcome == 'APPROVED'
     assert status == 'OPEN'

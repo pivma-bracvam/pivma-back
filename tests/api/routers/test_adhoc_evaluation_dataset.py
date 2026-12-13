@@ -253,9 +253,11 @@ async def test_rows_carry_labels_and_normalized_values(client, session):
     draft = await results_service.upload_draft(
         session, Settings(), ctx.process_id, user_id, upload
     )
+    await session.commit()
     await results_service.submit_draft(
         session, ctx.process_id, user_id, draft['file_id']
     )
+    await session.commit()
     authenticate(client, ctx.evaluators[0])
 
     response = client.get(

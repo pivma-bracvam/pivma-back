@@ -127,6 +127,7 @@ async def test_delete_preserves_aggregate_and_files(
     }
 
     await delete_process(session, process.id, user.id)
+    await session.commit()
 
     assert (tmp_path / str(process.id)).exists()
     saved = await session.scalar(
@@ -155,6 +156,7 @@ async def test_soft_deleted_process_is_hidden_from_plain_query_but_not_bypass(
     process = await process_retirement_factory.draft(user)
 
     await delete_process(session, process.id, user.id)
+    await session.commit()
 
     plain_result = await session.scalars(
         select(ProcessInstance).where(ProcessInstance.id == process.id)

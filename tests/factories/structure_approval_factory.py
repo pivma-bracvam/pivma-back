@@ -131,9 +131,11 @@ async def _approve_triage(session, process_id, proponent, bracvam) -> None:
         submission_values('Ensaio RhCE'),
         proponent.id,
     )
+    await session.commit()
     await execute_triage_decision(
         session, process_id, 'APPROVED', 'Aderente.', bracvam.id
     )
+    await session.commit()
 
 
 async def designate(session, ctx, user, role_key, laboratory=None):
@@ -193,6 +195,7 @@ async def submit_plan(session, ctx) -> None:
     await submit_activity_form(
         session, ctx.process_id, PLAN_KEY, {}, ctx.statistician.id
     )
+    await session.commit()
 
 
 async def finish_samples(session, ctx) -> None:
@@ -200,6 +203,7 @@ async def finish_samples(session, ctx) -> None:
     await sample_service.complete_sample_definition(
         session, ctx.process_id, ctx.selector.id
     )
+    await session.commit()
 
 
 async def planning_process(  # noqa: PLR0913
@@ -241,6 +245,7 @@ async def planning_process(  # noqa: PLR0913
         ctx.proponent.id,
         collection_template_id=collection_template_id,
     )
+    await session.commit()
     await session.commit()
     ctx.process_id = process.id
     await _approve_triage(session, ctx.process_id, ctx.proponent, bracvam)
@@ -299,6 +304,7 @@ async def structure_process(  # noqa: PLR0913
     ctx.substance = await sample_service.create_substance(
         session, ctx.process_id, ctx.selector.id, substance_payload()
     )
+    await session.commit()
     await attach_sds(session, ctx.process_id, ctx.substance['id'])
     if complete_samples:
         await finish_samples(session, ctx)

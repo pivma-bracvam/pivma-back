@@ -6,8 +6,10 @@ from datetime import datetime
 import pytest
 from sqlalchemy import select
 
-from pivma.core.process_engine import (
+from pivma.core.errors import (
     ConflictError,
+)
+from pivma.core.process_engine import (
     _advance_dependent_activities,  # noqa: PLC2701
     _complete_activity_run,  # noqa: PLC2701
     complete_laboratory_run,

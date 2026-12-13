@@ -20,7 +20,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import sample_receipt_service as svc
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import SortApplied
@@ -51,10 +50,7 @@ async def list_receipt_vials(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        vials = await svc.list_vials(session, id, current_user.id, search)
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    vials = await svc.list_vials(session, id, current_user.id, search)
     items, total = paginate_items(vials, page, per_page)
     return ReceiptVialListResponse(
         data=items,
@@ -77,12 +73,9 @@ async def check_vial_receipt(  # noqa: PLR0913, PLR0917
     _origin: TrustedOrigin,
 ):
     """Avisa, antes de confirmar, se o registro geraria inconformidade."""
-    try:
-        return await svc.check_receipt(
-            session, id, code, current_user.id, body.model_dump()
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    return await svc.check_receipt(
+        session, id, code, current_user.id, body.model_dump()
+    )
 
 
 @router.post(
@@ -99,12 +92,11 @@ async def register_vial_receipt(  # noqa: PLR0913, PLR0917
     settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.register_receipt(
-            session, settings, id, code, current_user.id, body.model_dump()
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.register_receipt(
+        session, settings, id, code, current_user.id, body.model_dump()
+    )
+    await session.commit()
+    return result
 
 
 @router.post(
@@ -121,12 +113,11 @@ async def attach_receipt_photo(  # noqa: PLR0913, PLR0917
     settings: SettingsDependency,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.add_photo(
-            session, settings, id, code, current_user.id, file
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.add_photo(
+        session, settings, id, code, current_user.id, file
+    )
+    await session.commit()
+    return result
 
 
 @router.get('/{id}/sample-receipt/photos/{photo_id}')
@@ -137,12 +128,9 @@ async def download_receipt_photo(
     current_user: CurrentUser,
     settings: SettingsDependency,
 ):
-    try:
-        artifact, path = await svc.get_photo(
-            session, settings, id, photo_id, current_user.id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    artifact, path = await svc.get_photo(
+        session, settings, id, photo_id, current_user.id
+    )
     meta = artifact.metadata_payload or {}
     return FileResponse(
         path=path,
@@ -163,17 +151,14 @@ async def list_receipt_nonconformities(  # noqa: PLR0913, PLR0917
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    try:
-        items, total = await svc.list_nonconformities(
-            session,
-            id,
-            current_user.id,
-            status=status,
-            page=page,
-            per_page=per_page,
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    items, total = await svc.list_nonconformities(
+        session,
+        id,
+        current_user.id,
+        status=status,
+        page=page,
+        per_page=per_page,
+    )
     return NonconformityListResponse(
         data=items,
         pagination=build_pagination(page, per_page, total),
@@ -195,16 +180,15 @@ async def decide_receipt_nonconformity(  # noqa: PLR0913, PLR0917
     current_user: CurrentUser,
     _origin: TrustedOrigin,
 ):
-    try:
-        return await svc.decide_nonconformity(
-            session,
-            settings,
-            id,
-            nonconformity_id,
-            current_user.id,
-            body.decision,
-            body.justification,
-            body.lab_guidance,
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    result = await svc.decide_nonconformity(
+        session,
+        settings,
+        id,
+        nonconformity_id,
+        current_user.id,
+        body.decision,
+        body.justification,
+        body.lab_guidance,
+    )
+    await session.commit()
+    return result

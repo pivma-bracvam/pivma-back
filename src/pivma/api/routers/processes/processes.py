@@ -2,7 +2,7 @@ import logging
 from http import HTTPStatus
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from sqlalchemy import select
 
 from pivma.api.deps import (
@@ -12,13 +12,7 @@ from pivma.api.deps import (
     Session,
     TrustedOrigin,
 )
-from pivma.api.errors import (
-    DOMAIN_ERRORS,
-    api_error,
-    domain_error,
-    domain_http_error,
-    http_error,
-)
+from pivma.api.errors import api_error, http_error
 from pivma.core.access_matrix import current_access_matrix
 from pivma.core.adhoc_evaluation_service import (
     EVALUATOR_ROLE as ADHOC_EVALUATOR_ROLE,
@@ -36,16 +30,11 @@ from pivma.core.authorization import (
 from pivma.core.collection_template_service import link_to_process
 from pivma.core.consolidation_service import CLARIFICATION_SUBJECT
 from pivma.core.deliberation_service import verdict_clause, verdicts
-from pivma.core.errors import form_field_errors
 from pivma.core.invite_service import INVITE_SUBJECT
 from pivma.core.listing import build_pagination, paginate_items, paginate_query
 from pivma.core.participant_service import ASSIGNMENT_SUBJECT
 from pivma.core.process_engine import (
     STATUS_ARCHIVED,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
     archive_process,
     available_lifecycle_actions,
     delete_process,
@@ -344,6 +333,7 @@ async def create_process(
             creator_user_id=current_user.id,
             collection_template_id=body.collection_template_id,
         )
+        await session.commit()
     except Exception as e:
         # O detalhe vai para o log, nunca para a resposta (Spec 034, R4).
         logger.exception('process instantiation failed')
@@ -539,14 +529,6 @@ async def get_process_progress(
     )
 
 
-def _retirement_http_error(error: Exception) -> HTTPException:
-    if isinstance(error, NotFoundError):
-        return api_error(HTTPStatus.NOT_FOUND, 'not_found', str(error))
-    if isinstance(error, AuthorizationError):
-        return api_error(HTTPStatus.FORBIDDEN, 'forbidden', str(error))
-    return api_error(HTTPStatus.CONFLICT, 'invalid_transition', str(error))
-
-
 @router.delete(
     '/{id}',
     status_code=HTTPStatus.NO_CONTENT,
@@ -557,10 +539,8 @@ async def delete_process_endpoint(
     current_user: CurrentUser,
     _: TrustedOrigin,
 ):
-    try:
-        await delete_process(session, id, current_user.id)
-    except (NotFoundError, AuthorizationError, ConflictError) as exc:
-        raise _retirement_http_error(exc) from exc
+    await delete_process(session, id, current_user.id)
+    await session.commit()
 
 
 @router.patch(
@@ -575,31 +555,9 @@ async def archive_process_endpoint(
     current_user: CurrentUser,
     _: TrustedOrigin,
 ):
-    try:
-        return await archive_process(session, id, current_user.id)
-    except (NotFoundError, AuthorizationError, ConflictError) as exc:
-        raise _retirement_http_error(exc) from exc
-
-
-def _submission_http_error(error: Exception) -> HTTPException:
-    if isinstance(error, NotFoundError):
-        status = HTTPStatus.NOT_FOUND
-    elif isinstance(error, AuthorizationError):
-        status = HTTPStatus.FORBIDDEN
-    elif isinstance(error, ConflictError):
-        status = HTTPStatus.CONFLICT
-    else:
-        status = HTTPStatus.UNPROCESSABLE_ENTITY
-    if isinstance(error, ValidationError) and error.errors:
-        return api_error(
-            status,
-            'invalid_submission_values',
-            'Há campos da submissão com valores inválidos.',
-            fields=form_field_errors(error.errors),
-        )
-    if isinstance(error, ConflictError):
-        return api_error(status, 'invalid_transition', str(error))
-    return domain_error(status, error)
+    result = await archive_process(session, id, current_user.id)
+    await session.commit()
+    return result
 
 
 @router.put(
@@ -614,22 +572,16 @@ async def replace_process_submission(
     current_user: CurrentUser,
     _: TrustedOrigin,
 ):
-    try:
-        return await update_process_submission(
-            session,
-            id,
-            current_user.id,
-            mode='PUT',
-            title=body.title,
-            values_dict=body.values,
-        )
-    except (
-        NotFoundError,
-        AuthorizationError,
-        ConflictError,
-        ValidationError,
-    ) as exc:
-        raise _submission_http_error(exc) from exc
+    result = await update_process_submission(
+        session,
+        id,
+        current_user.id,
+        mode='PUT',
+        title=body.title,
+        values_dict=body.values,
+    )
+    await session.commit()
+    return result
 
 
 @router.patch(
@@ -644,22 +596,16 @@ async def patch_process_submission(
     current_user: CurrentUser,
     _: TrustedOrigin,
 ):
-    try:
-        return await update_process_submission(
-            session,
-            id,
-            current_user.id,
-            mode='PATCH',
-            title=body.title,
-            values_dict=body.values,
-        )
-    except (
-        NotFoundError,
-        AuthorizationError,
-        ConflictError,
-        ValidationError,
-    ) as exc:
-        raise _submission_http_error(exc) from exc
+    result = await update_process_submission(
+        session,
+        id,
+        current_user.id,
+        mode='PATCH',
+        title=body.title,
+        values_dict=body.values,
+    )
+    await session.commit()
+    return result
 
 
 @router.put(
@@ -684,12 +630,9 @@ async def link_process_collection_template(
             HTTPStatus.FORBIDDEN,
             'Sem permissão para vincular um template de coleta.',
         )
-    try:
-        template, previous = await link_to_process(
-            session, id, body.collection_template_id, current_user.id
-        )
-    except DOMAIN_ERRORS as exc:
-        raise domain_http_error(exc) from exc
+    template, previous = await link_to_process(
+        session, id, body.collection_template_id, current_user.id
+    )
     await session.commit()
     return ProcessCollectionTemplatePublic(
         process_id=id,

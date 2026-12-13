@@ -58,4 +58,4 @@ O CI não cobre estas regras com ferramenta; quem conclui a etapa roda as buscas
 |---|---|
 | Status só pelo workflow | `git grep -nE "\.status *= *" -- 'src/pivma/core/services' 'src/pivma/api'` filtrado para fase, atividade, execução e tarefa |
 | Commit na borda | `git grep -n "session.commit()" -- 'src/pivma/core'`, exceto os workers listados no plano |
-| Router não captura erro de domínio | `git grep -nE "except .*(Error|DOMAIN)" -- 'src/pivma/api/routers'` |
+| Router não captura erro de domínio | `git grep -nP "except .*\b(DomainError|NotFoundError|AuthorizationError|ConflictError|ValidationError|UnavailableError|AttachmentError|Sample\w*Error)\b" -- 'src/pivma/api/routers'` vazio. `IntegrityError` e os erros de `infra/pubchem` não são de domínio e continuam no router |

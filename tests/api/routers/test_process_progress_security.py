@@ -123,6 +123,7 @@ async def test_detalhe_responde_404_a_processo_excluido(
     )
     result = await delete_process(session, process.id, owner.id)
     await session.commit()
+    await session.commit()
     assert result['status'] == 'CANCELLED'
     authenticate(client, sponsor)
 

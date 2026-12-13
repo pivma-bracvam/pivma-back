@@ -13,11 +13,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.core import process_engine
-from pivma.core.process_engine import (
-    ConflictError,
-    complete_laboratory_run,
-    waive_laboratory,
-)
+from pivma.core.errors import ConflictError
+from pivma.core.process_engine import complete_laboratory_run, waive_laboratory
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

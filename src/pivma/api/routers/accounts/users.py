@@ -550,13 +550,7 @@ async def deactivate_user(
 
     item.set_deletion_audit(actor.id)
     await session.flush()
-    try:
-        await ensure_administrator_remains(session)
-    except ValueError as exc:
-        await session.rollback()
-        raise api_error(
-            HTTPStatus.CONFLICT, 'last_administrator', str(exc)
-        ) from exc
+    await ensure_administrator_remains(session)
 
     # A saída do único pendente pode encerrar a avaliação (Spec 056).
     for process in evaluator_processes:

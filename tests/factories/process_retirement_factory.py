@@ -37,9 +37,11 @@ class ProcessRetirementFactory:
         )
         if version is None:
             raise AssertionError('template de teste não foi criado')
-        return await instantiate_process(
+        result = await instantiate_process(
             self.session, version, title, owner.id
         )
+        await self.session.commit()
+        return result
 
     async def draft(self, owner: User, title: str = 'Rascunho descartável'):
         return await self._new_process(owner, title)

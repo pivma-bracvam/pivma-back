@@ -21,7 +21,6 @@ from pivma.core.authorization import (
     RBAC_ASSIGNMENTS_MANAGE,
     RBAC_PROFILES_MANAGE,
     RBAC_READ,
-    LastAdministratorError,
     active_profile_permissions,
     active_profiles_for_user,
     effective_permission_codes,
@@ -30,7 +29,6 @@ from pivma.core.authorization import (
     replace_profile_permissions,
 )
 from pivma.core.listing import build_pagination, paginate_query
-from pivma.core.process_engine import ConflictError
 from pivma.core.references import audit_detail, audit_user_refs, user_refs
 from pivma.core.schemas.accounts import (
     PermissionListResponse,
@@ -70,15 +68,6 @@ def conflict(detail: str, code: str = 'conflict') -> HTTPException:
 
 def not_found(detail: str) -> HTTPException:
     return api_error(HTTPStatus.NOT_FOUND, 'not_found', detail)
-
-
-def value_error_conflict(exc: ValueError) -> HTTPException:
-    code = (
-        'last_administrator'
-        if isinstance(exc, LastAdministratorError)
-        else 'conflict'
-    )
-    return conflict(str(exc), code)
 
 
 async def profile_public(
@@ -206,13 +195,9 @@ async def create_profile(
     profile.set_creation_audit(actor.id)
     session.add(profile)
     await flush_or_conflict(session)
-    try:
-        await replace_profile_permissions(
-            session, profile, payload.permission_codes, actor.id
-        )
-    except ValueError as exc:
-        await session.rollback()
-        raise value_error_conflict(exc) from exc
+    await replace_profile_permissions(
+        session, profile, payload.permission_codes, actor.id
+    )
     session.add(change('profile.created', 'profile', profile.id, actor.id))
     if payload.permission_codes:
         session.add(
@@ -252,12 +237,9 @@ async def update_profile(
     if profile.deleted_at is not None:
         raise conflict('Perfil inativo.', 'inactive_entity')
     if payload.permission_codes:
-        try:
-            await adhoc_evaluation_service.ensure_holders_not_evaluators(
-                session, profile.id
-            )
-        except ConflictError as exc:
-            raise conflict(str(exc), exc.code) from exc
+        await adhoc_evaluation_service.ensure_holders_not_evaluators(
+            session, profile.id
+        )
     if payload.name is not None:
         if profile.system_key is not None:
             raise conflict('O nome de um perfil oficial não pode mudar.')
@@ -276,14 +258,10 @@ async def update_profile(
         profile.set_update_audit(actor.id)
         session.add(change('profile.updated', 'profile', profile.id, actor.id))
     if payload.permission_codes is not None:
-        try:
-            await replace_profile_permissions(
-                session, profile, payload.permission_codes, actor.id
-            )
-            await ensure_administrator_remains(session)
-        except ValueError as exc:
-            await session.rollback()
-            raise value_error_conflict(exc) from exc
+        await replace_profile_permissions(
+            session, profile, payload.permission_codes, actor.id
+        )
+        await ensure_administrator_remains(session)
         session.add(
             change(
                 'profile.permissions_replaced',
@@ -320,11 +298,7 @@ async def deactivate_profile(
         raise conflict('O perfil Administrador não pode ser desativado.')
     profile.set_deletion_audit(actor.id)
     await session.flush()
-    try:
-        await ensure_administrator_remains(session)
-    except ValueError as exc:
-        await session.rollback()
-        raise value_error_conflict(exc) from exc
+    await ensure_administrator_remains(session)
     session.add(change('profile.deactivated', 'profile', profile.id, actor.id))
     await commit_or_conflict(session)
     return Response(status_code=HTTPStatus.NO_CONTENT)
@@ -383,12 +357,9 @@ async def grant_profile(
     if await active_profile_permissions(
         session, profile.id, system_key=profile.system_key
     ):
-        try:
-            await adhoc_evaluation_service.ensure_not_active_evaluator(
-                session, [user_id]
-            )
-        except ConflictError as exc:
-            raise conflict(str(exc), exc.code) from exc
+        await adhoc_evaluation_service.ensure_not_active_evaluator(
+            session, [user_id]
+        )
     assignment = UserAccessProfile(user_id=user_id, profile_id=profile_id)
     assignment.set_creation_audit(actor.id)
     session.add(assignment)
@@ -452,11 +423,7 @@ async def revoke_profile(
         raise not_found('Atribuição não encontrada.')
     assignment.set_deletion_audit(actor.id)
     await session.flush()
-    try:
-        await ensure_administrator_remains(session)
-    except ValueError as exc:
-        await session.rollback()
-        raise value_error_conflict(exc) from exc
+    await ensure_administrator_remains(session)
     session.add(
         change('assignment.revoked', 'assignment', assignment.id, actor.id)
     )

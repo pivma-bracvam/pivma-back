@@ -169,6 +169,7 @@ async def linked_process(
         await sample_service.complete_sample_definition(
             session, ctx.process_id, ctx.selector.id
         )
+        await session.commit()
     return ctx
 
 

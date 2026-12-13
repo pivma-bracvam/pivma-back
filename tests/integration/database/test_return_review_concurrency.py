@@ -24,9 +24,11 @@ from tests.factories.return_review_factory import (
 
 async def _decide(engine, ctx, choice):
     async with AsyncSession(engine, expire_on_commit=False) as session:
-        return await decide_return_review(
+        result = await decide_return_review(
             session, ctx.process_id, ctx.proponent.id, choice, None
         )
+        await session.commit()
+        return result
 
 
 async def _race(engine, ctx, *choices):

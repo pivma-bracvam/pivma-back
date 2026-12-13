@@ -15,17 +15,15 @@ from sqlalchemy.orm import selectinload
 
 from pivma.core import alert_service, pre_evaluation_service
 from pivma.core.authorization import global_cargo_holder_ids
-from pivma.core.process_engine import (
+from pivma.core.errors import ConflictError, NotFoundError, ValidationError
+from pivma.core.process_engine import (  # noqa: PLC2701
     RETURN_REVIEW_KEY,
     RETURN_SOURCE_AI,
     STATUS_CLOSED,
     STATUS_OPEN,
     AccessLevel,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-    _cancel_pending_children,  # noqa: PLC2701
-    _open_new_submission_run,  # noqa: PLC2701
+    _cancel_pending_children,
+    _open_new_submission_run,
     ensure_process_mutable,
     require_activity_access,
     utc_now,
@@ -201,7 +199,6 @@ async def decide_return_review(
             task_title='Revisar e Ajustar Submissão da Proposta',
             user_id=user_id,
         )
-        await session.commit()
     elif choice == CHOICE_CONTEST_AI:
         try:
             await pre_evaluation_service.request_direct_review(
@@ -244,7 +241,6 @@ async def decide_return_review(
             ),
             actor_id=user_id,
         )
-        await session.commit()
 
     return {
         'choice': choice,

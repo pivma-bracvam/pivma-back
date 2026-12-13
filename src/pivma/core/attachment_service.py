@@ -9,24 +9,19 @@ from pathlib import Path
 
 from fastapi import UploadFile
 
+from pivma.core.errors import DomainError
 from pivma.infra.db.models import FormField
 from pivma.infra.settings import Settings
-from pivma.infra.storage import (
-    EmptyFileError,
-    FileTooLargeError,
-    write_file,
-)
+from pivma.infra.storage import EmptyFileError, FileTooLargeError, write_file
 
 _BYTES_PER_MB = 1024 * 1024
 
 
-class AttachmentError(Exception):
+class AttachmentError(DomainError):
     """Erro de validação/gravação de anexo, com código estável para o HTTP."""
 
     def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
-        self.message = message
+        super().__init__(message, code=code)
 
 
 def resolve_allowed_extensions(

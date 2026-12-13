@@ -15,10 +15,9 @@ from pivma.core.authorization import (
 )
 from pivma.core.listing import build_pagination
 from pivma.core.process_engine import (
-    NotFoundError,
     activity_view_clause,
+    can_view_activity,
     process_visibility_clause,
-    require_activity_access,
 )
 from pivma.core.references import laboratory_refs
 from pivma.core.schemas.common import (
@@ -314,10 +313,8 @@ async def get_task_detail(
         raise http_error(HTTPStatus.NOT_FOUND, 'Tarefa não encontrada.')
 
     act = t.activity_run.activity_instance
-    try:
-        await require_activity_access(session, current_user.id, act, 'view')
-    except NotFoundError as e:
-        raise http_error(HTTPStatus.NOT_FOUND, 'Tarefa não encontrada.') from e
+    if not await can_view_activity(session, current_user.id, act):
+        raise http_error(HTTPStatus.NOT_FOUND, 'Tarefa não encontrada.')
     is_blocked = act.status == 'BLOCKED'
 
     process = act.process_instance

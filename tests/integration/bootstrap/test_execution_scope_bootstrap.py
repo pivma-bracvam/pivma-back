@@ -9,7 +9,7 @@ from pivma.bootstrap_process_templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
 from pivma.infra.db.models import (
     ActivityInstance,
     ProcessTemplate,

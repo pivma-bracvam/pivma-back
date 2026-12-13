@@ -30,16 +30,14 @@ from pivma.core.adhoc_evaluation_service import (
 )
 from pivma.core.attachment_service import validate_extension
 from pivma.core.authorization import user_cargos
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (
+from pivma.core.process_engine import (  # noqa: PLC2701
     STATUS_CANCELLED,
     STATUS_CLOSED,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    _close_open_run,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
-    _lock_process,  # noqa: PLC2701
+    _close_open_run,
+    _complete_activity_run,
+    _lock_process,
     ensure_process_mutable,
     require_activity_access,
     utc_now,
@@ -59,10 +57,7 @@ from pivma.infra.notifications.channels import email_channel_available
 from pivma.infra.notifications.outbox import enqueue_notification
 from pivma.infra.notifications.renderers import FINAL_DELIBERATION_EMAIL
 from pivma.infra.settings import Settings
-from pivma.infra.storage import (
-    attachment_abspath,
-    remove_file_best_effort,
-)
+from pivma.infra.storage import attachment_abspath, remove_file_best_effort
 
 ACTIVITY_KEY = 'final_deliberation'
 ACTIVITY_NOT_FOUND = f'Atividade {ACTIVITY_KEY!r} não encontrada.'
@@ -186,11 +181,11 @@ async def deliberate(  # noqa: PLR0913
     justification: str,
     recommendations: str,
     report: UploadFile,
-) -> dict[str, Any]:
-    """Registra o veredito, encerra o processo, avisa e comita.
+) -> tuple[dict[str, Any], Path]:
+    """Registra o veredito, encerra o processo e avisa. Não comita.
 
-    Comita aqui, e não no router, para apagar o PDF se qualquer passo
-    depois da gravação dele falhar, inclusive o commit.
+    Apaga o PDF se qualquer passo depois da gravação dele falhar. Devolve
+    também o caminho do arquivo: quem chama o apaga se o commit falhar.
     """
     await _editor(session, process_id, user_id)
     process = await _lock_process(session, process_id)
@@ -230,12 +225,11 @@ async def deliberate(  # noqa: PLR0913
         # Antes do commit: depois dele, quem delibera pode já ter perdido o
         # acesso, e o registro feito responderia com erro.
         recorded = await state(session, process_id, user_id)
-        await session.commit()
     except BaseException:
         await session.rollback()
         remove_file_best_effort(path)
         raise
-    return recorded
+    return recorded, path
 
 
 async def _conclude(  # noqa: PLR0913, PLR0917

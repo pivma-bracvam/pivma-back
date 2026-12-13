@@ -15,9 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.bootstrap_process_templates import sync_template_from_dict
 from pivma.core import pre_evaluation_service
+from pivma.core.errors import ConflictError
 from pivma.core.process_engine import (
     RETURN_SOURCE_TRIAGE,
-    ConflictError,
     instantiate_process,
     open_return_review,
     submit_activity_form,
@@ -183,6 +183,7 @@ async def _build(session, ctx, state) -> None:
         session, version, 'Retorno concorrente', ctx.proponent.id
     )
     await session.commit()
+    await session.commit()
     ctx.process_id = process.id
     _, _, _, evaluation_run = await submit_activity_form(
         session,
@@ -191,6 +192,7 @@ async def _build(session, ctx, state) -> None:
         {'summary': 'Resumo do método.'},
         ctx.proponent.id,
     )
+    await session.commit()
     if state == 'triage_return':
         await open_return_review(
             session,

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core import pre_evaluation_service as svc
-from pivma.core.process_engine import ConflictError
+from pivma.core.errors import ConflictError
 from pivma.core.return_review_service import decide_return_review
 from pivma.infra.db.models import (
     Artifact,
@@ -24,16 +24,20 @@ from tests.factories.return_review_factory import (
 
 async def _retry(engine, ctx):
     async with AsyncSession(engine, expire_on_commit=False) as session:
-        return await svc.retry_run(
+        result = await svc.retry_run(
             session, ctx.evaluation_run_id, ctx.admin.id
         )
+        await session.commit()
+        return result
 
 
 async def _contest(engine, ctx):
     async with AsyncSession(engine, expire_on_commit=False) as session:
-        return await decide_return_review(
+        result = await decide_return_review(
             session, ctx.process_id, ctx.proponent.id, 'CONTEST_AI', None
         )
+        await session.commit()
+        return result
 
 
 async def _execute(engine, ctx):

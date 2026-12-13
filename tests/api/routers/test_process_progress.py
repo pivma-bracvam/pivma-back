@@ -285,6 +285,7 @@ async def test_lista_exclui_processo_excluido(
     )
     await delete_process(session, process.id, owner.id)
     await session.commit()
+    await session.commit()
     authenticate(client, user)
 
     assert _items(client)['data'] == []

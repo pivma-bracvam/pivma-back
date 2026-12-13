@@ -134,6 +134,7 @@ async def freeze_samples(session, ctx) -> None:
     await sample_service.create_substance(
         session, ctx.process_id, ctx.selector.id, substance_payload()
     )
+    await session.commit()
     run = await session.scalar(
         select(ActivityRun)
         .join(ActivityInstance)
@@ -160,6 +161,7 @@ async def freeze_samples(session, ctx) -> None:
     await sample_service.complete_sample_definition(
         session, ctx.process_id, ctx.selector.id
     )
+    await session.commit()
 
 
 async def frozen_lab_process(

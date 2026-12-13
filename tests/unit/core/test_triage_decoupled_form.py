@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.errors import NotFoundError
 from pivma.core.process_engine import (
-    NotFoundError,
     execute_triage_decision,
     get_current_activity_run,
     get_current_form_instance,
@@ -17,10 +17,7 @@ from pivma.core.process_engine import (
     save_field_reviews,
     submit_activity_form,
 )
-from pivma.infra.db.models import (
-    FormInstance,
-    ProcessTemplateVersion,
-)
+from pivma.infra.db.models import FormInstance, ProcessTemplateVersion
 from tests.conftest import _make_rbac_user
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
@@ -59,6 +56,7 @@ async def test_triage_activity_has_no_form_instance(session):
     process = await instantiate_process(
         session, ptv, 'Estudo Sem Form Triagem', proponent.id
     )
+    await session.commit()
 
     # Submeter proposta para desbloquear triagem
     await submit_activity_form(
@@ -68,6 +66,7 @@ async def test_triage_activity_has_no_form_instance(session):
         values_dict=submission_values('Método Teste Desacoplado'),
         user_id=proponent.id,
     )
+    await session.commit()
 
     # 1. Verificar estado da atividade de triagem
     triage_act, triage_run = await get_current_activity_run(
@@ -110,6 +109,7 @@ async def test_triage_activity_has_no_form_instance(session):
         ],
         user_id=triador.id,
     )
+    await session.commit()
 
     # 5. Executar decisão de triagem
     decision, status, _ = await execute_triage_decision(
@@ -119,6 +119,7 @@ async def test_triage_activity_has_no_form_instance(session):
         justification='Proposta formalmente aprovada na triagem.',
         user_id=triador.id,
     )
+    await session.commit()
 
     assert decision.outcome == 'APPROVED'
     assert status == 'OPEN'

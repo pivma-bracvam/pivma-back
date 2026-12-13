@@ -22,16 +22,14 @@ from pivma.core.authorization import (
     has_active_laboratory_affiliation,
     has_current_conflict,
 )
-from pivma.core.process_engine import (
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
+from pivma.core.process_engine import (  # noqa: PLC2701
     IMMUTABLE_PROCESS_STATUSES,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
-    _find_role_assignment_activity,  # noqa: PLC2701
-    _maybe_close_role_assignment_activity,  # noqa: PLC2701
-    _role_closing_blocker,  # noqa: PLC2701
+    _advance_dependent_activities,
+    _complete_activity_run,
+    _find_role_assignment_activity,
+    _maybe_close_role_assignment_activity,
+    _role_closing_blocker,
 )
 from pivma.infra.db.models import (
     ActivityInstance,
@@ -161,7 +159,8 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
             session, user_id, laboratory_id
         ):
             raise ConflictError(
-                'Usuário sem vínculo laboratorial vigente com o laboratório.'
+                'Usuário sem vínculo laboratorial vigente com o laboratório.',
+                code='conflict',
             )
 
     assignment = Assignment(
@@ -297,9 +296,7 @@ async def complete_role_assignment(
             code='invalid_transition',
         )
     if await has_current_conflict(session, actor_id, process.id):
-        raise AuthorizationError(
-            'Usuário com conflito de interesse vigente neste processo.'
-        )
+        raise AuthorizationError('Sem permissão para esta ação.')
     blocker = await _role_closing_blocker(session, process.id, role_key)
     if blocker is not None:
         raise ConflictError(ROLE_CLOSING_MESSAGES[blocker], code=blocker)

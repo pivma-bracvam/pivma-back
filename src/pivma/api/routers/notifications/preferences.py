@@ -61,4 +61,5 @@ async def change_notification_preferences(
         session, current_user.id, data.model_dump(exclude_none=True)
     ):
         raise not_authenticated()
+    await session.commit()
     return await _public(session, current_user.id)

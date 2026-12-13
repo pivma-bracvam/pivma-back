@@ -21,11 +21,9 @@ from openpyxl import Workbook
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-    _lock_process,  # noqa: PLC2701
+from pivma.core.errors import ConflictError, NotFoundError, ValidationError
+from pivma.core.process_engine import (  # noqa: PLC2701
+    _lock_process,
     ensure_process_mutable,
 )
 from pivma.core.schemas.catalog import MAX_INTEGER
@@ -212,7 +210,7 @@ async def create_template(
     template = CollectionTemplate(**data)
     template.set_creation_audit(actor_id)
     session.add(template)
-    await session.commit()
+    await session.flush()
     await session.refresh(template)
     return template
 
@@ -240,7 +238,7 @@ async def update_template(
     for field, value in changes.items():
         setattr(template, field, value)
     template.set_update_audit(actor_id)
-    await session.commit()
+    await session.flush()
     await session.refresh(template)
     return template
 
@@ -335,7 +333,7 @@ async def add_column(
     )
     column.set_creation_audit(actor_id)
     session.add(column)
-    await session.commit()
+    await session.flush()
     await session.refresh(column)
     return column
 
@@ -364,7 +362,7 @@ async def update_column(
     for field, value in _model_fields(state).items():
         setattr(column, field, value)
     column.set_update_audit(actor_id)
-    await session.commit()
+    await session.flush()
     await session.refresh(column)
     return column
 
@@ -377,7 +375,6 @@ async def delete_column(
     column = _column(columns, column_id)
     await _ensure_unlocked(session, template_id)
     column.set_deletion_audit(actor_id)
-    await session.commit()
 
 
 # ---------------------------------------------------------------------------

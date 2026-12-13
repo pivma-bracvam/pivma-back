@@ -137,12 +137,14 @@ async def receipt_process(  # noqa: PLR0913
         created = await sample_service.create_substance(
             session, ctx.process_id, ctx.selector.id, data
         )
+        await session.commit()
         await attach_sds(session, ctx.process_id, created['id'])
         ctx.substances.append(created)
     if freeze:
         await sample_service.complete_sample_definition(
             session, ctx.process_id, ctx.selector.id
         )
+        await session.commit()
     return ctx
 
 

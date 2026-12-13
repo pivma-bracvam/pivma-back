@@ -14,15 +14,9 @@ from pivma.api.deps import (
     TrustedOrigin,
     require_permission,
 )
-from pivma.api.errors import api_error, domain_error
 from pivma.core import evaluation_service as svc
 from pivma.core.authorization import AI_EVALUATIONS_MANAGE, AI_EVALUATIONS_READ
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-)
 from pivma.core.schemas.catalog import (
     AgreementMetricsResponse,
     AssignmentsResponse,
@@ -55,18 +49,6 @@ ReadUser = Annotated[User, Depends(require_permission(AI_EVALUATIONS_READ))]
 ManageUser = Annotated[
     User, Depends(require_permission(AI_EVALUATIONS_MANAGE))
 ]
-
-
-def _raise_http(exc: Exception) -> None:
-    if isinstance(exc, NotFoundError):
-        status = HTTPStatus.NOT_FOUND
-    elif isinstance(exc, ConflictError):
-        status = HTTPStatus.CONFLICT
-    elif isinstance(exc, ValidationError):
-        status = HTTPStatus.UNPROCESSABLE_ENTITY
-    else:  # pragma: no cover - defensive
-        raise exc
-    raise domain_error(status, exc) from exc
 
 
 def _version_summary(version: EvaluationVersion) -> EvaluationVersionSummary:
@@ -153,17 +135,15 @@ async def create_evaluation(
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        definition, version = await svc.create_definition(
-            session,
-            name=body.name,
-            description=body.description,
-            mode=body.mode,
-            objective=body.objective,
-            user_id=actor.id,
-        )
-    except (ConflictError, NotFoundError, ValidationError) as exc:
-        _raise_http(exc)
+    definition, version = await svc.create_definition(
+        session,
+        name=body.name,
+        description=body.description,
+        mode=body.mode,
+        objective=body.objective,
+        user_id=actor.id,
+    )
+    await session.commit()
 
     return EvaluationDefinitionResponse(
         id=definition.id,
@@ -182,12 +162,9 @@ async def get_evaluation(
     definition_id: UUID, session: Session, actor: ReadUser
 ):
     del actor
-    try:
-        definition, versions = await svc.get_definition_detail(
-            session, definition_id
-        )
-    except NotFoundError as exc:
-        _raise_http(exc)
+    definition, versions = await svc.get_definition_detail(
+        session, definition_id
+    )
 
     return EvaluationDefinitionResponse(
         id=definition.id,
@@ -208,12 +185,10 @@ async def delete_evaluation(
     force: bool = False,
 ):
     del origin
-    try:
-        await svc.soft_delete_definition(
-            session, definition_id, force=force, user_id=actor.id
-        )
-    except (NotFoundError, ConflictError) as exc:
-        _raise_http(exc)
+    await svc.soft_delete_definition(
+        session, definition_id, force=force, user_id=actor.id
+    )
+    await session.commit()
 
 
 # --------------------------------------------------------------------------
@@ -229,18 +204,11 @@ async def suggest_criteria(
     origin: TrustedOrigin,
 ):
     del origin, actor
-    try:
-        suggestions = await svc.suggest_criteria(
-            provider,
-            objective=body.objective,
-            target_type=body.target_type,
-        )
-    except Exception as exc:  # noqa: BLE001 - provider failure -> 503
-        raise api_error(
-            HTTPStatus.SERVICE_UNAVAILABLE,
-            'ai_unavailable',
-            'Serviço de IA indisponível.',
-        ) from exc
+    suggestions = await svc.suggest_criteria(
+        provider,
+        objective=body.objective,
+        target_type=body.target_type,
+    )
     return SuggestCriteriaResponse(suggestions=suggestions)
 
 
@@ -283,17 +251,16 @@ async def create_reference(
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        return await svc.create_reference(
-            session,
-            identifier=body.identifier,
-            label=body.label,
-            version_label=body.version_label,
-            reference_date=body.reference_date,
-            user_id=actor.id,
-        )
-    except ConflictError as exc:
-        _raise_http(exc)
+    result = await svc.create_reference(
+        session,
+        identifier=body.identifier,
+        label=body.label,
+        version_label=body.version_label,
+        reference_date=body.reference_date,
+        user_id=actor.id,
+    )
+    await session.commit()
+    return result
 
 
 @router.get(
@@ -323,10 +290,7 @@ async def get_version(
     actor: ReadUser,
 ):
     del actor
-    try:
-        version = await svc.get_version(session, definition_id, number)
-    except NotFoundError as exc:
-        _raise_http(exc)
+    version = await svc.get_version(session, definition_id, number)
     return _version_response(version)
 
 
@@ -343,22 +307,20 @@ async def patch_version(  # noqa: PLR0913, PLR0917
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        version = await svc.patch_draft_version(
-            session,
-            definition_id,
-            number,
-            objective=body.objective,
-            reference_ids=body.references,
-            criteria=(
-                [c.model_dump() for c in body.criteria]
-                if body.criteria is not None
-                else None
-            ),
-            user_id=actor.id,
-        )
-    except (NotFoundError, ConflictError, ValidationError) as exc:
-        _raise_http(exc)
+    version = await svc.patch_draft_version(
+        session,
+        definition_id,
+        number,
+        objective=body.objective,
+        reference_ids=body.references,
+        criteria=(
+            [c.model_dump() for c in body.criteria]
+            if body.criteria is not None
+            else None
+        ),
+        user_id=actor.id,
+    )
+    await session.commit()
     return _version_response(version)
 
 
@@ -374,12 +336,8 @@ async def create_version(
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        version = await svc.create_new_version(
-            session, definition_id, actor.id
-        )
-    except (NotFoundError, ConflictError) as exc:
-        _raise_http(exc)
+    version = await svc.create_new_version(session, definition_id, actor.id)
+    await session.commit()
     return _version_response(version)
 
 
@@ -395,12 +353,10 @@ async def publish_version(
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        version, warning = await svc.publish_version(
-            session, definition_id, number, actor.id
-        )
-    except (NotFoundError, ConflictError, ValidationError) as exc:
-        _raise_http(exc)
+    version, warning = await svc.publish_version(
+        session, definition_id, number, actor.id
+    )
+    await session.commit()
     return PublishResponse(
         version_number=version.version_number,
         status=version.status,
@@ -423,23 +379,16 @@ async def test_version(  # noqa: PLR0913, PLR0917
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        return await svc.run_test(
-            session,
-            provider,
-            definition_id,
-            number,
-            sample_content=body.sample_content,
-            user_id=actor.id,
-        )
-    except (NotFoundError, ConflictError) as exc:
-        _raise_http(exc)
-    except Exception as exc:  # noqa: BLE001 - provider failure -> 503
-        raise api_error(
-            HTTPStatus.SERVICE_UNAVAILABLE,
-            'ai_unavailable',
-            'Serviço de IA indisponível.',
-        ) from exc
+    result = await svc.run_test(
+        session,
+        provider,
+        definition_id,
+        number,
+        sample_content=body.sample_content,
+        user_id=actor.id,
+    )
+    await session.commit()
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -455,10 +404,7 @@ async def list_assignments(
     template_key: str, session: Session, actor: ReadUser
 ):
     del actor
-    try:
-        assignments = await svc.get_assignments(session, template_key)
-    except NotFoundError as exc:
-        _raise_http(exc)
+    assignments = await svc.get_assignments(session, template_key)
     return AssignmentsResponse(
         template_key=template_key, assignments=assignments
     )
@@ -476,15 +422,13 @@ async def replace_assignments(
     origin: TrustedOrigin,
 ):
     del origin
-    try:
-        assignments = await svc.replace_assignments(
-            session,
-            template_key,
-            [a.model_dump() for a in body.assignments],
-            actor.id,
-        )
-    except (NotFoundError, ValidationError, ConflictError) as exc:
-        _raise_http(exc)
+    assignments = await svc.replace_assignments(
+        session,
+        template_key,
+        [a.model_dump() for a in body.assignments],
+        actor.id,
+    )
+    await session.commit()
     return AssignmentsResponse(
         template_key=template_key, assignments=assignments
     )
@@ -498,10 +442,7 @@ async def list_evaluable_fields(
     template_key: str, session: Session, actor: ReadUser
 ):
     del actor
-    try:
-        fields = await svc.get_evaluable_fields(session, template_key)
-    except NotFoundError as exc:
-        _raise_http(exc)
+    fields = await svc.get_evaluable_fields(session, template_key)
     return EvaluableFieldsResponse(fields=fields)
 
 

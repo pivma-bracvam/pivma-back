@@ -44,14 +44,12 @@ from pivma.core.collection_template_service import (
     render_csv,
     render_xlsx,
 )
-from pivma.core.process_engine import (
+from pivma.core.errors import ConflictError, NotFoundError, ValidationError
+from pivma.core.process_engine import (  # noqa: PLC2701
     LABORATORY_RUN_NOT_FOUND,
     AccessLevel,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-    _current_laboratory_run,  # noqa: PLC2701
-    _lock_process,  # noqa: PLC2701
+    _current_laboratory_run,
+    _lock_process,
     complete_laboratory_run,
     ensure_process_mutable,
     require_activity_access,
@@ -870,7 +868,6 @@ async def upload_draft(
             },
         )
     )
-    await session.commit()
     return await _draft_public(session, submission, run)
 
 
@@ -953,7 +950,7 @@ async def submit_draft(
     await complete_laboratory_run(
         session, process_id, RESULTS_KEY, laboratory_of(run), user_id
     )
-    await session.commit()
+    await session.flush()
     return await _submission_public(session, submission, run.run_number)
 
 

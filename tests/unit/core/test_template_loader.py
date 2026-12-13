@@ -6,7 +6,7 @@ from pivma.bootstrap_process_templates import (
     sync_template_from_dict,
     validate_display_order,
 )
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
 from pivma.infra.db.models import (
     FormField,
     FormTemplate,

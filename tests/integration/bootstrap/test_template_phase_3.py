@@ -157,6 +157,7 @@ async def test_new_process_starts_with_resolution_blocked_and_no_run(
     process = await instantiate_process(
         session, version, 'Processo', creator.id
     )
+    await session.commit()
 
     acts = {
         a.key: a

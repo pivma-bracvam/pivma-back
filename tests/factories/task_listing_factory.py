@@ -84,6 +84,7 @@ async def listing_process(
     """
     _, version, _ = await sync_template_from_dict(session, LISTING_TEMPLATE)
     process = await instantiate_process(session, version, title, proponent.id)
+    await session.commit()
     runs = (
         await session.scalars(
             select(ActivityRun)

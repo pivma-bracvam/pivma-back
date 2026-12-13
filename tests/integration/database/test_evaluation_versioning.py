@@ -6,11 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from pivma.core import evaluation_service as svc
-from pivma.core.process_engine import ConflictError
-from pivma.infra.db.models import (
-    EvaluationCriterion,
-    EvaluationVersion,
-)
+from pivma.core.errors import ConflictError
+from pivma.infra.db.models import EvaluationCriterion, EvaluationVersion
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,
     EvaluationDefinitionFactory,
@@ -80,10 +77,12 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
     published, warning = await svc.publish_version(
         session, definition.id, 1, user.id
     )
+    await session.commit()
     assert published.status == 'published'
     assert warning is True
 
     v2 = await svc.create_new_version(session, definition.id, user.id)
+    await session.commit()
     assert v2.version_number == 2
     assert v2.status == 'draft'
 
@@ -108,6 +107,7 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
         ],
         user_id=user.id,
     )
+    await session.commit()
 
     v1 = await svc.get_version(session, definition.id, 1)
     assert [c.statement for c in svc._active_criteria(v1)] == ['original']
@@ -132,6 +132,7 @@ async def test_soft_deleted_definition_keeps_versions_and_criteria(
     await svc.soft_delete_definition(
         session, definition.id, force=True, user_id=user.id
     )
+    await session.commit()
 
     versions = list(
         await session.scalars(

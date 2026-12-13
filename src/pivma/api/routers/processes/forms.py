@@ -5,7 +5,6 @@ from uuid import UUID
 from fastapi import (
     APIRouter,
     BackgroundTasks,
-    HTTPException,
     Query,
     UploadFile,
 )
@@ -18,28 +17,17 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.api.errors import (
-    api_error,
-    attachment_http_error,
-    domain_error,
-    http_error,
-)
+from pivma.api.errors import api_error, http_error
 from pivma.core.attachment_service import (
-    AttachmentError,
     resolve_allowed_extensions,
     resolve_max_bytes,
     store_upload,
     validate_extension,
 )
 from pivma.core.authorization import has_process_review_access
-from pivma.core.errors import form_field_errors
 from pivma.core.pre_evaluation_service import run_pre_evaluation
 from pivma.core.process_engine import (
     AccessLevel,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    ValidationError,
     ensure_process_mutable,
     get_current_form_instance,
     is_artifact_referenced_by_submitted_form,
@@ -72,18 +60,6 @@ from pivma.infra.storage import (
 )
 
 router = APIRouter(prefix='/processes', tags=['Forms'])
-
-
-def _invalid_form_values(error: ValidationError) -> HTTPException:
-    """Erros por campo do formulário dinâmico no formato único (Spec 034)."""
-    if not error.errors:
-        return domain_error(HTTPStatus.UNPROCESSABLE_ENTITY, error)
-    return api_error(
-        HTTPStatus.UNPROCESSABLE_ENTITY,
-        'invalid_form_values',
-        'Há campos do formulário com valores inválidos.',
-        fields=form_field_errors(error.errors),
-    )
 
 
 def _extract_form_field_value(fv: Any, field_type: str) -> Any:  # noqa: PLR0911
@@ -161,20 +137,13 @@ async def get_activity_form(
     current_user: CurrentUser,
     run_number: int | None = Query(default=None, ge=1),
 ):
-    try:
-        _, run, form_inst, template, fields = await get_current_form_instance(
-            session,
-            id,
-            activity_key,
-            current_user.id,
-            run_number=run_number,
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(e)
-        ) from e
+    _, run, form_inst, template, fields = await get_current_form_instance(
+        session,
+        id,
+        activity_key,
+        current_user.id,
+        run_number=run_number,
+    )
 
     field_map = {f.id: f for f in fields}
     values_dict: dict[str, Any] = {}
@@ -269,24 +238,14 @@ async def save_form_draft(
     current_user: CurrentUser,
     _: TrustedOrigin,
 ):
-    try:
-        form_inst = await save_form_values_draft(
-            session=session,
-            process_id=id,
-            activity_key=activity_key,
-            values_dict=body.values,
-            user_id=current_user.id,
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
-    except AuthorizationError as e:
-        raise domain_error(HTTPStatus.FORBIDDEN, e) from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(e)
-        ) from e
-    except ValidationError as e:
-        raise _invalid_form_values(e) from e
+    form_inst = await save_form_values_draft(
+        session=session,
+        process_id=id,
+        activity_key=activity_key,
+        values_dict=body.values,
+        user_id=current_user.id,
+    )
+    await session.commit()
 
     return {
         'message': 'Rascunho salvo com sucesso.',
@@ -308,24 +267,14 @@ async def submit_form(  # noqa: PLR0913, PLR0917
     background_tasks: BackgroundTasks,
     _: TrustedOrigin,
 ):
-    try:
-        act, run, artifact, pre_eval_run = await submit_activity_form(
-            session=session,
-            process_id=id,
-            activity_key=activity_key,
-            values_dict=body.values,
-            user_id=current_user.id,
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
-    except AuthorizationError as e:
-        raise domain_error(HTTPStatus.FORBIDDEN, e) from e
-    except ValidationError as e:
-        raise _invalid_form_values(e) from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(e)
-        ) from e
+    act, run, artifact, pre_eval_run = await submit_activity_form(
+        session=session,
+        process_id=id,
+        activity_key=activity_key,
+        values_dict=body.values,
+        user_id=current_user.id,
+    )
+    await session.commit()
 
     pre_evaluation = None
     if pre_eval_run is not None:
@@ -359,23 +308,14 @@ async def _load_file_field(  # noqa: PLR0913
     access: AccessLevel = 'view',
     run_number: int | None = None,
 ) -> tuple[Any, Any, FormField]:
-    try:
-        _, run, form_inst, _, fields = await get_current_form_instance(
-            session,
-            process_id,
-            activity_key,
-            user_id,
-            access,
-            run_number=run_number,
-        )
-    except NotFoundError as e:
-        raise domain_error(HTTPStatus.NOT_FOUND, e) from e
-    except AuthorizationError as e:
-        raise domain_error(HTTPStatus.FORBIDDEN, e) from e
-    except ConflictError as e:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(e)
-        ) from e
+    _, run, form_inst, _, fields = await get_current_form_instance(
+        session,
+        process_id,
+        activity_key,
+        user_id,
+        access,
+        run_number=run_number,
+    )
 
     field = next((f for f in fields if f.field_key == field_key), None)
     if field is None:
@@ -419,12 +359,7 @@ async def upload_field_attachment(  # noqa: PLR0913, PLR0914, PLR0915, PLR0917
     run, form_inst, field = await _load_file_field(
         session, id, activity_key, field_key, current_user.id, access='edit'
     )
-    try:
-        await ensure_process_mutable(session, id)
-    except ConflictError as exc:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(exc)
-        ) from exc
+    await ensure_process_mutable(session, id)
     if form_inst.is_submitted:
         raise api_error(
             HTTPStatus.CONFLICT,
@@ -434,10 +369,7 @@ async def upload_field_attachment(  # noqa: PLR0913, PLR0914, PLR0915, PLR0917
 
     allowed = resolve_allowed_extensions(field, settings)
     max_bytes = resolve_max_bytes(field, settings)
-    try:
-        extension = validate_extension(file.filename, allowed)
-    except AttachmentError as e:
-        raise attachment_http_error(e) from e
+    extension = validate_extension(file.filename, allowed)
 
     artifact = Artifact(
         process_instance_id=id,
@@ -457,11 +389,7 @@ async def upload_field_attachment(  # noqa: PLR0913, PLR0914, PLR0915, PLR0917
 
     relpath = attachment_relpath(id, artifact.id, extension)
     dest = attachment_abspath(settings, relpath)
-    try:
-        size, checksum = await store_upload(file, dest, max_bytes)
-    except AttachmentError as e:
-        await session.rollback()
-        raise attachment_http_error(e) from e
+    size, checksum = await store_upload(file, dest, max_bytes)
 
     artifact.file_path = relpath
     artifact.file_size = size
@@ -545,12 +473,7 @@ async def delete_field_attachment(  # noqa: PLR0913, PLR0917
     _run, form_inst, field = await _load_file_field(
         session, id, activity_key, field_key, current_user.id, access='edit'
     )
-    try:
-        await ensure_process_mutable(session, id)
-    except ConflictError as exc:
-        raise api_error(
-            HTTPStatus.CONFLICT, 'invalid_transition', str(exc)
-        ) from exc
+    await ensure_process_mutable(session, id)
     if form_inst.is_submitted:
         raise api_error(
             HTTPStatus.CONFLICT,
