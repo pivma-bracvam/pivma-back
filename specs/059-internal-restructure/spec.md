@@ -40,6 +40,10 @@
 - Q: Os três encerramentos (rejeição na triagem, desistência e deliberação final) passam a deixar as fases no mesmo estado? → A: Não. `GET /processes/{id}/progress` mostra o status das fases, então cada encerramento preserva o resultado de hoje. A correção das fases do processo rejeitado fica fora desta spec, na issue #111. Decidido pelo usuário.
 - Q: Como rodar a suíte? → A: Com `poetry run pytest`. O `poe test` ignora a falha do Pytest (`ignore_fail = true`). Decidido pelo usuário.
 
+### Session 2026-12-13
+
+- Q: O feedback da pré-avaliação em processo encerrado continua respondendo 500? → A: Não. A etapa 4 trata o erro, que antes escapava sem tratamento, e a rota passa a responder `409 invalid_transition`, como as outras escritas em processo encerrado. O OpenAPI não muda, porque o 500 não estava documentado. Decidido pelo usuário.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Os atores desta spec são o frontend, que consome a API, e quem desenvolve o backend (pessoas e agentes).
