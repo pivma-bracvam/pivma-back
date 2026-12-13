@@ -13,8 +13,10 @@ from sqlalchemy import select
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
-    complete_laboratory_run,
     require_laboratory_run_access,
+)
+from pivma.core.services.execution.laboratory_runs import (
+    complete_laboratory_run,
 )
 from pivma.core.services.governance.invites import (
     accept_invite,

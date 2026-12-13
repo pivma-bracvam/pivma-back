@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import date
 from typing import Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -11,11 +11,9 @@ from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.sql import ColumnElement
 
 from pivma.core.access.access_matrix import (
-    ACTIVITY_CARGOS,
     current_access_matrix,
 )
 from pivma.core.access.authorization import (
-    PARTICIPATING_LABORATORY_ROLE_KEY,
     PROPONENT_ROLE_KEY,
     active_participant_process_scope,
     effective_laboratory_ids,
@@ -41,14 +39,28 @@ from pivma.core.services.notifications.preferences import (
     EmailRecipients,
     email_recipients,
 )
+from pivma.core.workflow import engine
+from pivma.core.workflow.definition import (
+    PER_LABORATORY,
+    compute_activity_due_date,
+    template_activity_data,
+)
+from pivma.core.workflow.engine import (
+    advance_from,
+    cancel_open_work,
+    complete_run,
+    utc_now,
+)
+from pivma.core.workflow.states import (
+    IMMUTABLE_PROCESS_STATUSES,
+    TERMINAL_PROCESS_STATUSES,
+)
 from pivma.infra.db.models import (
-    ActivityDependency,
     ActivityInstance,
     ActivityRun,
     Artifact,
     Assignment,
     AuditEvent,
-    BlindSampleCode,
     Decision,
     EvaluationAssignment,
     EvaluationRun,
@@ -57,8 +69,6 @@ from pivma.infra.db.models import (
     FormInstance,
     FormTemplate,
     FormValue,
-    Laboratory,
-    LaboratoryWaiver,
     Phase,
     ProcessCodeSequence,
     ProcessInstance,
@@ -86,31 +96,9 @@ STATUS_OPEN = 'OPEN'
 STATUS_CLOSED = 'CLOSED'
 STATUS_CANCELLED = 'CANCELLED'
 STATUS_ARCHIVED = 'ARCHIVED'
-TERMINAL_PROCESS_STATUSES = frozenset({
-    STATUS_CLOSED,
-    STATUS_CANCELLED,
-    STATUS_ARCHIVED,
-})
-IMMUTABLE_PROCESS_STATUSES = frozenset({
-    STATUS_CLOSED,
-    STATUS_CANCELLED,
-    STATUS_ARCHIVED,
-})
 
 # Alvos de avaliação por IA que se prendem a `field_keys` do formulário.
 FIELD_TARGET_TYPES = frozenset({'field', 'field_set', 'document'})
-# Atividade com uma execução por laboratório congelado (Spec 036).
-PER_LABORATORY = 'per_laboratory'
-EXECUTION_SCOPES = frozenset({'process', PER_LABORATORY})
-SAMPLE_DEFINITION_ACTIVITY_TYPE = 'sample_definition'
-# Execuções que nenhuma transição altera, nem o cancelamento do processo
-# (Spec 036, R14): o histórico de dispensa e substituição é preservado.
-IMMUTABLE_RUN_STATUSES = frozenset({
-    'COMPLETED',
-    STATUS_CANCELLED,
-    'WAIVED',
-    'SUPERSEDED',
-})
 
 # Título de tarefa da triagem preservado do antigo caminho bespoke
 # (`_unblock_triage_activity`, removido na Issue #22) — o motor genérico
@@ -126,14 +114,6 @@ RETURN_REVIEW_ACTIVITY_TYPE = 'return_review'
 RETURN_SOURCE_AI = 'AI_PRE_EVALUATION'
 RETURN_SOURCE_TRIAGE = 'TRIAGE'
 RETURN_EMAIL_CANCEL_REASON = 'return_review_cancelled'
-
-# Atividades abertas só por evento, nunca pelo motor de dependências, com o
-# motivo do bloqueio inicial: a revisão do retorno (Spec 030, R9) e a
-# resolução de problemas no recebimento de amostras (Spec 040).
-EVENT_OPENED_ACTIVITY_TYPES = {
-    RETURN_REVIEW_ACTIVITY_TYPE: 'Sem retorno pendente.',
-    'sample_receipt_resolution': 'Sem problema de recebimento pendente.',
-}
 
 
 def lifecycle_available_actions(
@@ -339,7 +319,7 @@ async def delete_process(
             f'Processo em status {process.status!r} não pode ser excluído.'
         )
     previous_status = process.status
-    counts = await _cancel_pending_children(session, process, user_id)
+    counts = await cancel_open_work(session, process, actor_id=user_id)
     await _cancel_return_emails(session, process.id, user_id)
     await cancel_process_notifications(
         session,
@@ -425,91 +405,6 @@ async def _cancel_return_emails(
         )
 
 
-async def _cancel_pending_children(
-    session: AsyncSession, process: ProcessInstance, user_id: UUID
-) -> dict[str, int]:
-    counts = {
-        'phases': 0,
-        'activities': 0,
-        'activity_runs': 0,
-        'tasks': 0,
-        'evaluation_runs': 0,
-    }
-    phases = list(
-        await session.scalars(
-            select(Phase).where(Phase.process_instance_id == process.id)
-        )
-    )
-    for phase in phases:
-        if phase.status not in {'COMPLETED', STATUS_CANCELLED}:
-            phase.status = STATUS_CANCELLED
-            phase.set_update_audit(user_id)
-            counts['phases'] += 1
-
-    activities = list(
-        await session.scalars(
-            select(ActivityInstance).where(
-                ActivityInstance.process_instance_id == process.id
-            )
-        )
-    )
-    for activity in activities:
-        if activity.status not in {'COMPLETED', STATUS_CANCELLED}:
-            activity.status = STATUS_CANCELLED
-            activity.blocked_reason = 'Processo cancelado.'
-            activity.set_update_audit(user_id)
-            counts['activities'] += 1
-
-    activity_ids = [activity.id for activity in activities]
-    runs = list(
-        await session.scalars(
-            select(ActivityRun).where(
-                ActivityRun.activity_instance_id.in_(activity_ids)
-            )
-        )
-    )
-    for run in runs:
-        if run.status not in IMMUTABLE_RUN_STATUSES:
-            run.status = STATUS_CANCELLED
-            run.completed_at = run.completed_at or utc_now()
-            run.set_update_audit(user_id)
-            counts['activity_runs'] += 1
-
-    run_ids = [run.id for run in runs]
-    tasks = list(
-        await session.scalars(
-            select(Task).where(Task.activity_run_id.in_(run_ids))
-        )
-    )
-    for task in tasks:
-        if task.status not in {'COMPLETED', STATUS_CANCELLED}:
-            task.status = STATUS_CANCELLED
-            task.completed_at = task.completed_at or utc_now()
-            task.set_update_audit(user_id)
-            counts['tasks'] += 1
-
-    evaluation_runs = list(
-        await session.scalars(
-            select(EvaluationRun).where(
-                EvaluationRun.process_instance_id == process.id
-            )
-        )
-    )
-    for evaluation_run in evaluation_runs:
-        if evaluation_run.status not in {
-            'completed',
-            'failed',
-            STATUS_CANCELLED,
-        }:
-            evaluation_run.status = STATUS_CANCELLED
-            evaluation_run.finished_at = (
-                evaluation_run.finished_at or utc_now()
-            )
-            evaluation_run.set_update_audit(user_id)
-            counts['evaluation_runs'] += 1
-    return counts
-
-
 @dataclass
 class TriageContext:
     process: ProcessInstance
@@ -520,129 +415,6 @@ class TriageContext:
 
 
 BRASILIA = ZoneInfo('America/Sao_Paulo')
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC)
-
-
-def _compute_activity_due_date(
-    *, run_started_at: datetime | None, sla_hours: int | None
-) -> datetime | None:
-    """Deriva o prazo (`Task.due_date`) de uma atividade a partir do SLA.
-
-    Soma `sla_hours` a `run_started_at` sem normalizar para timezone-aware
-    (Spec 024, FR-003): `run_started_at` chega aqui naive (mesmo padrão
-    `datetime.utcnow()` de toda coluna de data deste projeto, sem
-    `DateTime(timezone=True)`), e `Task.due_date` é uma coluna naive —
-    misturar aware/naive nesta soma quebraria a persistência ou a
-    comparação posterior. Sem `sla_hours` declarado, sem prazo — nunca um
-    valor inferido (FR-002).
-    """
-    if sla_hours is None or run_started_at is None:
-        return None
-    return run_started_at + timedelta(hours=sla_hours)
-
-
-async def _template_activity_data(
-    session: AsyncSession, process_id: UUID, activity_key: str
-) -> dict[str, Any]:
-    """Busca a definição declarativa de uma atividade pelo processo.
-
-    Lê da versão de template gravada na instância (nunca "a mais recente"),
-    mesma fonte já usada por `_advance_dependent_activities` — preserva a
-    imutabilidade de versão (Spec 004 FR-001/FR-002; Spec 024 FR-004) para
-    `_open_new_submission_run`, único caminho restante que ainda resolve uma
-    atividade pela chave em vez do motor genérico de dependências (a triagem
-    passou a usar o motor genérico na Issue #22).
-    """
-    process = await session.get(ProcessInstance, process_id)
-    if process is None:
-        return {}
-    template_version = await session.get(
-        ProcessTemplateVersion, process.template_version_id
-    )
-    payload = template_version.definition_payload if template_version else {}
-    for phase in payload.get('phases', []):
-        for activity in phase.get('activities', []):
-            if activity.get('key') == activity_key:
-                return activity
-    return {}
-
-
-def _resolve_activity_cargo(a_data: dict[str, Any]) -> str:
-    """Cargo declarado por uma atividade do template (Spec 018, FR-016).
-
-    Falha alto e cedo (na instanciação/ativação)
-    quando um template declara um `assigned_role` fora do vocabulário
-    compartilhado com `Assignment.role_key` — em vez de aceitar string livre
-    e deixar a inconsistência para ser descoberta depois.
-    """
-    cargo = a_data.get('assigned_role', 'proponent')
-    if cargo not in ACTIVITY_CARGOS:
-        raise ValidationError(
-            f'Cargo de atividade inválido: {cargo!r}. Valores aceitos: '
-            f'{sorted(ACTIVITY_CARGOS)}.'
-        )
-    return cargo
-
-
-def validate_execution_scopes(data: dict[str, Any]) -> None:
-    """Recusa declaração de execução por laboratório que travaria (R2).
-
-    Modo desconhecido; atividade por laboratório sem caminho de
-    dependências até a definição das amostras, ou que o laboratório
-    participante não edita; custódia fora de atividade por laboratório
-    (FR-003).
-    """
-    template_key = data.get('process_template', {}).get('key')
-    activities = {
-        a['key']: a
-        for phase in data.get('phases', [])
-        for a in phase.get('activities', [])
-    }
-
-    def fail(key: str, message: str) -> None:
-        raise ValidationError(
-            f'Template {template_key!r}, atividade {key!r}: {message}'
-        )
-
-    def reaches_sample_definition(key: str | None, seen: set[str]) -> bool:
-        a_data = activities.get(key)
-        if a_data is None or key in seen:
-            return False
-        if a_data.get('activity_type') == SAMPLE_DEFINITION_ACTIVITY_TYPE:
-            return True
-        seen.add(key)
-        return any(
-            reaches_sample_definition(dep.get('required_activity_key'), seen)
-            for dep in a_data.get('dependencies') or []
-        )
-
-    for key, a_data in activities.items():
-        scope = a_data.get('execution_scope', 'process')
-        if scope not in EXECUTION_SCOPES:
-            fail(key, f'modo de execução desconhecido {scope!r}.')
-        if scope != PER_LABORATORY:
-            if a_data.get('custody'):
-                fail(key, 'custódia só vale em atividade por laboratório.')
-            continue
-        if not any(
-            reaches_sample_definition(dep.get('required_activity_key'), set())
-            for dep in a_data.get('dependencies') or []
-        ):
-            fail(
-                key,
-                'atividade por laboratório precisa depender da definição '
-                'das amostras.',
-            )
-        editors = current_access_matrix().roles(key, 'edit')
-        if PARTICIPATING_LABORATORY_ROLE_KEY not in editors:
-            fail(
-                key,
-                'atividade por laboratório precisa ser editável por '
-                f'{PARTICIPATING_LABORATORY_ROLE_KEY!r}.',
-            )
 
 
 async def generate_process_code(
@@ -669,103 +441,6 @@ async def generate_process_code(
         .returning(ProcessCodeSequence.last_value)
     )
     return f'VAL-{year}-{number:04d}'
-
-
-async def _create_phases_and_activities(
-    session: AsyncSession,
-    process_id: UUID,
-    payload: dict[str, Any],
-    creator_id: UUID,
-) -> tuple[dict[str, ActivityInstance], dict[str, dict[str, Any]]]:
-    activity_map: dict[str, ActivityInstance] = {}
-    activity_meta: dict[str, dict[str, Any]] = {}
-
-    for p_data in payload.get('phases', []):
-        is_first = p_data.get('order_index') == 1
-        phase = Phase(
-            process_instance_id=process_id,
-            key=p_data['key'],
-            name=p_data['name'],
-            order_index=p_data.get('order_index', 1),
-            status='IN_PROGRESS' if is_first else 'NOT_STARTED',
-        )
-        phase.set_creation_audit(creator_id)
-        session.add(phase)
-        await session.flush()
-
-        for a_data in p_data.get('activities', []):
-            act_key = a_data['key']
-            act = ActivityInstance(
-                process_instance_id=process_id,
-                phase_id=phase.id,
-                key=act_key,
-                name=a_data['name'],
-                order_index=a_data.get('order_index', 1),
-                status='BLOCKED',
-                blocked_reason=None,
-                activity_type=a_data.get('activity_type', 'form'),
-                execution_scope=a_data.get('execution_scope', 'process'),
-                is_custody=bool(a_data.get('custody', False)),
-            )
-            act.set_creation_audit(creator_id)
-            session.add(act)
-            await session.flush()
-            activity_map[act_key] = act
-            activity_meta[act_key] = a_data
-
-    return activity_map, activity_meta
-
-
-async def _init_first_activity(
-    session: AsyncSession,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    creator_id: UUID,
-) -> None:
-    act.status = 'IN_PROGRESS'
-    act.blocked_reason = None
-
-    run = ActivityRun(
-        activity_instance_id=act.id,
-        run_number=1,
-        status='IN_PROGRESS',
-        execution_reason='Submissão inicial',
-    )
-    run.set_creation_audit(creator_id)
-    session.add(run)
-    await session.flush()
-
-    task = Task(
-        activity_run_id=run.id,
-        title=f'Preencher {act.name}',
-        # Sempre por cargo, nunca vinculada à pessoa que disparou a
-        # submissão (Spec 018, FR-016/FR-017) — `created_by` (AuditMixin)
-        # já registra quem criou; múltiplos proponentes podem coexistir.
-        assigned_role=_resolve_activity_cargo(a_data),
-        status='READY',
-        due_date=_compute_activity_due_date(
-            run_started_at=run.started_at,
-            sla_hours=a_data.get('sla_hours'),
-        ),
-    )
-    task.set_creation_audit(creator_id)
-    session.add(task)
-    await alerts.alert_task_opened(session, task, creator_id)
-
-    f_key = a_data.get('form_template_key')
-    if f_key:
-        f_stmt = select(FormTemplate).where(
-            FormTemplate.key == f_key, FormTemplate.deleted_at.is_(None)
-        )
-        f_template = (await session.execute(f_stmt)).scalar_one_or_none()
-        if f_template:
-            form_inst = FormInstance(
-                form_template_id=f_template.id,
-                activity_run_id=run.id,
-                is_submitted=False,
-            )
-            form_inst.set_creation_audit(creator_id)
-            session.add(form_inst)
 
 
 async def instantiate_process(
@@ -830,43 +505,8 @@ async def instantiate_process(
         )
     )
 
-    try:  # noqa: PLW0717
-        act_map, act_meta = await _create_phases_and_activities(
-            session, process.id, payload, creator_user_id
-        )
-
-        for act_key, a_data in act_meta.items():
-            act = act_map[act_key]
-            deps = a_data.get('dependencies', [])
-            if a_data.get('activity_type') in EVENT_OPENED_ACTIVITY_TYPES:
-                act.status = 'BLOCKED'
-                act.blocked_reason = EVENT_OPENED_ACTIVITY_TYPES[
-                    a_data['activity_type']
-                ]
-            elif not deps:
-                await _init_first_activity(
-                    session, act, a_data, creator_user_id
-                )
-            else:
-                act.status = 'BLOCKED'
-                act.blocked_reason = 'Aguardando atividades predecessoras.'
-                for dep in deps:
-                    req_key = dep.get('required_activity_key')
-                    req_act = act_map.get(req_key) if req_key else None
-                    dep_row = ActivityDependency(
-                        dependent_activity_id=act.id,
-                        required_activity_id=req_act.id if req_act else None,
-                        required_status=dep.get(
-                            'required_status', 'COMPLETED'
-                        ),
-                        condition_type=dep.get(
-                            'condition_type', 'ACTIVITY_COMPLETED'
-                        ),
-                    )
-                    dep_row.set_creation_audit(creator_user_id)
-                    session.add(dep_row)
-
-        await session.flush()
+    try:
+        await engine.instantiate(session, process, payload, creator_user_id)
     except Exception:
         await session.rollback()
         raise
@@ -1978,1007 +1618,14 @@ async def _save_submitted_values(
         _set_value_on_field(fv, field.field_type, val)
 
 
-async def _dependency_satisfied(
-    session: AsyncSession, dependency: ActivityDependency
-) -> bool:
-    if dependency.required_activity_id is None:
-        return True
-    # Lê do banco, não do objeto em memória: sob a trava do dependente, a
-    # conclusão confirmada por outra transação precisa aparecer (R12).
-    required_act = await session.scalar(
-        select(ActivityInstance)
-        .where(ActivityInstance.id == dependency.required_activity_id)
-        .execution_options(populate_existing=True)
-    )
-    return (
-        required_act is not None
-        and required_act.status == dependency.required_status
-    )
-
-
-async def _activate_activity(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    user_id: UUID,
-    reason: str,
-    task_title: str | None = None,
-    *,
-    automatic: bool = False,
-) -> ActivityRun:
-    """Ativa uma atividade BLOCKED cuja(s) dependência(s) já foram satisfeitas.
-
-    Generaliza o que ``_init_first_activity`` faz para a primeira atividade
-    (sem dependências), permitindo qualquer ``activity_type`` — cria
-    ``FormInstance`` apenas quando a atividade declara ``form_template_key``
-    (Spec 017, FR-005). ``run_number`` é derivado do máximo já existente para
-    a atividade (não fixo em 1): diferente da ativação inicial, uma atividade
-    dependente pode ser bloqueada e desbloqueada mais de uma vez (ex.
-    diligência de triagem, Issue #22) — cada ciclo precisa da sua própria
-    execução, nunca reaproveitando a anterior. ``task_title`` permite ao
-    chamador preservar um texto de tarefa já em uso (em vez de ``act.name``)
-    quando a atividade tinha, antes da Issue #22, um caminho de ativação
-    bespoke com um título próprio. ``automatic`` marca a liberação feita pela
-    pré-avaliação por IA: o alert sai sem autor (Spec 047, research R5).
-    """
-    act.status = 'IN_PROGRESS'
-    act.blocked_reason = None
-    act.set_update_audit(user_id)
-
-    phase = await session.get(Phase, act.phase_id)
-    if phase is not None and phase.status == 'NOT_STARTED':
-        phase.status = 'IN_PROGRESS'
-        phase.set_update_audit(user_id)
-
-    prev_runs_stmt = select(ActivityRun.run_number).where(
-        ActivityRun.activity_instance_id == act.id,
-        ActivityRun.deleted_at.is_(None),
-    )
-    prev_run_numbers = (await session.execute(prev_runs_stmt)).scalars().all()
-    next_run_number = max(prev_run_numbers, default=0) + 1
-
-    run = ActivityRun(
-        activity_instance_id=act.id,
-        run_number=next_run_number,
-        status='IN_PROGRESS',
-        execution_reason=reason,
-    )
-    run.set_creation_audit(user_id)
-    session.add(run)
-    await session.flush()
-
-    task = Task(
-        activity_run_id=run.id,
-        title=task_title or act.name,
-        assigned_role=_resolve_activity_cargo(a_data),
-        status='READY',
-        due_date=_compute_activity_due_date(
-            run_started_at=run.started_at,
-            sla_hours=a_data.get('sla_hours'),
-        ),
-    )
-    task.set_creation_audit(user_id)
-    session.add(task)
-    await alerts.alert_task_opened(
-        session, task, None if automatic else user_id
-    )
-
-    f_key = a_data.get('form_template_key')
-    if f_key:
-        f_stmt = select(FormTemplate).where(
-            FormTemplate.key == f_key, FormTemplate.deleted_at.is_(None)
-        )
-        f_template = (await session.execute(f_stmt)).scalar_one_or_none()
-        if f_template:
-            form_inst = FormInstance(
-                form_template_id=f_template.id,
-                activity_run_id=run.id,
-                is_submitted=False,
-            )
-            form_inst.set_creation_audit(user_id)
-            session.add(form_inst)
-
-    return run
-
-
-async def _advance_dependent_activities(  # noqa: PLR0913
-    session: AsyncSession,
-    process: ProcessInstance,
-    completed_act: ActivityInstance,
-    user_id: UUID,
-    task_titles: dict[str, str] | None = None,
-    *,
-    automatic: bool = False,
-) -> None:
-    """Desbloqueia atividades cuja dependência acabou de ser satisfeita.
-
-    Lê de volta as linhas de ``ActivityDependency`` já gravadas na
-    instanciação (Spec 004) para decidir avanço, em vez de uma chave de
-    atividade hardcoded — mecanismo mínimo exigido pela Spec 017 (FR-005,
-    User Story 2) para que fases futuras não precisem de uma função dedicada
-    no motor a cada nova atividade declarada.
-
-    ``task_titles`` (chave = ``activity_key``) permite preservar um título de
-    tarefa específico para uma atividade cujo caminho de ativação era, antes
-    da Issue #22, bespoke (ex. ``triage_evaluation``) — sem isso, toda
-    atividade destravada por aqui usa ``act.name`` como título (Spec 017).
-
-    O dependente de escopo ``process`` é travado e relido antes de conferir
-    as dependências (Spec 042, research R12).
-    """
-    dep_stmt = select(ActivityDependency).where(
-        ActivityDependency.required_activity_id == completed_act.id,
-        ActivityDependency.deleted_at.is_(None),
-    )
-    dependencies = (await session.execute(dep_stmt)).scalars().all()
-    if not dependencies:
-        return
-
-    template_version = await session.get(
-        ProcessTemplateVersion, process.template_version_id
-    )
-    payload = template_version.definition_payload if template_version else {}
-    activities_by_key = {
-        a['key']: a
-        for p in payload.get('phases', [])
-        for a in p.get('activities', [])
-    }
-
-    seen_dependent_ids: set[UUID] = set()
-    for dependency in dependencies:
-        if dependency.dependent_activity_id in seen_dependent_ids:
-            continue
-        seen_dependent_ids.add(dependency.dependent_activity_id)
-
-        dependent_act = await session.get(
-            ActivityInstance, dependency.dependent_activity_id
-        )
-        if (
-            dependent_act is not None
-            and dependent_act.execution_scope == PER_LABORATORY
-        ):
-            await _advance_laboratory_activity(
-                session,
-                process,
-                dependent_act,
-                activities_by_key.get(dependent_act.key, {}),
-                user_id,
-                unblocked_by=completed_act.key,
-            )
-            continue
-        if dependent_act is None or dependent_act.status != 'BLOCKED':
-            continue
-        # Trava e relê o dependente antes de conferir as dependências: se
-        # os dois últimos pré-requisitos concluem ao mesmo tempo, a segunda
-        # transação espera a primeira e enxerga a conclusão dela, em vez de
-        # as duas deixarem o dependente bloqueado (Spec 042, research R12).
-        dependent_act = await session.scalar(
-            select(ActivityInstance)
-            .where(ActivityInstance.id == dependent_act.id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        if dependent_act.status != 'BLOCKED':
-            continue
-
-        all_deps_stmt = select(ActivityDependency).where(
-            ActivityDependency.dependent_activity_id == dependent_act.id,
-            ActivityDependency.deleted_at.is_(None),
-        )
-        all_deps = (await session.execute(all_deps_stmt)).scalars().all()
-        satisfied = all([
-            await _dependency_satisfied(session, d) for d in all_deps
-        ])
-        if not satisfied:
-            continue
-
-        a_data = activities_by_key.get(dependent_act.key, {})
-        run = await _activate_activity(
-            session,
-            dependent_act,
-            a_data,
-            user_id,
-            reason=(
-                'Fase liberada automaticamente após conclusão da '
-                f'dependência {completed_act.key!r}.'
-            ),
-            task_title=(task_titles or {}).get(dependent_act.key),
-            automatic=automatic,
-        )
-
-        session.add(
-            AuditEvent(
-                process_instance_id=process.id,
-                activity_run_id=run.id,
-                user_id=user_id,
-                event_type='ACTIVITY_UNBLOCKED',
-                context_data={
-                    'activity_key': dependent_act.key,
-                    'activity_type': dependent_act.activity_type,
-                    'unblocked_by': completed_act.key,
-                },
-            )
-        )
-
-
-async def _complete_activity_run(
-    session: AsyncSession,
-    run: ActivityRun,
-    act: ActivityInstance,
-    user_id: UUID,
-) -> None:
-    """Conclui a execução atual de uma atividade e suas tarefas.
-
-    Ponto único para o efeito hoje duplicado em ``submit_activity_form`` e
-    ``execute_triage_decision`` (Issue #22): marcar a execução, a atividade e
-    todas as suas tarefas como ``COMPLETED``. Não destrava dependentes — isso
-    fica a cargo do chamador, via ``_advance_dependent_activities``, porque
-    nem toda conclusão avança algo no mesmo instante (ex. triagem rejeitada).
-    """
-    run.status = 'COMPLETED'
-    run.completed_at = utc_now()
-    run.set_update_audit(user_id)
-
-    act.status = 'COMPLETED'
-    act.set_update_audit(user_id)
-
-    t_stmt = select(Task).where(
-        Task.activity_run_id == run.id, Task.deleted_at.is_(None)
-    )
-    for t in (await session.execute(t_stmt)).scalars().all():
-        t.status = 'COMPLETED'
-        t.completed_at = utc_now()
-        t.set_update_audit(user_id)
-
-
 # ---------------------------------------------------------------------------
 # Execução por laboratório (Spec 036)
 # ---------------------------------------------------------------------------
 
-# Execução de laboratório que conta como resolvida para a conclusão da
-# atividade e para as dependências por laboratório (FR-011, FR-013).
-RESOLVED_RUN_STATUSES = frozenset({'COMPLETED', 'WAIVED'})
-
-
-async def _frozen_laboratory_ids(
-    session: AsyncSession, process_id: UUID
-) -> list[UUID]:
-    """Laboratórios congelados: os dos códigos cegos ativos (R3).
-
-    Inclui laboratório inativado depois do congelamento: a execução dele
-    continua (Edge Cases).
-    """
-    return list(
-        await session.scalars(
-            select(Laboratory.id)
-            .where(
-                Laboratory.id.in_(
-                    select(BlindSampleCode.laboratory_id).where(
-                        BlindSampleCode.process_instance_id == process_id,
-                        BlindSampleCode.deleted_at.is_(None),
-                    )
-                )
-            )
-            .order_by(Laboratory.name, Laboratory.id)
-            .execution_options(skip_soft_delete_filter=True)
-        )
-    )
-
-
-async def _lock_process(
-    session: AsyncSession, process_id: UUID
-) -> ProcessInstance:
-    """Trava o processo: serializa as transições por laboratório (R12)."""
-    process = await session.scalar(
-        select(ProcessInstance)
-        .where(ProcessInstance.id == process_id)
-        .with_for_update()
-        .execution_options(
-            skip_soft_delete_filter=True, populate_existing=True
-        )
-    )
-    if process is None:
-        raise NotFoundError('Processo não encontrado.')
-    return process
-
-
-async def _current_laboratory_run(
-    session: AsyncSession, act_id: UUID, laboratory_id: UUID
-) -> ActivityRun | None:
-    """Execução vigente do laboratório: a de maior número (R4)."""
-    return await session.scalar(
-        select(ActivityRun)
-        .where(
-            ActivityRun.activity_instance_id == act_id,
-            ActivityRun.laboratory_id == laboratory_id,
-            ActivityRun.deleted_at.is_(None),
-        )
-        .order_by(ActivityRun.run_number.desc())
-        .limit(1)
-        .execution_options(populate_existing=True)
-    )
-
-
-async def _activity_dependencies(
-    session: AsyncSession, act: ActivityInstance
-) -> list[tuple[ActivityDependency, ActivityInstance]]:
-    deps = (
-        await session.scalars(
-            select(ActivityDependency).where(
-                ActivityDependency.dependent_activity_id == act.id,
-                ActivityDependency.deleted_at.is_(None),
-                ActivityDependency.required_activity_id.is_not(None),
-            )
-        )
-    ).all()
-    pairs = []
-    for dep in deps:
-        required = await session.scalar(
-            select(ActivityInstance)
-            .where(ActivityInstance.id == dep.required_activity_id)
-            .execution_options(populate_existing=True)
-        )
-        pairs.append((dep, required))
-    return pairs
-
-
-async def _laboratory_activity_activatable(
-    session: AsyncSession, act: ActivityInstance
-) -> bool:
-    """FR-004a: dependências únicas satisfeitas e por laboratório ativadas."""
-    for dep, required in await _activity_dependencies(session, act):
-        if required.execution_scope == PER_LABORATORY:
-            if required.status == 'BLOCKED':
-                return False
-        elif required.status != dep.required_status:
-            return False
-    return True
-
-
-async def _laboratory_dependencies_resolved(
-    session: AsyncSession, act: ActivityInstance, laboratory_id: UUID
-) -> bool:
-    """Dependências resolvidas para o laboratório (R6, FR-011)."""
-    for dep, required in await _activity_dependencies(session, act):
-        if required.execution_scope == PER_LABORATORY:
-            run = await _current_laboratory_run(
-                session, required.id, laboratory_id
-            )
-            if run is None or run.status not in RESOLVED_RUN_STATUSES:
-                return False
-        elif required.status != dep.required_status:
-            return False
-    return True
-
-
-async def _start_laboratory_run(
-    session: AsyncSession,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    run: ActivityRun,
-    user_id: UUID,
-) -> None:
-    """Põe a execução em andamento, com tarefa e formulário (FR-004).
-
-    O início conta do momento em que o laboratório pode agir, não da
-    criação da execução bloqueada: o prazo da tarefa deriva dele (FR-011).
-    """
-    run.status = 'IN_PROGRESS'
-    run.started_at = datetime.utcnow()
-    run.set_update_audit(user_id)
-    task = Task(
-        activity_run_id=run.id,
-        title=act.name,
-        assigned_role=_resolve_activity_cargo(a_data),
-        status='READY',
-        due_date=_compute_activity_due_date(
-            run_started_at=run.started_at,
-            sla_hours=a_data.get('sla_hours'),
-        ),
-    )
-    task.set_creation_audit(user_id)
-    session.add(task)
-    await alerts.alert_task_opened(session, task, user_id)
-    f_key = a_data.get('form_template_key')
-    if f_key:
-        f_template = await session.scalar(
-            select(FormTemplate).where(
-                FormTemplate.key == f_key, FormTemplate.deleted_at.is_(None)
-            )
-        )
-        if f_template:
-            form_inst = FormInstance(
-                form_template_id=f_template.id,
-                activity_run_id=run.id,
-                is_submitted=False,
-            )
-            form_inst.set_creation_audit(user_id)
-            session.add(form_inst)
-
-
-async def _new_laboratory_run(
-    session: AsyncSession,
-    act: ActivityInstance,
-    laboratory_id: UUID,
-    user_id: UUID,
-    reason: str,
-) -> ActivityRun:
-    """Execução nova e bloqueada, com o número seguinte do laboratório."""
-    previous = await _current_laboratory_run(session, act.id, laboratory_id)
-    run = ActivityRun(
-        activity_instance_id=act.id,
-        run_number=(previous.run_number if previous else 0) + 1,
-        status='BLOCKED',
-        execution_reason=reason,
-        laboratory_id=laboratory_id,
-    )
-    run.set_creation_audit(user_id)
-    session.add(run)
-    await session.flush()
-    return run
-
-
-async def _laboratory_waived(
-    session: AsyncSession, phase_id: UUID, laboratory_id: UUID
-) -> bool:
-    return (
-        await session.scalar(
-            select(LaboratoryWaiver.id).where(
-                LaboratoryWaiver.phase_id == phase_id,
-                LaboratoryWaiver.laboratory_id == laboratory_id,
-                LaboratoryWaiver.deleted_at.is_(None),
-            )
-        )
-        is not None
-    )
-
-
-async def _waive_laboratory_run(
-    session: AsyncSession,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    run: ActivityRun,
-    user_id: UUID,
-) -> None:
-    """Marca a execução como dispensada (FR-007, FR-018).
-
-    Toda execução dispensada tem uma tarefa cancelada: as abertas são
-    canceladas e a execução bloqueada, que não tinha tarefa, ganha uma.
-    """
-    now = utc_now()
-    run.status = 'WAIVED'
-    run.completed_at = now
-    run.set_update_audit(user_id)
-    tasks = (
-        await session.scalars(
-            select(Task).where(
-                Task.activity_run_id == run.id, Task.deleted_at.is_(None)
-            )
-        )
-    ).all()
-    for task in tasks:
-        if task.status == 'READY':
-            task.status = STATUS_CANCELLED
-            task.completed_at = now
-            task.set_update_audit(user_id)
-    if not tasks:
-        task = Task(
-            activity_run_id=run.id,
-            title=act.name,
-            assigned_role=_resolve_activity_cargo(a_data),
-            status=STATUS_CANCELLED,
-            completed_at=now,
-        )
-        task.set_creation_audit(user_id)
-        session.add(task)
-
-
-async def _try_start_laboratory_run(
-    session: AsyncSession,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    laboratory_id: UUID,
-    user_id: UUID,
-) -> bool:
-    """Desbloqueia a execução vigente do laboratório se a cadeia permitir.
-
-    Laboratório dispensado na fase, fora da custódia, tem a execução
-    dispensada (FR-007). Devolve `True` quando a execução passou a
-    resolvida, o que pode destravar os dependentes por laboratório.
-    """
-    run = await _current_laboratory_run(session, act.id, laboratory_id)
-    if run is None or run.status != 'BLOCKED':
-        return False
-    if not act.is_custody and await _laboratory_waived(
-        session, act.phase_id, laboratory_id
-    ):
-        await _waive_laboratory_run(session, act, a_data, run, user_id)
-        return True
-    if not await _laboratory_dependencies_resolved(
-        session, act, laboratory_id
-    ):
-        return False
-    await _start_laboratory_run(session, act, a_data, run, user_id)
-    return False
-
-
-async def _refresh_laboratory_activity(
-    session: AsyncSession,
-    process: ProcessInstance,
-    act: ActivityInstance,
-    user_id: UUID,
-) -> None:
-    """Status agregado contra a lista congelada (R5, FR-013).
-
-    `COMPLETED` se e somente se todo laboratório congelado tem execução
-    vigente concluída ou dispensada. Ao concluir, destrava os dependentes.
-    """
-    if act.status == 'BLOCKED':
-        return
-    lab_ids = await _frozen_laboratory_ids(session, process.id)
-    resolved = True
-    for laboratory_id in lab_ids:
-        run = await _current_laboratory_run(session, act.id, laboratory_id)
-        if run is None or run.status not in RESOLVED_RUN_STATUSES:
-            resolved = False
-            break
-    status = 'COMPLETED' if resolved else 'IN_PROGRESS'
-    if status == act.status:
-        return
-    act.status = status
-    act.set_update_audit(user_id)
-    if status == 'COMPLETED':
-        await _advance_dependent_activities(session, process, act, user_id)
-
-
-async def _laboratory_dependents(
-    session: AsyncSession, act: ActivityInstance
-) -> list[ActivityInstance]:
-    dependent_ids = (
-        await session.scalars(
-            select(ActivityDependency.dependent_activity_id).where(
-                ActivityDependency.required_activity_id == act.id,
-                ActivityDependency.deleted_at.is_(None),
-            )
-        )
-    ).all()
-    dependents = []
-    for dependent_id in dict.fromkeys(dependent_ids):
-        dependent = await session.scalar(
-            select(ActivityInstance)
-            .where(ActivityInstance.id == dependent_id)
-            .execution_options(populate_existing=True)
-        )
-        if dependent and dependent.execution_scope == PER_LABORATORY:
-            dependents.append(dependent)
-    return dependents
-
-
-async def _activate_laboratory_activity(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    process: ProcessInstance,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    user_id: UUID,
-    unblocked_by: str,
-) -> None:
-    """Ativa a atividade com uma execução por laboratório congelado (R6).
-
-    A execução nasce em andamento quando as dependências do laboratório
-    estão resolvidas, senão bloqueada e sem tarefa (FR-004). Ativa em
-    cascata os dependentes por laboratório (FR-004a).
-    """
-    lab_ids = await _frozen_laboratory_ids(session, process.id)
-    if not lab_ids:
-        raise ConflictError(
-            'O processo não tem laboratório no conjunto congelado.',
-            code='no_frozen_laboratories',
-        )
-    act.status = 'IN_PROGRESS'
-    act.blocked_reason = None
-    act.set_update_audit(user_id)
-    phase = await session.get(Phase, act.phase_id)
-    if phase is not None and phase.status == 'NOT_STARTED':
-        phase.status = 'IN_PROGRESS'
-        phase.set_update_audit(user_id)
-    reason = f'Ativação após a dependência {unblocked_by!r}.'
-    for laboratory_id in lab_ids:
-        await _new_laboratory_run(session, act, laboratory_id, user_id, reason)
-        await _try_start_laboratory_run(
-            session, act, a_data, laboratory_id, user_id
-        )
-    session.add(
-        AuditEvent(
-            process_instance_id=process.id,
-            user_id=user_id,
-            event_type='ACTIVITY_UNBLOCKED',
-            context_data={
-                'activity_key': act.key,
-                'activity_type': act.activity_type,
-                'unblocked_by': unblocked_by,
-            },
-        )
-    )
-    for dependent in await _laboratory_dependents(session, act):
-        await _advance_laboratory_activity(
-            session,
-            process,
-            dependent,
-            await _template_activity_data(session, process.id, dependent.key),
-            user_id,
-            unblocked_by=act.key,
-        )
-    await _refresh_laboratory_activity(session, process, act, user_id)
-
-
-async def _advance_laboratory_activity(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    process: ProcessInstance,
-    act: ActivityInstance,
-    a_data: dict[str, Any],
-    user_id: UUID,
-    unblocked_by: str,
-) -> None:
-    """Ativa a atividade por laboratório, ou desbloqueia as execuções dela.
-
-    Já ativada, roda o desbloqueio para cada laboratório: uma dependência
-    de atividade única pode ter voltado a ser satisfeita depois de uma
-    reabertura (R6).
-    """
-    if act.status == 'BLOCKED':
-        if await _laboratory_activity_activatable(session, act):
-            await _activate_laboratory_activity(
-                session, process, act, a_data, user_id, unblocked_by
-            )
-        return
-    for laboratory_id in await _frozen_laboratory_ids(session, process.id):
-        resolved = await _try_start_laboratory_run(
-            session, act, a_data, laboratory_id, user_id
-        )
-        if resolved:
-            await _unblock_laboratory(
-                session, process, act, laboratory_id, user_id
-            )
-    await _refresh_laboratory_activity(session, process, act, user_id)
-
-
-async def _unblock_laboratory(
-    session: AsyncSession,
-    process: ProcessInstance,
-    act: ActivityInstance,
-    laboratory_id: UUID,
-    user_id: UUID,
-) -> None:
-    """Desbloqueia a cadeia do laboratório nos dependentes de `act` (R6)."""
-    for dependent in await _laboratory_dependents(session, act):
-        if dependent.status == 'BLOCKED':
-            continue
-        a_data = await _template_activity_data(
-            session, process.id, dependent.key
-        )
-        resolved = await _try_start_laboratory_run(
-            session, dependent, a_data, laboratory_id, user_id
-        )
-        if resolved:
-            await _unblock_laboratory(
-                session, process, dependent, laboratory_id, user_id
-            )
-        await _refresh_laboratory_activity(
-            session, process, dependent, user_id
-        )
-
-
-async def waive_laboratory(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    process_id: UUID,
-    phase_key: str,
-    laboratory_id: UUID,
-    reason: str,
-    user_id: UUID,
-) -> tuple[LaboratoryWaiver, list[str]]:
-    """Dispensa o laboratório na fase (R9). Sem autorização e sem commit.
-
-    Exige as amostras congeladas (FR-017a). Marca como dispensadas as
-    execuções abertas ou bloqueadas do laboratório nas atividades por
-    laboratório da fase, fora da custódia (FR-018), e devolve as chaves
-    dessas atividades na ordem da fase.
-    """
-    process = await _lock_process(session, process_id)
-    await ensure_process_mutable(session, process_id)
-    phase = await session.scalar(
-        select(Phase).where(
-            Phase.process_instance_id == process_id,
-            Phase.key == phase_key,
-            Phase.deleted_at.is_(None),
-        )
-    )
-    if phase is None:
-        raise NotFoundError(f'Fase {phase_key!r} não encontrada.')
-    sample_status = await session.scalar(
-        select(ActivityInstance.status).where(
-            ActivityInstance.process_instance_id == process_id,
-            ActivityInstance.activity_type == SAMPLE_DEFINITION_ACTIVITY_TYPE,
-            ActivityInstance.deleted_at.is_(None),
-        )
-    )
-    if sample_status != 'COMPLETED':
-        raise ConflictError(
-            'Não é permitido registrar dispensa de ensaio antes do '
-            'congelamento e expedição das amostras.',
-            code='sample_definition_not_frozen',
-        )
-    if laboratory_id not in await _frozen_laboratory_ids(session, process_id):
-        raise ValidationError(
-            'O laboratório não está no conjunto congelado do processo.',
-            code='laboratory_not_frozen',
-        )
-    if await _laboratory_waived(session, phase.id, laboratory_id):
-        raise ConflictError(
-            'O laboratório já foi dispensado nesta fase.',
-            code='already_waived',
-        )
-    waiver = LaboratoryWaiver(
-        process_instance_id=process_id,
-        phase_id=phase.id,
-        laboratory_id=laboratory_id,
-        reason=reason,
-    )
-    waiver.set_creation_audit(user_id)
-    session.add(waiver)
-    await session.flush()
-
-    acts = (
-        await session.scalars(
-            select(ActivityInstance)
-            .where(
-                ActivityInstance.phase_id == phase.id,
-                ActivityInstance.execution_scope == PER_LABORATORY,
-                ActivityInstance.is_custody.is_(False),
-                ActivityInstance.deleted_at.is_(None),
-            )
-            .order_by(ActivityInstance.order_index, ActivityInstance.id)
-            .execution_options(populate_existing=True)
-        )
-    ).all()
-    context = {
-        'phase_key': phase.key,
-        'laboratory_id': str(laboratory_id),
-        'reason': reason,
-    }
-    waived_keys = []
-    for act in acts:
-        run = await _current_laboratory_run(session, act.id, laboratory_id)
-        if run is None or run.status not in {'IN_PROGRESS', 'BLOCKED'}:
-            continue
-        a_data = await _template_activity_data(session, process_id, act.key)
-        await _waive_laboratory_run(session, act, a_data, run, user_id)
-        waived_keys.append(act.key)
-        session.add(
-            AuditEvent(
-                process_instance_id=process_id,
-                activity_run_id=run.id,
-                user_id=user_id,
-                event_type='LABORATORY_WAIVED',
-                context_data={**context, 'activity_key': act.key},
-            )
-        )
-    if not waived_keys:
-        session.add(
-            AuditEvent(
-                process_instance_id=process_id,
-                user_id=user_id,
-                event_type='LABORATORY_WAIVED',
-                context_data=context,
-            )
-        )
-    # Um alert por dispensa, para os designados do laboratório (Spec 047).
-    laboratory = await session.get(Laboratory, laboratory_id)
-    await alerts.alert_process(
-        session,
-        kind=alerts.LABORATORY_RUN_WAIVED,
-        process=process,
-        user_ids=await alerts.participant_user_ids(
-            session,
-            process_id,
-            role_keys=['participating_laboratory'],
-            laboratory_id=laboratory_id,
-        ),
-        actor_id=user_id,
-        params={'phase_name': phase.name, 'laboratory_name': laboratory.name},
-    )
-    for act in acts:
-        await _unblock_laboratory(
-            session, process, act, laboratory_id, user_id
-        )
-        await _refresh_laboratory_activity(session, process, act, user_id)
-    return waiver, waived_keys
-
-
-REBLOCKED_REASON = 'Aguardando a nova execução de um laboratório.'
 
 # Spec 037 (R2): mesma resposta para a execução de outro laboratório e para
 # a execução que não existe.
 LABORATORY_RUN_NOT_FOUND = 'Execução do laboratório não encontrada.'
-
-
-async def _close_open_run(
-    session: AsyncSession, run: ActivityRun, status: str, user_id: UUID
-) -> None:
-    """Encerra a execução e cancela as tarefas abertas, sem tocar dados."""
-    now = utc_now()
-    run.status = status
-    run.completed_at = run.completed_at or now
-    run.set_update_audit(user_id)
-    for task in await session.scalars(
-        select(Task).where(
-            Task.activity_run_id == run.id,
-            Task.deleted_at.is_(None),
-            Task.status == 'READY',
-        )
-    ):
-        task.status = STATUS_CANCELLED
-        task.completed_at = now
-        task.set_update_audit(user_id)
-
-
-async def _all_dependents(
-    session: AsyncSession, act: ActivityInstance
-) -> list[ActivityInstance]:
-    dependent_ids = (
-        await session.scalars(
-            select(ActivityDependency.dependent_activity_id).where(
-                ActivityDependency.required_activity_id == act.id,
-                ActivityDependency.deleted_at.is_(None),
-            )
-        )
-    ).all()
-    dependents = []
-    for dependent_id in dict.fromkeys(dependent_ids):
-        dependent = await session.scalar(
-            select(ActivityInstance)
-            .where(ActivityInstance.id == dependent_id)
-            .execution_options(populate_existing=True)
-        )
-        if dependent is not None:
-            dependents.append(dependent)
-    return dependents
-
-
-async def _reblock_dependents(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    process: ProcessInstance,
-    act: ActivityInstance,
-    laboratory_id: UUID | None,
-    user_id: UUID,
-    reblocked: list[str],
-) -> None:
-    """Volta a bloquear, em cadeia, o que dependia de `act` (R10, FR-025).
-
-    Por laboratório: só a cadeia do laboratório (ou de todos, quando vem de
-    uma atividade única); a execução vigente aberta é cancelada, a
-    concluída é substituída, e uma nova bloqueada toma o lugar. Atividade
-    única: volta a `BLOCKED` e a execução aberta é cancelada.
-    """
-    for dependent in await _all_dependents(session, act):
-        if dependent.execution_scope == PER_LABORATORY:
-            if dependent.status == 'BLOCKED':
-                continue
-            lab_ids = (
-                [laboratory_id]
-                if laboratory_id is not None
-                else await _frozen_laboratory_ids(session, process.id)
-            )
-            changed = False
-            for lab_id in lab_ids:
-                run = await _current_laboratory_run(
-                    session, dependent.id, lab_id
-                )
-                if run is None or run.status not in {
-                    'IN_PROGRESS',
-                    'COMPLETED',
-                }:
-                    continue
-                await _close_open_run(
-                    session,
-                    run,
-                    'SUPERSEDED' if run.status == 'COMPLETED' else 'CANCELLED',
-                    user_id,
-                )
-                await _new_laboratory_run(
-                    session, dependent, lab_id, user_id, REBLOCKED_REASON
-                )
-                changed = True
-                await _reblock_dependents(
-                    session, process, dependent, lab_id, user_id, reblocked
-                )
-            if changed:
-                if dependent.key not in reblocked:
-                    reblocked.append(dependent.key)
-                await _refresh_laboratory_activity(
-                    session, process, dependent, user_id
-                )
-        elif dependent.status in {'IN_PROGRESS', 'COMPLETED'}:
-            dependent.status = 'BLOCKED'
-            dependent.blocked_reason = REBLOCKED_REASON
-            dependent.set_update_audit(user_id)
-            for run in await session.scalars(
-                select(ActivityRun).where(
-                    ActivityRun.activity_instance_id == dependent.id,
-                    ActivityRun.deleted_at.is_(None),
-                    ActivityRun.status == 'IN_PROGRESS',
-                )
-            ):
-                await _close_open_run(session, run, STATUS_CANCELLED, user_id)
-            if dependent.key not in reblocked:
-                reblocked.append(dependent.key)
-            await _reblock_dependents(
-                session, process, dependent, None, user_id, reblocked
-            )
-
-
-async def reopen_laboratory_run(  # noqa: PLR0913, PLR0917
-    session: AsyncSession,
-    process_id: UUID,
-    activity_key: str,
-    laboratory_id: UUID,
-    reason: str,
-    user_id: UUID,
-) -> tuple[ActivityRun, list[str]]:
-    """Reabre a execução de um laboratório (R10). Sem autorização e commit.
-
-    A execução vigente concluída vira `SUPERSEDED`, com os dados intactos
-    (FR-024), e uma nova abre com o número seguinte (FR-023). Devolve a
-    nova execução e as atividades que voltaram a ficar bloqueadas.
-    """
-    process = await _lock_process(session, process_id)
-    await ensure_process_mutable(session, process_id)
-    act = await _laboratory_activity_by_key(session, process_id, activity_key)
-    if act.execution_scope != PER_LABORATORY:
-        raise ConflictError(
-            f'Atividade {activity_key!r} não é executada por laboratório.'
-        )
-    if not act.is_custody and await _laboratory_waived(
-        session, act.phase_id, laboratory_id
-    ):
-        raise ConflictError(
-            'O laboratório foi dispensado nesta fase.',
-            code='laboratory_waived',
-        )
-    previous = await _current_laboratory_run(session, act.id, laboratory_id)
-    if previous is None or previous.status != 'COMPLETED':
-        raise ConflictError(
-            'Só a execução concluída do laboratório pode ser reaberta.'
-        )
-    previous.status = 'SUPERSEDED'
-    previous.set_update_audit(user_id)
-    run = await _new_laboratory_run(
-        session, act, laboratory_id, user_id, reason
-    )
-    a_data = await _template_activity_data(session, process_id, act.key)
-    await _start_laboratory_run(session, act, a_data, run, user_id)
-    act.status = 'IN_PROGRESS'
-    act.set_update_audit(user_id)
-    reblocked: list[str] = []
-    await _reblock_dependents(
-        session, process, act, laboratory_id, user_id, reblocked
-    )
-    session.add(
-        AuditEvent(
-            process_instance_id=process_id,
-            activity_run_id=run.id,
-            user_id=user_id,
-            event_type='LABORATORY_RUN_REOPENED',
-            context_data={
-                'activity_key': act.key,
-                'laboratory_id': str(laboratory_id),
-                'previous_run_number': previous.run_number,
-                'run_number': run.run_number,
-                'reason': reason,
-                'reblocked_activity_keys': reblocked,
-            },
-        )
-    )
-    return run, reblocked
 
 
 async def require_laboratory_run_access(
@@ -3015,112 +1662,6 @@ async def require_laboratory_run_access(
         raise AuthorizationError(
             'Só o próprio laboratório age na execução dele.'
         )
-
-
-async def _laboratory_activity_by_key(
-    session: AsyncSession, process_id: UUID, activity_key: str
-) -> ActivityInstance:
-    act = await session.scalar(
-        select(ActivityInstance)
-        .where(
-            ActivityInstance.process_instance_id == process_id,
-            ActivityInstance.key == activity_key,
-            ActivityInstance.deleted_at.is_(None),
-        )
-        .execution_options(populate_existing=True)
-    )
-    if act is None:
-        raise NotFoundError(f'Atividade {activity_key!r} não encontrada.')
-    return act
-
-
-async def complete_laboratory_run(
-    session: AsyncSession,
-    process_id: UUID,
-    activity_key: str,
-    laboratory_id: UUID,
-    user_id: UUID,
-) -> ActivityRun:
-    """Conclui a execução vigente de um laboratório (R7). Sem commit.
-
-    As issues da Etapa 3 chamam esta função depois de gravar os dados da
-    própria atividade.
-    """
-    process = await _lock_process(session, process_id)
-    await ensure_process_mutable(session, process_id)
-    act = await _laboratory_activity_by_key(session, process_id, activity_key)
-    await require_activity_access(session, user_id, act, 'edit')
-    if act.execution_scope != PER_LABORATORY:
-        raise ConflictError(
-            f'Atividade {activity_key!r} não é executada por laboratório.'
-        )
-    run = await _current_laboratory_run(session, act.id, laboratory_id)
-    if run is None:
-        raise NotFoundError(LABORATORY_RUN_NOT_FOUND)
-    await require_laboratory_run_access(session, user_id, act, run)
-    if run.status != 'IN_PROGRESS':
-        raise ConflictError(
-            f'Execução do laboratório em status {run.status!r} não pode ser '
-            'concluída.'
-        )
-    await _finish_laboratory_run(session, process, act, run, user_id)
-    return run
-
-
-async def _finish_laboratory_run(
-    session: AsyncSession,
-    process: ProcessInstance,
-    act: ActivityInstance,
-    run: ActivityRun,
-    user_id: UUID,
-) -> None:
-    """Conclui a execução em andamento e destrava a cadeia do laboratório.
-
-    Sem checagem de acesso: quem chama já decidiu que pode (Spec 040, R3:
-    o aceite com ressalva do Grupo de Seleção fecha o lote do laboratório).
-    """
-    laboratory_id = run.laboratory_id
-    now = utc_now()
-    run.status = 'COMPLETED'
-    run.completed_at = now
-    run.set_update_audit(user_id)
-    for task in await session.scalars(
-        select(Task).where(
-            Task.activity_run_id == run.id, Task.deleted_at.is_(None)
-        )
-    ):
-        task.status = 'COMPLETED'
-        task.completed_at = now
-        task.set_update_audit(user_id)
-    session.add(
-        AuditEvent(
-            process_instance_id=process.id,
-            activity_run_id=run.id,
-            user_id=user_id,
-            event_type='LABORATORY_RUN_COMPLETED',
-            context_data={
-                'activity_key': act.key,
-                'laboratory_id': str(laboratory_id),
-                'run_number': run.run_number,
-            },
-        )
-    )
-    laboratory = await session.get(Laboratory, laboratory_id)
-    await alerts.alert_process(
-        session,
-        kind=alerts.LABORATORY_RUN_COMPLETED,
-        process=process,
-        user_ids=await alerts.participant_user_ids(
-            session, process.id, role_keys=['group_manager', 'study_manager']
-        ),
-        actor_id=user_id,
-        params={
-            'activity_name': act.name,
-            'laboratory_name': laboratory.name,
-        },
-    )
-    await _unblock_laboratory(session, process, act, laboratory_id, user_id)
-    await _refresh_laboratory_activity(session, process, act, user_id)
 
 
 async def _find_role_assignment_activity(
@@ -3234,8 +1775,8 @@ async def _maybe_close_role_assignment_activity(
     if await _role_closing_blocker(session, process.id, role_key):
         return
 
-    await _complete_activity_run(session, run, act, user_id)
-    await _advance_dependent_activities(session, process, act, user_id)
+    await complete_run(session, run, act, actor_id=user_id)
+    await advance_from(session, process, act, actor_id=user_id)
 
 
 async def submit_activity_form(  # noqa: PLR0914, PLR0915
@@ -3285,7 +1826,7 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
     form_inst.submitted_at = utc_now()
     form_inst.set_update_audit(user_id)
 
-    await _complete_activity_run(session, current_run, act, user_id)
+    await complete_run(session, current_run, act, actor_id=user_id)
 
     p_stmt = select(ProcessInstance).where(ProcessInstance.id == process_id)
     process = (await session.execute(p_stmt)).scalar_one()
@@ -3303,7 +1844,7 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
                 },
             )
         )
-        await _advance_dependent_activities(session, process, act, user_id)
+        await advance_from(session, process, act, actor_id=user_id)
         process.set_update_audit(user_id)
         await session.flush()
         return act, current_run, None, None
@@ -3387,11 +1928,11 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
     else:
         # Sem avaliações por IA associadas: segue direto para a triagem com
         # relatório de pré-avaliação vazio (Spec 013 FR-027).
-        await _advance_dependent_activities(
+        await advance_from(
             session,
             process,
             act,
-            user_id,
+            actor_id=user_id,
             task_titles={'triage_evaluation': TRIAGE_TASK_TITLE},
         )
         process.set_update_audit(user_id)
@@ -3558,7 +2099,7 @@ async def _open_new_submission_run(
         nv.set_creation_audit(user_id)
         session.add(nv)
 
-    submission_a_data = await _template_activity_data(
+    submission_a_data = await template_activity_data(
         session, process_id, 'proposal_submission'
     )
     prop_task = Task(
@@ -3566,7 +2107,7 @@ async def _open_new_submission_run(
         title=task_title,
         assigned_role='proponent',
         status='READY',
-        due_date=_compute_activity_due_date(
+        due_date=compute_activity_due_date(
             run_started_at=new_sub_run.started_at,
             sla_hours=submission_a_data.get('sla_hours'),
         ),
@@ -3692,7 +2233,7 @@ async def open_return_review(
     session.add(run)
     await session.flush()
 
-    a_data = await _template_activity_data(
+    a_data = await template_activity_data(
         session, process_id, RETURN_REVIEW_KEY
     )
     task = Task(
@@ -3700,7 +2241,7 @@ async def open_return_review(
         title='Revisar o retorno da submissão',
         assigned_role='proponent',
         status='READY',
-        due_date=_compute_activity_due_date(
+        due_date=compute_activity_due_date(
             run_started_at=run.started_at,
             sla_hours=a_data.get('sla_hours'),
         ),
@@ -3852,8 +2393,8 @@ async def _handle_approved_decision(
     )
     await _alert_submission_status(session, ctx, 'approved')
 
-    await _advance_dependent_activities(
-        session, ctx.process, ctx.triage_act, ctx.user_id
+    await advance_from(
+        session, ctx.process, ctx.triage_act, actor_id=ctx.user_id
     )
 
 
@@ -3928,7 +2469,7 @@ async def execute_triage_decision(
     decision.set_creation_audit(user_id)
     session.add(decision)
 
-    await _complete_activity_run(session, triage_run, triage_act, user_id)
+    await complete_run(session, triage_run, triage_act, actor_id=user_id)
 
     ctx = TriageContext(
         process=process,

@@ -28,9 +28,7 @@ from pivma.core.errors import (
     NotFoundError,
     ValidationError,
 )
-from pivma.core.process_engine import (  # noqa: PLC2701
-    _advance_dependent_activities,
-    _complete_activity_run,
+from pivma.core.process_engine import (
     ensure_process_mutable,
     require_activity_access,
 )
@@ -40,6 +38,7 @@ from pivma.core.services.processes.attachments import (
     store_upload,
     validate_extension,
 )
+from pivma.core.workflow.engine import advance_from, complete_run
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -851,7 +850,7 @@ async def complete_sample_definition(
             'discarded_code_count': discarded,
         },
     )
-    await _complete_activity_run(session, run, act, user_id)
+    await complete_run(session, run, act, actor_id=user_id)
     process = await session.get(ProcessInstance, process_id)
     if process.collection_template_id is not None:
         # Serializa com as alterações estruturais do template (Spec 041,
@@ -861,7 +860,7 @@ async def complete_sample_definition(
         )
 
         await lock_template_row(session, process.collection_template_id)
-    await _advance_dependent_activities(session, process, act, user_id)
+    await advance_from(session, process, act, actor_id=user_id)
     return {
         'activity_status': act.status,
         'substance_count': len(substances),

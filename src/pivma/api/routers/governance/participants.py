@@ -23,10 +23,7 @@ from pivma.core.access.authorization import (
 )
 from pivma.core.listing import build_pagination, paginate_items, paginate_query
 from pivma.core.process_engine import (  # noqa: PLC2701
-    IMMUTABLE_PROCESS_STATUSES,
-    _lock_process,
     _maybe_close_role_assignment_activity,
-    utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.schemas.common import NoFilters, ProcessRef, SortApplied
@@ -60,6 +57,8 @@ from pivma.core.services.governance.participants import (
     queue_assignment_email,
 )
 from pivma.core.services.notifications import alerts
+from pivma.core.workflow.engine import lock_process, utc_now
+from pivma.core.workflow.states import IMMUTABLE_PROCESS_STATUSES
 from pivma.infra.db.models import (
     Assignment,
     AuditEvent,
@@ -292,7 +291,7 @@ async def revoke_participant(
         # Trava o processo antes de gravar: o evento aponta para ele, e duas
         # revogações que gravassem antes de travar esperariam uma pela outra
         # (Spec 056, research R9).
-        await _lock_process(session, process_id)
+        await lock_process(session, process_id)
     process = await session.get(ProcessInstance, process_id)
     if process is None:
         raise not_found('Processo não encontrado.')

@@ -32,7 +32,10 @@ from pivma.api.routers.submission import (
     submission_versions,
     triage,
 )
+from pivma.core.bootstrap.templates import bundled_templates
+from pivma.core.services import ACTIVITY_HANDLERS, register_workflow
 from pivma.core.services.submission.pre_evaluation import sweep_stale_runs
+from pivma.core.workflow.definition import check_handlers
 from pivma.infra.logging import setup_logging
 from pivma.infra.settings import Settings
 
@@ -42,6 +45,9 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Sem handler para um tipo usado nos templates, o app não sobe (FR-007).
+    check_handlers(bundled_templates(), ACTIVITY_HANDLERS)
+    register_workflow()
     try:
         await sweep_stale_runs()
     except Exception:  # noqa: BLE001 - startup nunca deve quebrar por isso

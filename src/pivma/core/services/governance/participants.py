@@ -23,15 +23,14 @@ from pivma.core.access.authorization import (
 )
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.process_engine import (  # noqa: PLC2701
-    IMMUTABLE_PROCESS_STATUSES,
-    _advance_dependent_activities,
-    _complete_activity_run,
     _find_role_assignment_activity,
     _maybe_close_role_assignment_activity,
     _role_closing_blocker,
 )
 from pivma.core.services.conclusion import adhoc_evaluation
 from pivma.core.services.notifications import alerts
+from pivma.core.workflow.engine import advance_from, complete_run
+from pivma.core.workflow.states import IMMUTABLE_PROCESS_STATUSES
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -300,7 +299,7 @@ async def complete_role_assignment(
     if blocker is not None:
         raise ConflictError(ROLE_CLOSING_MESSAGES[blocker], code=blocker)
 
-    await _complete_activity_run(session, run, act, actor_id)
+    await complete_run(session, run, act, actor_id=actor_id)
     session.add(
         AuditEvent(
             process_instance_id=process.id,
@@ -314,7 +313,7 @@ async def complete_role_assignment(
             },
         )
     )
-    await _advance_dependent_activities(session, process, act, actor_id)
+    await advance_from(session, process, act, actor_id=actor_id)
     return act, run
 
 

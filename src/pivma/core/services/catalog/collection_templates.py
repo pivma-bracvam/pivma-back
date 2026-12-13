@@ -22,11 +22,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.errors import ConflictError, NotFoundError, ValidationError
-from pivma.core.process_engine import (  # noqa: PLC2701
-    _lock_process,
+from pivma.core.process_engine import (
     ensure_process_mutable,
 )
 from pivma.core.schemas.catalog import MAX_INTEGER
+from pivma.core.workflow.engine import lock_process
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -164,7 +164,7 @@ async def link_to_process(
     a Etapa 3: as duas se serializam. Devolve o template e o anterior. O
     mesmo template já vinculado não grava nada. Sem commit.
     """
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     template = await get_template(session, template_id)
     previous_id = process.collection_template_id

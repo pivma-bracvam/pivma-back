@@ -5,6 +5,8 @@ from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import sync_template_from_dict
 from pivma.core.process_engine import instantiate_process
+from pivma.core.services import ACTIVITY_HANDLERS, register_workflow
+from pivma.core.workflow.handlers import FormHandler
 from pivma.infra.db.models import ActivityInstance
 from tests.factories.user_factory import UserFactory
 
@@ -56,6 +58,13 @@ SAMPLE_TEMPLATE = {
         }
     ],
 }
+
+
+@pytest.fixture(autouse=True)
+def decision_handler(monkeypatch):
+    """O tipo `decision` não existe no produto: o teste registra um handler."""
+    monkeypatch.setitem(ACTIVITY_HANDLERS, 'decision', FormHandler())
+    register_workflow()
 
 
 @pytest.mark.asyncio

@@ -21,11 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core.errors import ConflictError, NotFoundError, ValidationError
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
-    complete_laboratory_run,
-    utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.schemas.samples import SampleDisposalSubmit
+from pivma.core.services.execution.laboratory_runs import (
+    complete_laboratory_run,
+)
 from pivma.core.services.execution.results import (
     SUPERSEDED,
     artifact_filename,
@@ -45,6 +46,7 @@ from pivma.core.services.processes.attachments import (
     validate_extension,
 )
 from pivma.core.services.samples.definition import SampleValidationError
+from pivma.core.workflow.engine import utc_now
 from pivma.infra.db.models import (
     ActivityRun,
     Artifact,

@@ -8,7 +8,6 @@ from pivma.core.errors import (
     ValidationError,
 )
 from pivma.core.process_engine import (
-    _complete_activity_run,  # noqa: PLC2701
     execute_triage_decision,
     get_current_form_instance,
     instantiate_process,
@@ -17,6 +16,7 @@ from pivma.core.process_engine import (
     submit_activity_form,
 )
 from pivma.core.services.submission.return_review import decide_return_review
+from pivma.core.workflow.engine import complete_run
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -316,7 +316,7 @@ async def test_complete_activity_run_marks_run_activity_and_tasks_completed(
     assert tasks
     assert all(t.status == 'READY' for t in tasks)
 
-    await _complete_activity_run(session, run, act, user.id)
+    await complete_run(session, run, act, actor_id=user.id)
 
     assert run.status == 'COMPLETED'
     assert run.completed_at is not None

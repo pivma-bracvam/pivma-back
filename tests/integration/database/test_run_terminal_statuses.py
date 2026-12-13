@@ -9,9 +9,9 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.process_engine import (
-    _cancel_pending_children,  # noqa: PLC2701
     delete_process,
 )
+from pivma.core.workflow.engine import cancel_open_work
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -55,7 +55,7 @@ async def test_cancel_children_keeps_terminal_runs(session):
     runs = await _runs_with_statuses(session, ctx, TERMINAL)
     process = await session.get(ProcessInstance, ctx.process_id)
 
-    counts = await _cancel_pending_children(session, process, ctx.creator.id)
+    counts = await cancel_open_work(session, process, actor_id=ctx.creator.id)
     await session.commit()
 
     for status, run in runs.items():

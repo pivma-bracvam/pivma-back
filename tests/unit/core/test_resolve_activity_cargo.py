@@ -9,19 +9,17 @@ import pytest
 from pivma.core.errors import (
     ValidationError,
 )
-from pivma.core.process_engine import (
-    _resolve_activity_cargo,  # noqa: PLC2701
-)
+from pivma.core.workflow.definition import resolve_activity_cargo
 
 
 def test_unknown_assigned_role_raises_validation_error():
     with pytest.raises(ValidationError, match='Cargo de atividade inválido'):
-        _resolve_activity_cargo({'assigned_role': 'cargo_inexistente'})
+        resolve_activity_cargo({'assigned_role': 'cargo_inexistente'})
 
 
 def test_missing_assigned_role_defaults_to_proponent():
-    assert _resolve_activity_cargo({}) == 'proponent'
+    assert resolve_activity_cargo({}) == 'proponent'
 
 
 def test_global_cargo_is_accepted():
-    assert _resolve_activity_cargo({'assigned_role': 'bracvam'}) == 'bracvam'
+    assert resolve_activity_cargo({'assigned_role': 'bracvam'}) == 'bracvam'

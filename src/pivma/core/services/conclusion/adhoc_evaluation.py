@@ -36,13 +36,8 @@ from pivma.core.access.authorization import (
     user_cargos,
 )
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
-from pivma.core.process_engine import (  # noqa: PLC2701
-    IMMUTABLE_PROCESS_STATUSES,
-    _advance_dependent_activities,
-    _complete_activity_run,
-    _lock_process,
+from pivma.core.process_engine import (
     ensure_process_mutable,
-    utc_now,
 )
 from pivma.core.references import user_refs
 from pivma.core.services.catalog.collection_templates import (
@@ -65,6 +60,13 @@ from pivma.core.services.processes.attachments import (
     validate_extension,
 )
 from pivma.core.services.samples.definition import SampleValidationError
+from pivma.core.workflow.engine import (
+    advance_from,
+    complete_run,
+    lock_process,
+    utc_now,
+)
+from pivma.core.workflow.states import IMMUTABLE_PROCESS_STATUSES
 from pivma.infra.db.models import (
     AccessProfile,
     ActivityInstance,
@@ -354,7 +356,7 @@ async def _locked_evaluator_run(
     """Escrita do parecerista: acesso, trava, processo mutável e, sob a
     trava, de novo o acesso e a execução aberta."""
     await _evaluator(session, process_id, user_id)
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     _act, run = await _evaluator_run(session, process_id, user_id)
     _require_open(run)
@@ -520,7 +522,7 @@ async def ensure_labels(  # noqa: PLR0913, PLR0917
     labels = await _labels(session, process_id)
     if not any(_missing(labels, subjects).values()):
         return labels
-    await _lock_process(session, process_id)
+    await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     labels = await _labels(session, process_id)
     missing = _missing(labels, subjects)
@@ -1149,8 +1151,8 @@ async def _close(  # noqa: PLR0913, PLR0917
     secrets.SystemRandom().shuffle(numbers)
     for opinion, number in zip(submitted, numbers, strict=True):
         opinion.evaluator_number = number
-    await _complete_activity_run(session, run, act, actor_id)
-    await _advance_dependent_activities(session, process, act, actor_id)
+    await complete_run(session, run, act, actor_id=actor_id)
+    await advance_from(session, process, act, actor_id=actor_id)
     context = {'reason': reason, 'submitted_count': len(submitted)}
     session.add(
         _event(process.id, run, actor_id, 'ADHOC_EVALUATION_CLOSED', context)
@@ -1213,7 +1215,7 @@ async def lock_evaluator_processes(
         )
     )
     return [
-        await _lock_process(session, process_id)
+        await lock_process(session, process_id)
         for process_id in sorted(set(process_ids))
     ]
 
@@ -1237,7 +1239,7 @@ async def close_by_manager(
 ) -> dict[str, Any]:
     """Encerramento pela gestão, com ao menos um parecer enviado."""
     await _require_manager(session, process_id, user_id)
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     act = await _require_manager(session, process_id, user_id)
     run = await _require_run(session, act)

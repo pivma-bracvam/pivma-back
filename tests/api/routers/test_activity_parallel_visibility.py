@@ -16,6 +16,8 @@ from pivma.core.bootstrap.templates import (
     sync_template_from_dict,
 )
 from pivma.core.process_engine import instantiate_process
+from pivma.core.services import ACTIVITY_HANDLERS, register_workflow
+from pivma.core.workflow.handlers import FormHandler
 from pivma.infra.db.models import ActivityInstance, Phase
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import grant_cargo
@@ -79,6 +81,13 @@ def _task_titles(client, process_id):
     response = client.get('/tasks', params={'process_id': str(process_id)})
     assert response.status_code == HTTPStatus.OK, response.text
     return {task['title'] for task in response.json()['data']}
+
+
+@pytest.fixture(autouse=True)
+def task_handler(monkeypatch):
+    """O tipo `task` não existe no produto: o teste registra um handler."""
+    monkeypatch.setitem(ACTIVITY_HANDLERS, 'task', FormHandler())
+    register_workflow()
 
 
 @pytest.mark.asyncio

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
-from pivma.core.process_engine import utc_now
+from pivma.core.workflow.engine import utc_now
 from pivma.infra.db.models import Assignment
 from tests.api.routers.test_participant_references import (
     _count_selects,  # noqa: PLC2701

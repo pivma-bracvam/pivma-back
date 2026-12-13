@@ -249,7 +249,7 @@ async def tasks_of(session, run_id) -> list[Task]:
 
 async def complete_lab(session, ctx, key, index):
     """O usuário do laboratório `index` conclui a própria execução."""
-    from pivma.core.process_engine import (  # noqa: PLC0415
+    from pivma.core.services.execution.laboratory_runs import (  # noqa: PLC0415
         complete_laboratory_run,
     )
 
@@ -271,19 +271,17 @@ async def complete_chain(session, ctx, index, keys=('receipt', 'upload')):
 
 async def complete_statistics(session, ctx):
     """Conclui a avaliação estatística (atividade única) e avança."""
-    from pivma.core.process_engine import (  # noqa: PLC0415
-        _advance_dependent_activities,  # noqa: PLC2701
-        _complete_activity_run,  # noqa: PLC2701
+    from pivma.core.workflow.engine import (  # noqa: PLC0415
+        advance_from,
+        complete_run,
     )
     from pivma.infra.db.models import ProcessInstance  # noqa: PLC0415
 
     act = await activity(session, ctx.process_id, 'statistics')
     run = (await runs_by_lab(session, ctx.process_id, 'statistics'))[None]
     process = await session.get(ProcessInstance, ctx.process_id)
-    await _complete_activity_run(session, run, act, ctx.statistician.id)
-    await _advance_dependent_activities(
-        session, process, act, ctx.statistician.id
-    )
+    await complete_run(session, run, act, actor_id=ctx.statistician.id)
+    await advance_from(session, process, act, actor_id=ctx.statistician.id)
     await session.commit()
 
 
@@ -306,7 +304,9 @@ async def end_affiliation(session, user) -> None:
 
 async def waive(session, ctx, index, reason='Equipamento quebrado.'):
     """O Grupo Gestor dispensa o laboratório `index` na fase de execução."""
-    from pivma.core.process_engine import waive_laboratory  # noqa: PLC0415
+    from pivma.core.services.execution.laboratory_runs import (  # noqa: PLC0415
+        waive_laboratory,
+    )
 
     result = await waive_laboratory(
         session,
@@ -322,7 +322,7 @@ async def waive(session, ctx, index, reason='Equipamento quebrado.'):
 
 async def reopen(session, ctx, key, index, reason='Controle positivo fora.'):
     """O Grupo Gestor reabre a execução do laboratório `index`."""
-    from pivma.core.process_engine import (  # noqa: PLC0415
+    from pivma.core.services.execution.laboratory_runs import (  # noqa: PLC0415
         reopen_laboratory_run,
     )
 

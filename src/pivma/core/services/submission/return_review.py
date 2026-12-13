@@ -21,14 +21,13 @@ from pivma.core.process_engine import (  # noqa: PLC2701
     STATUS_CLOSED,
     STATUS_OPEN,
     AccessLevel,
-    _cancel_pending_children,
     _open_new_submission_run,
     ensure_process_mutable,
     require_activity_access,
-    utc_now,
 )
 from pivma.core.services.notifications import alerts
 from pivma.core.services.submission import pre_evaluation
+from pivma.core.workflow.engine import cancel_open_work, utc_now
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -216,7 +215,7 @@ async def decide_return_review(
             + (f': {justification}' if justification else '.')
         )
         process.set_update_audit(user_id)
-        counts = await _cancel_pending_children(session, process, user_id)
+        counts = await cancel_open_work(session, process, actor_id=user_id)
         session.add(
             AuditEvent(
                 process_instance_id=process_id,

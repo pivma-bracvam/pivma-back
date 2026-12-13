@@ -22,15 +22,11 @@ from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.access.authorization import user_cargos
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (  # noqa: PLC2701
+from pivma.core.process_engine import (
     STATUS_CANCELLED,
     STATUS_CLOSED,
-    _close_open_run,
-    _complete_activity_run,
-    _lock_process,
     ensure_process_mutable,
     require_activity_access,
-    utc_now,
 )
 from pivma.core.references import template_refs, user_refs
 from pivma.core.services.conclusion.adhoc_evaluation import (
@@ -49,6 +45,8 @@ from pivma.core.services.processes.attachments import (
     Upload,
     validate_extension,
 )
+from pivma.core.workflow import laboratory
+from pivma.core.workflow.engine import complete_run, lock_process, utc_now
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -193,7 +191,7 @@ async def deliberate(  # noqa: PLR0913
     também o caminho do arquivo: quem chama o apaga se o commit falhar.
     """
     await _editor(session, process_id, user_id)
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     act = await _editor(session, process_id, user_id)
     run = await _current_run(session, act)
@@ -249,7 +247,7 @@ async def _conclude(  # noqa: PLR0913, PLR0917
     user_id = deliberation.decided_by
     deliberation.set_creation_audit(user_id)
     session.add(deliberation)
-    await _complete_activity_run(session, run, act, user_id)
+    await complete_run(session, run, act, actor_id=user_id)
     await _close_process(session, process, user_id)
     session.add(
         _event(
@@ -285,7 +283,9 @@ async def _close_process(
         )
     )
     for run, act in open_runs.all():
-        await _close_open_run(session, run, STATUS_CANCELLED, user_id)
+        await laboratory.close_open_run(
+            session, run, STATUS_CANCELLED, user_id
+        )
         act.status = STATUS_CANCELLED
         act.set_update_audit(user_id)
     for phase in await session.scalars(
@@ -391,7 +391,7 @@ async def set_publication(
     """Publica ou despublica, inclusive com o processo encerrado ou
     arquivado. Não comita."""
     await _publisher(session, process_id, user_id)
-    await _lock_process(session, process_id)
+    await lock_process(session, process_id)
     await _publisher(session, process_id, user_id)
     deliberation = await _deliberation_of(session, process_id)
     if deliberation is None:

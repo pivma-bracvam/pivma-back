@@ -16,10 +16,10 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.process_engine import (
-    EVENT_OPENED_ACTIVITY_TYPES,
     delete_process,
 )
 from pivma.core.schemas.common import ParticipantRole
+from pivma.core.workflow.handlers import opened_by_event
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -544,7 +544,7 @@ async def test_detalhe_marca_so_as_atividades_condicionais(
         a.key
         for activities in stored.values()
         for a in activities
-        if a.activity_type in EVENT_OPENED_ACTIVITY_TYPES
+        if opened_by_event(a.activity_type)
     }
     assert 'submission_return_review' in conditional
 

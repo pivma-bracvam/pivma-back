@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core import process_engine
 from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.process_engine import instantiate_process
+from pivma.core.workflow import engine as workflow_engine
 from pivma.infra.db.models import (
     ActivityRun,
     Alert,
@@ -160,11 +161,9 @@ async def test_failed_instantiation_rolls_back_all_process_records(
     async def fail_after_process_flush(*args, **kwargs):
         raise RuntimeError('falha simulada na preparação da atividade')
 
-    create_phases = process_engine._create_phases_and_activities
+    create_phases = workflow_engine.instantiate
     monkeypatch.setattr(
-        process_engine,
-        '_create_phases_and_activities',
-        fail_after_process_flush,
+        workflow_engine, 'instantiate', fail_after_process_flush
     )
 
     user_id = user.id
@@ -183,9 +182,7 @@ async def test_failed_instantiation_rolls_back_all_process_records(
     assert await session.scalar(select(ProcessCodeSequence.year)) is None
 
     # A criação seguinte, sem falha, recebe o número que a falha teria usado.
-    monkeypatch.setattr(
-        process_engine, '_create_phases_and_activities', create_phases
-    )
+    monkeypatch.setattr(workflow_engine, 'instantiate', create_phases)
     await session.refresh(version)
     process = await instantiate_process(session, version, 'Processo', user_id)
     await session.commit()
@@ -204,13 +201,11 @@ async def test_falha_com_contador_existente_nao_consome_numero(
     async def fail(*args, **kwargs):
         raise RuntimeError('falha simulada na preparação da atividade')
 
-    create_phases = process_engine._create_phases_and_activities
-    monkeypatch.setattr(process_engine, '_create_phases_and_activities', fail)
+    create_phases = workflow_engine.instantiate
+    monkeypatch.setattr(workflow_engine, 'instantiate', fail)
     with pytest.raises(RuntimeError, match='falha simulada'):
         await instantiate_process(session, version, 'Falha', user_id)
-    monkeypatch.setattr(
-        process_engine, '_create_phases_and_activities', create_phases
-    )
+    monkeypatch.setattr(workflow_engine, 'instantiate', create_phases)
 
     await session.refresh(version)
     process = await instantiate_process(session, version, 'Processo', user_id)

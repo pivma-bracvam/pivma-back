@@ -12,9 +12,12 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from pivma.core import process_engine
 from pivma.core.errors import ConflictError
-from pivma.core.process_engine import complete_laboratory_run, waive_laboratory
+from pivma.core.services.execution.laboratory_runs import (
+    complete_laboratory_run,
+    waive_laboratory,
+)
+from pivma.core.workflow import laboratory
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -176,7 +179,7 @@ async def _complete_in_new_session(engine, ctx, index):
 async def test_last_two_labs_completing_together_open_statistics_once(
     engine, monkeypatch
 ):
-    original_refresh = process_engine._refresh_laboratory_activity
+    original_refresh = laboratory.refresh_activity
 
     async def slow_refresh(*args, **kwargs):
         # Abre a janela da corrida: cada conclusão confere as execuções dos
@@ -191,9 +194,7 @@ async def test_last_two_labs_completing_together_open_statistics_once(
             await complete_lab(setup, ctx, 'receipt', 1)
             await complete_lab(setup, ctx, 'receipt', 2)
 
-        monkeypatch.setattr(
-            process_engine, '_refresh_laboratory_activity', slow_refresh
-        )
+        monkeypatch.setattr(laboratory, 'refresh_activity', slow_refresh)
         await asyncio.gather(
             _complete_in_new_session(engine, ctx, 1),
             _complete_in_new_session(engine, ctx, 2),

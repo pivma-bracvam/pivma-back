@@ -86,36 +86,40 @@ Estado inicial: `IN_PROGRESS`, ou `BLOCKED` para execução por laboratório que
 | Desistência | as não concluídas viram `CANCELLED` | as não concluídas viram `CANCELLED` |
 | Deliberação final | todas viram `COMPLETED` | as que têm execução aberta viram `CANCELLED`; as `BLOCKED` não mudam |
 
-As execuções por laboratório ficam em `core/workflow/laboratory.py`, com funções públicas equivalentes (`start_laboratory_run`, `waive_laboratory`, `reopen_laboratory_run`, `complete_laboratory_run`). `engine.py` delega a elas quando a atividade tem `execution_scope = per_laboratory`.
+A mecânica das execuções por laboratório fica em `core/workflow/laboratory.py` (`start_run`, `waive_run`, `reopen_run`, `finish_run`, `advance_activity`, `reblock_dependents`). `engine.advance_from` delega a `advance_activity` quando a atividade tem `execution_scope = per_laboratory`. Os casos de uso com checagem e alerta (`waive_laboratory`, `reopen_laboratory_run`, `complete_laboratory_run`) ficam em `core/services/execution/laboratory_runs.py`.
 
 ### Handler
 
+`core/workflow/handlers.py`:
+
 ```python
 class ActivityHandler(Protocol):
-    async def on_open(self, session: AsyncSession, run: ActivityRun) -> None:
+    # Motivo do bloqueio inicial da atividade que só abre por evento; None nas demais.
+    initial_blocked_reason: str | None
+
+    async def on_open(self, session, act, run, a_data, actor_id) -> None:
         """Cria o que a execução precisa: formulário, artefatos."""
 
-    async def should_advance(self, session: AsyncSession, run: ActivityRun) -> bool:
-        """False quando a conclusão espera um evento (ex.: pré-avaliação por IA)."""
+
+class WorkflowNotifier(Protocol):
+    async def task_opened(self, session, task, actor_id) -> None: ...
 ```
 
-| `activity_type` | Handler em |
-|---|---|
-| `form` | `core/services/processes/forms.py` |
-| `submission` | `core/services/submission/submission.py` |
-| `triage` | `core/services/submission/triage.py` |
-| `return_review` | `core/services/submission/return_review.py` |
-| `role_assignment` | `core/services/governance/role_assignment.py` |
-| `structure_approval` | `core/services/governance/structure_approval.py` |
-| `sample_definition` | `core/services/samples/definition.py` |
-| `sample_receipt`, `sample_receipt_resolution` | `core/services/samples/receipt.py` |
-| `sample_disposal` | `core/services/samples/disposal.py` |
-| `results_upload` | `core/services/execution/results.py` |
-| `adhoc_evaluation` | `core/services/conclusion/adhoc_evaluation.py` |
-| `technical_consolidation` | `core/services/conclusion/consolidation.py` |
-| `final_deliberation` | `core/services/conclusion/deliberation.py` |
+`FormHandler`, no mesmo módulo, cria o `FormInstance` quando a atividade declara `form_template_key`, que é o que o motor fazia para todo tipo. `core/services/__init__.py` monta `ACTIVITY_HANDLERS` com os 14 tipos abaixo, todos com `FormHandler`, e `NOTIFIER`, que chama `alerts.alert_task_opened`. Quando um tipo precisar de comportamento próprio na abertura, o serviço do grupo declara o handler dele e o mapa passa a apontar para lá.
 
-`EVENT_OPENED_ACTIVITY_TYPES` sai do motor: o handler declara `opened_by_event = True` e o motivo do bloqueio inicial.
+| `activity_type` | Abre por |
+|---|---|
+| `form`, `submission`, `triage` | dependências |
+| `return_review` | evento (`Sem retorno pendente.`) |
+| `role_assignment`, `structure_approval` | dependências |
+| `sample_definition`, `sample_receipt`, `sample_disposal` | dependências |
+| `sample_receipt_resolution` | evento (`Sem problema de recebimento pendente.`) |
+| `results_upload` | dependências |
+| `adhoc_evaluation`, `technical_consolidation`, `final_deliberation` | dependências |
+
+`EVENT_OPENED_ACTIVITY_TYPES` saiu do motor: `handlers.opened_by_event(activity_type)` responde pelo `initial_blocked_reason` do handler.
+
+`should_advance` ainda não existe. A espera pela pré-avaliação por IA continua no envio da submissão, que só chama `advance_from` quando não há avaliação associada. Até a etapa 7, `complete_run(session, run, act, *, actor_id)` conclui execução, atividade e tarefas, e quem avança chama `advance_from(session, process, act, *, actor_id, task_titles=None, automatic=False)`.
 
 ## Migrações
 

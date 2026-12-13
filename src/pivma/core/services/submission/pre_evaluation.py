@@ -23,13 +23,13 @@ from pivma.core.process_engine import (  # noqa: PLC2701
     STATUS_CANCELLED,
     STATUS_OPEN,
     TRIAGE_TASK_TITLE,
-    _advance_dependent_activities,
     _latest_submission_run_number,
     cancel_open_return_review,
     ensure_process_mutable,
     open_return_review,
 )
 from pivma.core.services.notifications import alerts
+from pivma.core.workflow.engine import advance_from
 from pivma.infra.ai.consolidation import EvaluatedCriterion, consolidate
 from pivma.infra.ai.pipeline import (
     PipelineCriterion,
@@ -219,11 +219,11 @@ async def _execute(session: AsyncSession, run_id: UUID) -> None:  # noqa: PLR091
             session, run.process_instance_id
         )
         if submission_act is not None:
-            await _advance_dependent_activities(
+            await advance_from(
                 session,
                 process,
                 submission_act,
-                run.created_by,
+                actor_id=run.created_by,
                 task_titles={'triage_evaluation': TRIAGE_TASK_TITLE},
                 automatic=True,
             )
@@ -353,11 +353,11 @@ async def request_direct_review(
     process = await session.get(ProcessInstance, process_id)
     submission_act = await _submission_activity(session, process_id)
     if process is not None and submission_act is not None:
-        await _advance_dependent_activities(
+        await advance_from(
             session,
             process,
             submission_act,
-            user_id,
+            actor_id=user_id,
             task_titles={'triage_evaluation': TRIAGE_TASK_TITLE},
         )
     await _ensure_process_open(session, process_id)

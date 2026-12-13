@@ -22,13 +22,9 @@ from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.access.authorization import process_cargos_scope, user_cargos
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (  # noqa: PLC2701
-    _advance_dependent_activities,
-    _complete_activity_run,
-    _lock_process,
+from pivma.core.process_engine import (
     ensure_process_mutable,
     require_activity_access,
-    utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.services.conclusion.adhoc_evaluation import (
@@ -51,6 +47,12 @@ from pivma.core.services.conclusion.adhoc_evaluation import (
 )
 from pivma.core.services.notifications import alerts
 from pivma.core.services.samples.definition import SampleValidationError
+from pivma.core.workflow.engine import (
+    advance_from,
+    complete_run,
+    lock_process,
+    utc_now,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -128,7 +130,7 @@ async def _locked_run(
 ) -> tuple[ProcessInstance, ActivityInstance, ActivityRun]:
     """Escrita: acesso, trava do processo e, sob ela, tudo de novo."""
     await _editor(session, process_id, user_id)
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     act = await _editor(session, process_id, user_id)
     return process, act, await _open_run(session, act)
@@ -305,8 +307,8 @@ async def submit(
     item.status = SUBMITTED
     item.submitted_at = utc_now()
     item.set_update_audit(user_id)
-    await _complete_activity_run(session, run, act, user_id)
-    await _advance_dependent_activities(session, process, act, user_id)
+    await complete_run(session, run, act, actor_id=user_id)
+    await advance_from(session, process, act, actor_id=user_id)
     session.add(
         _event(process_id, run, user_id, 'CONSOLIDATION_SUBMITTED', {})
     )
@@ -515,7 +517,7 @@ async def answer_clarification(
 ) -> dict[str, Any]:
     """Resposta única do destinatário, com a consolidação aberta."""
     await _own_clarification(session, process_id, clarification_id, user_id)
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     item = await _own_clarification(
         session, process_id, clarification_id, user_id

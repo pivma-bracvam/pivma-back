@@ -317,7 +317,7 @@ async def test_reopening_blocked_run_is_refused(session):
 
 @pytest.mark.asyncio
 async def test_reopening_lab_without_run_is_refused(session):
-    from pivma.core.process_engine import (  # noqa: PLC0415
+    from pivma.core.services.execution.laboratory_runs import (  # noqa: PLC0415
         reopen_laboratory_run,
     )
 

@@ -19,13 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access.authorization import compute_effectiveness_map
 from pivma.core.errors import ConflictError, NotFoundError, ValidationError
-from pivma.core.process_engine import (  # noqa: PLC2701
-    SAMPLE_DEFINITION_ACTIVITY_TYPE,
-    _activate_activity,
-    _advance_dependent_activities,
-    _complete_activity_run,
-    _frozen_laboratory_ids,
-    _lock_process,
+from pivma.core.process_engine import (
     ensure_process_mutable,
     require_activity_access,
 )
@@ -34,6 +28,14 @@ from pivma.core.services.catalog.collection_templates import lock_template_row
 from pivma.core.services.execution.results import MAX_RESULT_ROWS
 from pivma.core.services.notifications import alerts
 from pivma.core.services.samples.definition import active_laboratories
+from pivma.core.workflow import laboratory
+from pivma.core.workflow.definition import SAMPLE_DEFINITION_ACTIVITY_TYPE
+from pivma.core.workflow.engine import (
+    advance_from,
+    complete_run,
+    lock_process,
+    open_activity,
+)
 from pivma.infra.db.models import (
     ActivityDependency,
     ActivityInstance,
@@ -202,7 +204,7 @@ async def _sample_pending(
     participants = [
         lab.id for lab in await active_laboratories(session, process_id)
     ]
-    with_codes = await _frozen_laboratory_ids(session, process_id)
+    with_codes = await laboratory.frozen_laboratory_ids(session, process_id)
     missing = [i for i in participants if i not in with_codes]
     orphan = [i for i in with_codes if i not in participants]
     refs = await laboratory_refs(session, missing + orphan)
@@ -481,7 +483,7 @@ async def _approve(
     phase = await session.get(Phase, act.phase_id)
     phase.status = 'COMPLETED'
     phase.set_update_audit(user_id)
-    await _advance_dependent_activities(session, process, act, user_id)
+    await advance_from(session, process, act, actor_id=user_id)
 
 
 async def _reject(  # noqa: PLR0913, PLR0917
@@ -503,12 +505,12 @@ async def _reject(  # noqa: PLR0913, PLR0917
     reopened = []
     for item in rejected_points:
         point = by_key[item['activity_key']]
-        run = await _activate_activity(
+        run = await open_activity(
             session,
             point,
-            templates[point.key],
-            user_id,
             reason=item['reason'],
+            actor_id=user_id,
+            a_data=templates[point.key],
         )
         _event(
             session,
@@ -546,7 +548,7 @@ async def execute_structure_decision(  # noqa: PLR0913, PLR0917
     """
     act = await _approval(session, process_id)
     await require_activity_access(session, user_id, act, 'edit')
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     if process.collection_template_id is not None:
         # Trava o template antes de calcular as pendências: nenhum mínimo
@@ -585,7 +587,7 @@ async def execute_structure_decision(  # noqa: PLR0913, PLR0917
     )
     decision.set_creation_audit(user_id)
     session.add(decision)
-    await _complete_activity_run(session, run, act, user_id)
+    await complete_run(session, run, act, actor_id=user_id)
     process.set_update_audit(user_id)
 
     context = {'decision_id': str(decision.id), 'justification': justification}

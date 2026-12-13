@@ -15,8 +15,8 @@ from pivma.core.bootstrap.templates import (
 )
 from pivma.core.process_engine import (
     instantiate_process,
-    validate_execution_scopes,
 )
+from pivma.core.workflow.definition import validate_execution_scopes
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

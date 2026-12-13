@@ -17,12 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
 from pivma.core.access.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.process_engine import _lock_process  # noqa: PLC2701
 from pivma.core.services.governance.invites import hash_invite_token
 from pivma.core.services.governance.participants import (
     create_assignment,
     snapshot_laboratory_designations,
 )
+from pivma.core.workflow.engine import lock_process
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -580,7 +580,7 @@ def _assert_closing_refuses(engine, client, ctx, request):
 
     async def close_while_requesting():
         async with AsyncSession(engine) as session:
-            process = await _lock_process(session, ctx.process_id)
+            process = await lock_process(session, ctx.process_id)
             requesting = asyncio.create_task(
                 asyncio.to_thread(request, client)
             )

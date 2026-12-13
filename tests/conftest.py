@@ -22,10 +22,17 @@ os.environ.setdefault('AI_PROVIDER', 'fake')
 
 from pivma.app import app
 from pivma.core.access.security import create_access_token
+from pivma.core.services import register_workflow
 from pivma.infra.db.base import table_registry
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
 from tests.factories.user_factory import UserFactory
+
+
+@pytest.fixture(autouse=True)
+def workflow_registry():
+    """Handlers e alertas do workflow, como no `lifespan` do app."""
+    register_workflow()
 
 
 @pytest.fixture(scope='session')

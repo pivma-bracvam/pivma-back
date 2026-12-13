@@ -34,19 +34,15 @@ from pivma.core.errors import (
     ConflictError,
     NotFoundError,
 )
-from pivma.core.process_engine import (  # noqa: PLC2701
-    _complete_activity_run,
-    _compute_activity_due_date,
-    _current_laboratory_run,
-    _finish_laboratory_run,
-    _lock_process,
-    _template_activity_data,
+from pivma.core.process_engine import (
     ensure_process_mutable,
     require_activity_access,
-    utc_now,
-    waive_laboratory,
 )
 from pivma.core.references import laboratory_refs, user_refs
+from pivma.core.services.execution.laboratory_runs import (
+    finish_laboratory_run,
+    waive_laboratory,
+)
 from pivma.core.services.notifications import alerts
 from pivma.core.services.notifications.preferences import (
     BENCH,
@@ -64,6 +60,12 @@ from pivma.core.services.samples.definition import (
     unique_code,
     vial_spec,
 )
+from pivma.core.workflow import laboratory
+from pivma.core.workflow.definition import (
+    compute_activity_due_date,
+    template_activity_data,
+)
+from pivma.core.workflow.engine import complete_run, lock_process, utc_now
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -464,12 +466,12 @@ async def _close_lot_if_complete(  # noqa: PLR0913, PLR0917
     user_id: UUID,
 ) -> bool:
     """Conclui a execução do laboratório quando o lote fecha (R3)."""
-    run = await _current_laboratory_run(session, act.id, laboratory_id)
+    run = await laboratory.current_run(session, act.id, laboratory_id)
     if run is None or run.status != 'IN_PROGRESS':
         return False
     if not await _lot_complete(session, process.id, laboratory_id):
         return False
-    await _finish_laboratory_run(session, process, act, run, user_id)
+    await finish_laboratory_run(session, process, act, run, user_id)
     return True
 
 
@@ -490,7 +492,7 @@ async def _pending_vial(
     if not rows or rows[0][0].deleted_at is not None:
         raise NotFoundError(VIAL_NOT_FOUND)
     vial, receipt, _ = rows[0]
-    run = await _current_laboratory_run(session, act.id, vial.laboratory_id)
+    run = await laboratory.current_run(session, act.id, vial.laboratory_id)
     if run is None or run.status != 'IN_PROGRESS':
         raise SampleConflictError(
             'invalid_transition',
@@ -565,7 +567,7 @@ async def register_receipt(  # noqa: PLR0913, PLR0917
     act, laboratories = await _receipt_access(
         session, process_id, user_id, 'edit'
     )
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     vial, run, substance = await _pending_vial(
         session, process_id, act, laboratories, code
@@ -682,13 +684,13 @@ async def _open_resolution_run(
     run.set_creation_audit(user_id)
     session.add(run)
     await session.flush()
-    a_data = await _template_activity_data(session, process.id, act.key)
+    a_data = await template_activity_data(session, process.id, act.key)
     task = Task(
         activity_run_id=run.id,
         title=act.name,
         assigned_role=SAMPLE_SELECTION_GROUP,
         status='READY',
-        due_date=_compute_activity_due_date(
+        due_date=compute_activity_due_date(
             run_started_at=run.started_at, sla_hours=a_data.get('sla_hours')
         ),
     )
@@ -1157,7 +1159,7 @@ async def decide_nonconformity(  # noqa: PLR0913, PLR0917
 ) -> dict[str, Any]:
     """Decisão do Grupo de Seleção sobre um frasco (FR-032 a FR-036)."""
     act = await _resolution_access(session, process_id, user_id)
-    process = await _lock_process(session, process_id)
+    process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     item = await session.scalar(
         select(SampleReceiptNonconformity)
@@ -1206,7 +1208,7 @@ async def decide_nonconformity(  # noqa: PLR0913, PLR0917
             session, process, receipt_act, item.laboratory_id, user_id
         )
     if not await _has_open_nonconformity(session, process_id):
-        await _complete_activity_run(session, run, act, user_id)
+        await complete_run(session, run, act, actor_id=user_id)
     # Antes do e-mail, que retorna cedo sem canal configurado (FR-007).
     # O e-mail e o alert vão ao laboratório de `decided`, um só.
     emails, wants = await _laboratory_recipients(
@@ -1239,13 +1241,13 @@ async def add_photo(  # noqa: PLR0913, PLR0917
     act, laboratories = await _receipt_access(
         session, process_id, user_id, 'edit'
     )
-    await _lock_process(session, process_id)
+    await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     rows = await _vial_rows(session, process_id, laboratories, code)
     if not rows or rows[0][1] is None:
         raise NotFoundError(VIAL_NOT_FOUND)
     vial, receipt, _ = rows[0]
-    run = await _current_laboratory_run(session, act.id, vial.laboratory_id)
+    run = await laboratory.current_run(session, act.id, vial.laboratory_id)
     if run is None or run.status != 'IN_PROGRESS':
         raise SampleConflictError(
             'invalid_transition',

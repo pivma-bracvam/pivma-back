@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -11,8 +12,8 @@ from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.errors import ValidationError
 from pivma.core.process_engine import (
     _prune_evaluation_assignments,
-    validate_execution_scopes,
 )
+from pivma.core.workflow.definition import validate_execution_scopes
 from pivma.infra.db.models import (
     FormField,
     FormTemplate,
@@ -299,8 +300,23 @@ async def sync_template_from_dict(
     return process_template, version, synced_forms
 
 
+TEMPLATES_DIR = Path(__file__).parent / 'data' / 'templates'
+
+
+@cache
+def bundled_templates() -> tuple[dict[str, Any], ...]:
+    """Os YAMLs de template versionados, lidos uma vez por processo.
+
+    Só para leitura: `bootstrap_all_templates` relê os arquivos.
+    """
+    return tuple(
+        load_yaml_template(yaml_file)
+        for yaml_file in sorted(TEMPLATES_DIR.glob('*.yaml'))
+    )
+
+
 async def bootstrap_all_templates(session: AsyncSession) -> None:
-    templates_dir = Path(__file__).parent / 'data' / 'templates'
+    templates_dir = TEMPLATES_DIR
     if not templates_dir.exists():
         return
 

@@ -13,11 +13,10 @@ from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.process_engine import (
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
     instantiate_process,
 )
 from pivma.core.services.governance.participants import create_assignment
+from pivma.core.workflow.engine import advance_from, complete_run
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -86,6 +85,9 @@ async def _approved_process(session, template_key):
             )
         )
         if run is None:
+            # A triagem ainda está bloqueada: o teste a abre antes de
+            # concluir, como faria o envio da submissão.
+            act.status = 'IN_PROGRESS'
             run = ActivityRun(
                 activity_instance_id=act.id,
                 run_number=1,
@@ -94,8 +96,8 @@ async def _approved_process(session, template_key):
             )
             session.add(run)
             await session.flush()
-        await _complete_activity_run(session, run, act, creator.id)
-    await _advance_dependent_activities(session, process, act, creator.id)
+        await complete_run(session, run, act, actor_id=creator.id)
+    await advance_from(session, process, act, actor_id=creator.id)
     await session.commit()
     return process, creator
 

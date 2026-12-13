@@ -44,6 +44,8 @@
 
 - Q: O feedback da pré-avaliação em processo encerrado continua respondendo 500? → A: Não. A etapa 4 trata o erro, que antes escapava sem tratamento, e a rota passa a responder `409 invalid_transition`, como as outras escritas em processo encerrado. O OpenAPI não muda, porque o 500 não estava documentado. Decidido pelo usuário.
 - Q: A Etapa 5 tira as consultas de todos os routers? → A: Não. Tira só as dos cinco routers da T035 (`users`, `rbac`, `auth`, `institutional` e `tasks`). A Etapa 6 cria os serviços `processes`, `forms`, `process_templates` e `laboratory_runs` ao desmontar o `process_engine.py`; nela saem as consultas desses routers, de `participants` e de `collection_templates`. O teste de estrutura lista os routers que ainda consultam o banco, e a lista fica vazia na Etapa 6. Decidido pelo usuário.
+- Q: Como o workflow cria o alerta de tarefa aberta sem importar `core/services`? → A: Por uma porta registrada. O workflow define o Protocol `WorkflowNotifier` (`task_opened`); o serviço de alertas o implementa, e `core/services/__init__.py` o entrega junto com `ACTIVITY_HANDLERS`. Os alertas de execução de laboratório dispensada e concluída saem do motor para os serviços que o chamam. Decidido pelo usuário.
+- Q: Onde os handlers e a porta de alertas são registrados? → A: No `lifespan` de `app.py`, como diz o research R2, e numa fixture autouse em `tests/conftest.py` para os testes que chamam serviços sem subir o app. A pré-avaliação roda em `BackgroundTasks`, dentro do processo da API, e usa o mesmo registro. Abrir uma atividade sem registro falha com erro claro. Decidido pelo usuário.
 
 ## User Scenarios & Testing *(mandatory)*
 

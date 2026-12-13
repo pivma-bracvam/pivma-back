@@ -15,8 +15,6 @@ from pivma.api.errors import http_error
 from pivma.core.access.authorization import is_process_manager
 from pivma.core.process_engine import (
     process_visibility_clause,
-    reopen_laboratory_run,
-    waive_laboratory,
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.schemas.common import PhaseRef
@@ -25,6 +23,10 @@ from pivma.core.schemas.execution import (
     LaboratoryRunReopenRequest,
     LaboratoryWaiverCreate,
     LaboratoryWaiverPublic,
+)
+from pivma.core.services.execution.laboratory_runs import (
+    reopen_laboratory_run,
+    waive_laboratory,
 )
 from pivma.infra.db.models import ActivityInstance, Phase, ProcessInstance
 

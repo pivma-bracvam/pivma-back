@@ -141,26 +141,27 @@
 
 ### Testes (antes da implementação)
 
-- [ ] T038 [US3] Jornada de US3 em `tests/integration/journeys/etapa_1_submissao_triagem/test_workflow_transitions_journey.py`: o proponente envia, a IA devolve, o proponente contesta (revisão direta), a triagem pede ajustes, o proponente reenvia e a triagem aprova. Em cada passo, o andamento (`GET /processes/{id}/progress`) e as tarefas mostram o mesmo que hoje.
+- [x] T038 [US3] Jornada de US3 em `tests/integration/journeys/etapa_1_submissao_triagem/test_workflow_transitions_journey.py`: o proponente envia, a IA devolve, o proponente contesta (revisão direta), a triagem pede ajustes, o proponente reenvia e a triagem aprova. Em cada passo, o andamento (`GET /processes/{id}/progress`) e as tarefas mostram o mesmo que hoje.
 - [ ] T039 [US3] Caracterização em `tests/integration/core/test_status_writes_characterization.py`: para cada escrita de status listada em [data-model.md](data-model.md), um cenário pela API grava a transição de origem e destino observada em `develop`. As transições observadas viram a tabela de `states.py`.
-- [ ] T039a [P] [US3] Caracterização em `tests/api/routers/test_process_closure_progress.py`: depois da rejeição na triagem, `GET /processes/{id}/progress` devolve os status de fases e atividades de hoje ([data-model.md](data-model.md#api-pública-do-workflow)).
-- [ ] T039b [P] [US3] No mesmo arquivo: o mesmo para a desistência do proponente.
-- [ ] T039c [P] [US3] No mesmo arquivo: o mesmo para a deliberação final, incluindo a atividade `BLOCKED` que não abriu.
-- [ ] T040 [P] [US3] Testes unitários em `tests/unit/core/workflow/test_states.py`: cada transição da tabela é aceita; uma transição fora dela (ex.: atividade `COMPLETED` → `CANCELLED`) levanta erro de domínio e não muda nada.
-- [ ] T041 [P] [US3] Teste em `tests/unit/core/workflow/test_handler_registry.py`: um template com `activity_type` sem handler faz a inicialização falhar com a mensagem que nomeia template, atividade e tipo.
+- [x] T039a [P] [US3] Caracterização em `tests/api/routers/test_process_closure_progress.py`: depois da rejeição na triagem, `GET /processes/{id}/progress` devolve os status de fases e atividades de hoje ([data-model.md](data-model.md#api-pública-do-workflow)).
+- [x] T039b [P] [US3] No mesmo arquivo: o mesmo para a desistência do proponente.
+- [x] T039c [P] [US3] No mesmo arquivo: o mesmo para a deliberação final, incluindo a atividade `BLOCKED` que não abriu.
+- [x] T040 [P] [US3] Testes unitários em `tests/unit/core/workflow/test_states.py`: cada transição da tabela é aceita; uma transição fora dela (ex.: atividade `COMPLETED` → `CANCELLED`) levanta erro de domínio e não muda nada.
+- [x] T041 [P] [US3] Teste em `tests/unit/core/workflow/test_handler_registry.py`: um template com `activity_type` sem handler faz a inicialização falhar com a mensagem que nomeia template, atividade e tipo.
 - [ ] T042 [P] [US3] Teste de migração em `tests/integration/migrations/test_activity_type_migration.py`: um processo criado antes da M1 fica com `submission` e `triage` e continua o fluxo de onde estava; o `downgrade` volta para `form`.
 - [ ] T043 [P] [US3] Teste de migração em `tests/integration/migrations/test_status_check_migration.py`: um valor fora da tabela faz a M2 falhar com a contagem por valor; depois da M2, gravar um status inválido direto no banco é recusado.
-- [ ] T044 [P] [US3] Confirmar que os testes de concorrência (`tests/api/routers/*concurrency*`) passam sem mudança: a liberação do dependente trava a linha antes de conferir as dependências (Spec 042 R12).
+- [x] T044 [P] [US3] Confirmar que os testes de concorrência (`tests/api/routers/*concurrency*`) passam sem mudança: a liberação do dependente trava a linha antes de conferir as dependências (Spec 042 R12).
 
 ### Implementação
 
-- [ ] T045 [US3] Criar `core/workflow/states.py` com os enums e as tabelas de [data-model.md](data-model.md), ajustadas pela caracterização de T039.
-- [ ] T046 [US3] Criar `core/workflow/handlers.py` (`ActivityHandler`, `opened_by_event`) e `core/workflow/definition.py` (leitura e validação dos templates, prazo, cargo, `validate_execution_scopes`, conferência dos handlers).
-- [ ] T047 [US3] Criar `core/workflow/dependencies.py` e `core/workflow/engine.py` com a API pública de [data-model.md](data-model.md#api-pública-do-workflow), movendo o código de `process_engine.py` e preservando travas e eventos de auditoria.
-- [ ] T048 [US3] Criar `core/workflow/laboratory.py` com as execuções por laboratório de `process_engine.py`; os casos de uso com permissão vão para `core/services/execution/laboratory_runs.py`.
-- [ ] T049 [US3] Montar `ACTIVITY_HANDLERS` em `core/services/__init__.py` com os 14 tipos de [data-model.md](data-model.md#handler) e entregá-lo ao workflow no `lifespan` de `app.py`.
+- [x] T045 [US3] Criar `core/workflow/states.py` com os enums e as tabelas de [data-model.md](data-model.md), ajustadas pela caracterização de T039.
+- [x] T046 [US3] Criar `core/workflow/handlers.py` (`ActivityHandler`, `opened_by_event`) e `core/workflow/definition.py` (leitura e validação dos templates, prazo, cargo, `validate_execution_scopes`, conferência dos handlers).
+- [x] T047 [US3] Criar `core/workflow/dependencies.py` e `core/workflow/engine.py` com a API pública de [data-model.md](data-model.md#api-pública-do-workflow), movendo o código de `process_engine.py` e preservando travas e eventos de auditoria.
+- [x] T048 [US3] Criar `core/workflow/laboratory.py` com as execuções por laboratório de `process_engine.py`; os casos de uso com permissão vão para `core/services/execution/laboratory_runs.py`.
+- [x] T049 [US3] Montar `ACTIVITY_HANDLERS` em `core/services/__init__.py` com os 14 tipos de [data-model.md](data-model.md#handler) e entregá-lo ao workflow no `lifespan` de `app.py`.
 - [ ] T050 [US3] Migração M1 (`activity_type` da submissão e da triagem) e os cinco YAMLs com os tipos novos e versão nova.
 - [ ] T051 [US3] Levantar os valores de status das colunas da M2 no código e no preview ([quickstart.md](quickstart.md)); registrar a lista na mensagem do commit; migração M2 com a conferência prévia; `CheckConstraint` correspondentes nos modelos.
+- [ ] T059a [US2] Levar as consultas de `api/routers/processes/{processes,forms}.py`, `catalog/{process_templates,collection_templates}.py`, `execution/laboratory_runs.py` e `governance/participants.py` para os serviços do grupo e esvaziar `ROUTERS_WITH_QUERIES` em `tests/unit/test_project_structure.py` (Clarifications de 2026-12-13).
 
 **Checkpoint**: T038 a T044 verdes; suíte e snapshot iguais.
 
@@ -181,7 +182,6 @@
 - [ ] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`, cada um com o seu `outcome`. T039a a T039c passam sem mudança.
 - [ ] T058 [US3] Abertura da resolução de recebimento com `open_activity` em `core/services/samples/receipt.py`.
 - [ ] T059 [US3] Distribuir o restante de `process_engine.py` conforme o [plano](plan.md#desmonte-de-coreprocess_enginepy) e apagar o arquivo.
-- [ ] T059a [US2] Levar as consultas de `api/routers/processes/{processes,forms}.py`, `catalog/{process_templates,collection_templates}.py`, `execution/laboratory_runs.py` e `governance/participants.py` para os serviços do grupo e esvaziar `ROUTERS_WITH_QUERIES` em `tests/unit/test_project_structure.py` (Clarifications de 2026-12-13).
 - [ ] T060 [US5] Remover os `noqa: PLC2701` restantes trocando cada import privado por uma função pública; ligar `PLC2701` sem exceção e o `import-linter` em modo bloqueante no `poe lint`, sem os parênteses das camadas opcionais; no workflow do CI, instalar o projeto (tirar `--no-root`) para o `import-linter` achar o pacote `pivma`.
 - [ ] T061 [US2] Esvaziar a lista de pacotes não migrados em `tests/unit/test_project_structure.py` e adicionar o limite de 1.500 linhas por arquivo (SC-005).
 - [ ] T062 [US3] Atualizar `manual/explicacao/modelo-de-processo.md` e `manual/referencia/estados.md` com a tabela de transições e a regra de handler por `activity_type`.
