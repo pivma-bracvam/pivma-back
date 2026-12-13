@@ -3,8 +3,8 @@ from datetime import datetime
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.database.models import User
 from pivma.core.security import hash_password
+from pivma.infra.db.models import User
 
 
 @pytest.mark.asyncio

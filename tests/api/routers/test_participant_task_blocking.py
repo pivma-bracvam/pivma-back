@@ -12,7 +12,8 @@ from pivma.core.authorization import (
     PROCESS_PARTICIPANTS_MANAGE,
     TRIAGE_REVIEW,
 )
-from pivma.core.database.models import (
+from pivma.core.security import create_access_token
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     AuditEvent,
@@ -21,8 +22,7 @@ from pivma.core.database.models import (
     Permission,
     UserAccessProfile,
 )
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
 

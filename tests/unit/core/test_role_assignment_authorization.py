@@ -9,7 +9,7 @@ from pivma.core.authorization import (
     PROCESS_PARTICIPANTS_MANAGE,
     can_manage_role_assignment,
 )
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,

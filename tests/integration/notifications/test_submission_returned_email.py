@@ -7,7 +7,8 @@ from uuid import UUID
 import pytest
 from sqlalchemy import func, select, text
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import open_return_review
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
@@ -16,13 +17,12 @@ from pivma.core.database.models import (
     Notification,
     Task,
 )
-from pivma.core.process_engine import open_return_review
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     PermanentDeliveryError,
 )
-from pivma.notifications.crypto import decrypt_payload
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.crypto import decrypt_payload
+from pivma.infra.notifications.worker import process_next
 from tests.ai_eval_helpers import NON_COMPLIANT_STATEMENT
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_return_review import (

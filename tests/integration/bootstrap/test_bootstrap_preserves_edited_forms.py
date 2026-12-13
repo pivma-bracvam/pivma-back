@@ -10,14 +10,14 @@ from sqlalchemy import select
 
 from pivma import bootstrap_process_templates
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
+from pivma.core.process_engine import update_form_template_definition
+from pivma.infra.db.models import (
     EvaluationAssignment,
     FormField,
     FormTemplate,
     ProcessTemplate,
     ProcessTemplateVersion,
 )
-from pivma.core.process_engine import update_form_template_definition
 from tests.factories.evaluation_factory import EvaluationDefinitionFactory
 
 TEMPLATE = 'pre_validated_method'

@@ -11,9 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from pivma.core import participant_service
-from pivma.core.database.models import Assignment
 from pivma.core.participant_service import create_assignment
 from pivma.core.process_engine import ConflictError
+from pivma.infra.db.models import Assignment
 from tests.factories import AssignmentFactory
 from tests.integration.database.test_participant_constraints import (
     create_process,

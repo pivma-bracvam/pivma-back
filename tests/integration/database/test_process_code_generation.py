@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core import process_engine
-from pivma.core.database.models import (
+from pivma.core.process_engine import instantiate_process
+from pivma.infra.db.models import (
     ActivityRun,
     Alert,
     Assignment,
@@ -20,7 +21,6 @@ from pivma.core.database.models import (
     ProcessTemplateVersion,
     User,
 )
-from pivma.core.process_engine import instantiate_process
 from tests.factories.user_factory import UserFactory
 
 # 12h UTC: o mesmo ano em UTC e em Brasília.

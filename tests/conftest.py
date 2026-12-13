@@ -21,10 +21,10 @@ os.environ.setdefault('AUTH_ALLOWED_ORIGINS', '["https://testserver"]')
 os.environ.setdefault('AI_PROVIDER', 'fake')
 
 from pivma import app
-from pivma.core.database import get_session
-from pivma.core.database.models import table_registry
 from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.db.models import table_registry
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings
 from tests.factories.user_factory import UserFactory
 
 
@@ -118,7 +118,7 @@ async def _make_rbac_user(session, *, system_key, name, codes):
     Um perfil de sistema existe uma vez só: se já houver, ganha as permissões
     que faltam.
     """
-    from pivma.core.database.models import (  # noqa: PLC0415
+    from pivma.infra.db.models import (  # noqa: PLC0415
         AccessProfile,
         AccessProfilePermission,
         Permission,
@@ -209,8 +209,8 @@ async def non_triage_user(session):
 def fake_provider():
     """Injeta o provedor fake determinístico no app (Spec 013)."""
     from pivma import app  # noqa: PLC0415
-    from pivma.ai.provider import FakeModelProvider  # noqa: PLC0415
     from pivma.dependencies import get_model_provider  # noqa: PLC0415
+    from pivma.infra.ai.provider import FakeModelProvider  # noqa: PLC0415
 
     provider = FakeModelProvider()
     app.dependency_overrides[get_model_provider] = lambda: provider
@@ -278,7 +278,7 @@ def email_settings(**overrides):
 @pytest.fixture
 def use_settings():
     """Troca as `Settings` injetadas na API; devolve a função de troca."""
-    from pivma.core.settings import get_settings  # noqa: PLC0415
+    from pivma.infra.settings import get_settings  # noqa: PLC0415
 
     def _use(settings):
         app.dependency_overrides[get_settings] = lambda: settings

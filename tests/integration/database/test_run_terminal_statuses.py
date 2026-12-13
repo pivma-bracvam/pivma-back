@@ -8,15 +8,15 @@ o processo é cancelado ou excluído; só as em andamento ou bloqueadas viram
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    _cancel_pending_children,  # noqa: PLC2701
+    delete_process,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessInstance,
     Task,
-)
-from pivma.core.process_engine import (
-    _cancel_pending_children,  # noqa: PLC2701
-    delete_process,
 )
 from tests.factories.sample_factory import sample_process
 

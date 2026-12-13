@@ -15,11 +15,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma import app
-from pivma.core.database import get_session
-from pivma.core.database.models import Notification, PasswordResetToken, User
 from pivma.core.security import verify_password
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.worker import process_next
+from pivma.infra.db.models import Notification, PasswordResetToken, User
+from pivma.infra.db.session import get_session
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_password_reset import (
     RESET_URL_PREFIX,
     RESET_URL_TEMPLATE,

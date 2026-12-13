@@ -17,14 +17,6 @@ from pivma.core.authorization import (
     ensure_administrator_remains,
     has_permission,
 )
-from pivma.core.database import get_session
-from pivma.core.database.models import (
-    AccessProfile,
-    Assignment,
-    ProcessInstance,
-    User,
-    UserAccessProfile,
-)
 from pivma.core.errors import api_error
 from pivma.core.listing import (
     PageQuery,
@@ -40,6 +32,14 @@ from pivma.dependencies import (
     lock_accounts,
     require_permission,
 )
+from pivma.infra.db.models import (
+    AccessProfile,
+    Assignment,
+    ProcessInstance,
+    User,
+    UserAccessProfile,
+)
+from pivma.infra.db.session import get_session
 from pivma.schemas import (
     AdminUser,
     GlobalProfileAssignment,

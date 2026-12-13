@@ -15,32 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from pivma.ai.consolidation import EvaluatedCriterion, consolidate
-from pivma.ai.evaluation_pipeline import (
-    PipelineCriterion,
-    PipelineItem,
-    PipelineRequest,
-    run_evaluation_pipeline,
-)
-from pivma.ai.provider import get_model_provider
 from pivma.core import alert_service
 from pivma.core.authorization import has_current_conflict
-from pivma.core.database import engine
-from pivma.core.database.models import (
-    ActivityInstance,
-    Artifact,
-    AuditEvent,
-    DirectReviewRequest,
-    EvaluationAssignment,
-    EvaluationCriterion,
-    EvaluationRun,
-    EvaluationRunItem,
-    EvaluationVersion,
-    FormInstance,
-    FormTemplate,
-    ProcessInstance,
-    ReviewerFeedback,
-)
 from pivma.core.process_engine import (
     RETURN_SOURCE_AI,
     STATUS_ARCHIVED,
@@ -56,7 +32,31 @@ from pivma.core.process_engine import (
     ensure_process_mutable,
     open_return_review,
 )
-from pivma.core.settings import Settings
+from pivma.infra.ai.consolidation import EvaluatedCriterion, consolidate
+from pivma.infra.ai.pipeline import (
+    PipelineCriterion,
+    PipelineItem,
+    PipelineRequest,
+    run_evaluation_pipeline,
+)
+from pivma.infra.ai.provider import get_model_provider
+from pivma.infra.db.models import (
+    ActivityInstance,
+    Artifact,
+    AuditEvent,
+    DirectReviewRequest,
+    EvaluationAssignment,
+    EvaluationCriterion,
+    EvaluationRun,
+    EvaluationRunItem,
+    EvaluationVersion,
+    FormInstance,
+    FormTemplate,
+    ProcessInstance,
+    ReviewerFeedback,
+)
+from pivma.infra.db.session import engine
+from pivma.infra.settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -954,7 +954,7 @@ async def _ensure_process_open(
 async def _close_open_submission_run(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> None:
-    from pivma.core.database.models import ActivityRun  # noqa: PLC0415
+    from pivma.infra.db.models import ActivityRun  # noqa: PLC0415
 
     open_run = await session.scalar(
         select(ActivityRun)

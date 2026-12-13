@@ -6,7 +6,7 @@ import pytest
 import pytest_asyncio
 
 from pivma.core.authorization import INSTITUTIONAL_READ, RBAC_READ, USERS_READ
-from pivma.core.database.models import InstitutionalChange, RbacChange
+from pivma.infra.db.models import InstitutionalChange, RbacChange
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user
 from tests.factories.institutional_factory import (

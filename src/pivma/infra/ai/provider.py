@@ -15,12 +15,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from pivma.ai.schemas import (
+from pivma.infra.ai.schemas import (
     CriterionVerdict,
     SuggestedCriteria,
     SuggestedCriterion,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 ModelLayer = Literal['extraction', 'fast', 'reasoning', 'none']
 TargetKind = Literal['text', 'document', 'image']

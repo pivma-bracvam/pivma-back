@@ -9,13 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from pivma.core.adhoc_evaluation_service import may_receive_profile
 from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     RbacChange,
     User,
     UserAccessProfile,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 
 async def bootstrap_administrator(

@@ -9,7 +9,7 @@ from pivma.core.authorization import (
     effective_assignment_clause,
     has_active_laboratory_affiliation,
 )
-from pivma.core.database.models import Assignment
+from pivma.infra.db.models import Assignment
 from tests.factories import (
     AssignmentFactory,
     InstitutionFactory,

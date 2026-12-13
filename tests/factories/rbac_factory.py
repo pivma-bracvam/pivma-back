@@ -1,6 +1,6 @@
 import factory
 
-from pivma.core.database.models import AccessProfile, UserAccessProfile
+from pivma.infra.db.models import AccessProfile, UserAccessProfile
 
 
 class AccessProfileFactory(factory.Factory):

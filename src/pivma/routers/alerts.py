@@ -10,10 +10,10 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from pivma.core import alert_service
-from pivma.core.database.models import Alert
 from pivma.core.errors import http_error
 from pivma.core.listing import PageQuery, PerPageQuery, build_pagination
 from pivma.dependencies import CurrentUser, Session, TrustedOrigin
+from pivma.infra.db.models import Alert
 from pivma.schemas import (
     AlertFilters,
     AlertItem,

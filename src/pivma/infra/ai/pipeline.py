@@ -12,10 +12,10 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
-from pivma.ai.consolidation import EvaluatedCriterion, consolidate
-from pivma.ai.contracts import AIStepExecutionLog, OperationalEventIndex
-from pivma.ai.provider import EvaluationInput, ModelProvider
-from pivma.core.logging import get_ai_logger, get_operational_logger
+from pivma.infra.ai.consolidation import EvaluatedCriterion, consolidate
+from pivma.infra.ai.contracts import AIStepExecutionLog, OperationalEventIndex
+from pivma.infra.ai.provider import EvaluationInput, ModelProvider
+from pivma.infra.logging import get_ai_logger, get_operational_logger
 
 PIPELINE_NAME = 'form_ai_pre_evaluation'
 OPERATION_TYPE = 'FORM_AI_PRE_EVALUATION'

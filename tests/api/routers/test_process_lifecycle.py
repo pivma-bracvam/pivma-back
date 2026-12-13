@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import AuditEvent
+from pivma.infra.db.models import AuditEvent
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory

@@ -17,16 +17,16 @@ from pivma.core.authorization import (
     USERS_MANAGE,
     USERS_READ,
 )
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.core.security import create_access_token, verify_password
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,
     User,
     UserAccessProfile,
 )
-from pivma.core.security import create_access_token, verify_password
-from pivma.core.settings import Settings
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings
 from pivma.routers.users import create_user
 from pivma.schemas import UserSchema
 from tests.factories.user_factory import UserFactory

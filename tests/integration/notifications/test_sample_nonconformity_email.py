@@ -5,9 +5,9 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import Notification, Task
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.worker import process_next
+from pivma.infra.db.models import Notification, Task
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_sample_receipt_router import lab_ready, register
 from tests.factories.alert_factory import alerts_for
 from tests.factories.notification_preference_factory import (

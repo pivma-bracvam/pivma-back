@@ -14,13 +14,22 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from pivma.ai.evaluation_pipeline import (
+from pivma.core.listing import paginate_query
+from pivma.core.process_engine import (
+    FIELD_TARGET_TYPES as _FIELD_TARGET_TYPES,
+)
+from pivma.core.process_engine import (
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
+from pivma.infra.ai.pipeline import (
     PipelineCriterion,
     PipelineRequest,
     run_evaluation_pipeline,
 )
-from pivma.ai.provider import ModelProvider
-from pivma.core.database.models import (
+from pivma.infra.ai.provider import ModelProvider
+from pivma.infra.db.models import (
     EvaluationAssignment,
     EvaluationCriterion,
     EvaluationDefinition,
@@ -30,15 +39,6 @@ from pivma.core.database.models import (
     EvaluationVersion,
     FormTemplate,
     ReviewerFeedback,
-)
-from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (
-    FIELD_TARGET_TYPES as _FIELD_TARGET_TYPES,
-)
-from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
 )
 
 _SLUG_MAX = 80

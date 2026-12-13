@@ -14,7 +14,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     Alert,
     Assignment,
     AuditEvent,
@@ -449,7 +449,7 @@ async def test_resend_and_revoke_without_trusted_origin_are_forbidden(
 async def _notifications_of(session, invite_id):
     from sqlalchemy import select  # noqa: PLC0415
 
-    from pivma.core.database.models import Notification  # noqa: PLC0415
+    from pivma.infra.db.models import Notification  # noqa: PLC0415
 
     return (
         await session.scalars(
@@ -494,8 +494,10 @@ async def test_resend_email_invite_cancels_previous_and_queues_new(
     """US1-2 / FR-013: reenvio cancela o envio anterior e registra outro."""
     from uuid import UUID  # noqa: PLC0415
 
-    from pivma.notifications.channels import FakeEmailChannel  # noqa: PLC0415
-    from pivma.notifications.worker import process_next  # noqa: PLC0415
+    from pivma.infra.notifications.channels import (  # noqa: PLC0415
+        FakeEmailChannel,
+    )
+    from pivma.infra.notifications.worker import process_next  # noqa: PLC0415
 
     process_id, proponente = await _process_in_planning_phase(
         client, session, bracvam_user
@@ -646,8 +648,10 @@ async def test_revoke_email_invite_cancels_pending_delivery(
     client, session, bracvam_user, email_invite_settings
 ):
     """US2-5 / FR-014: revogar cancela o envio; nada sai depois."""
-    from pivma.notifications.channels import FakeEmailChannel  # noqa: PLC0415
-    from pivma.notifications.worker import process_next  # noqa: PLC0415
+    from pivma.infra.notifications.channels import (  # noqa: PLC0415
+        FakeEmailChannel,
+    )
+    from pivma.infra.notifications.worker import process_next  # noqa: PLC0415
 
     process_id, proponente = await _process_in_planning_phase(
         client, session, bracvam_user

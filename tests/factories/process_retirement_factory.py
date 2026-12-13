@@ -5,8 +5,8 @@ from pathlib import Path
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.attachment_service import attachment_relpath
-from pivma.core.database.models import (
+from pivma.core.process_engine import instantiate_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -18,7 +18,7 @@ from pivma.core.database.models import (
     ProcessTemplateVersion,
     User,
 )
-from pivma.core.process_engine import instantiate_process
+from pivma.infra.storage import attachment_relpath
 
 
 class ProcessRetirementFactory:

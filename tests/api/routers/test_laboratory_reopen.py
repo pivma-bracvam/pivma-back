@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.core.database.models import ProcessInstance
+from pivma.infra.db.models import ProcessInstance
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
     all_labs_done,

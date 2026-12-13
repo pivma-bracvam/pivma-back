@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import Decision
+from pivma.infra.db.models import Decision
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_return_review import (
     ORIGIN,

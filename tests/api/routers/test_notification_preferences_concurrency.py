@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma import app
 from pivma.core import alert_service
-from pivma.core.database import get_session
-from pivma.core.database.models import NotificationPreference, User
 from pivma.core.notification_preference_service import change_preferences
+from pivma.infra.db.models import NotificationPreference, User
+from pivma.infra.db.session import get_session
 from tests.api.routers.test_adhoc_evaluation_concurrency import (
     _until_waiting,  # noqa: PLC2701
 )

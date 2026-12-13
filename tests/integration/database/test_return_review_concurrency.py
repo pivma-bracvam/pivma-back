@@ -7,14 +7,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import (
+from pivma.core.return_review_service import decide_return_review
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     AuditEvent,
     DirectReviewRequest,
     ProcessInstance,
 )
-from pivma.core.return_review_service import decide_return_review
 from tests.factories.return_review_factory import (
     committed_return_review,
     count_rows,

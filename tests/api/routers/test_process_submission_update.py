@@ -11,7 +11,7 @@ from pivma.bootstrap_process_templates import (
     bootstrap_all_templates,
     load_yaml_template,
 )
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AuditEvent,
     FormField,
     FormTemplate,

@@ -16,9 +16,9 @@ from sqlalchemy import select
 from pivma import app
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core.authorization import USERS_MANAGE
-from pivma.core.database.models import FormField, FormTemplate
 from pivma.core.invite_service import hash_invite_token
 from pivma.dependencies import get_model_provider
+from pivma.infra.db.models import FormField, FormTemplate
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user
 from tests.factories.invite_factory import InviteFactory

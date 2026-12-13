@@ -9,7 +9,8 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
+from pivma.core.process_engine import instantiate_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -23,7 +24,6 @@ from pivma.core.database.models import (
     StudySubstance,
     Task,
 )
-from pivma.core.process_engine import instantiate_process
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import grant_cargo
 from tests.factories.sample_factory import (

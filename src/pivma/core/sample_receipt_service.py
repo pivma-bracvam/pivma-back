@@ -26,8 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core import alert_service
 from pivma.core.access_matrix import Level, current_access_matrix
 from pivma.core.attachment_service import (
-    attachment_abspath,
-    attachment_relpath,
     store_upload,
     validate_extension,
 )
@@ -36,22 +34,6 @@ from pivma.core.authorization import (
     effective_assignment_clause,
     effective_laboratory_ids,
     user_cargos,
-)
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Artifact,
-    Assignment,
-    AuditEvent,
-    BlindSampleCode,
-    Laboratory,
-    Phase,
-    ProcessInstance,
-    SampleReceipt,
-    SampleReceiptNonconformity,
-    StudySubstance,
-    Task,
-    User,
 )
 from pivma.core.notification_preference_service import (
     BENCH,
@@ -80,13 +62,33 @@ from pivma.core.sample_service import (
     unique_code,
     vial_spec,
 )
-from pivma.core.settings import Settings
-from pivma.notifications import enqueue_notification
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import (
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Artifact,
+    Assignment,
+    AuditEvent,
+    BlindSampleCode,
+    Laboratory,
+    Phase,
+    ProcessInstance,
+    SampleReceipt,
+    SampleReceiptNonconformity,
+    StudySubstance,
+    Task,
+    User,
+)
+from pivma.infra.notifications import enqueue_notification
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.renderers import (
     DEVIATION_LABELS,
     SAMPLE_DECISION_EMAIL,
     SAMPLE_NONCONFORMITY_EMAIL,
+)
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    attachment_abspath,
+    attachment_relpath,
 )
 
 RECEIPT_KEY = 'sample_receipt'

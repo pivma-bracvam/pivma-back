@@ -14,14 +14,14 @@ from fastapi.security import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.ai.provider import ModelProvider
-from pivma.ai.provider import get_model_provider as _build_model_provider
 from pivma.core.authorization import has_permission
-from pivma.core.database import get_session
-from pivma.core.database.models import User
 from pivma.core.errors import api_error
 from pivma.core.security import decode_access_token
-from pivma.core.settings import Settings, get_settings
+from pivma.infra.ai.provider import ModelProvider
+from pivma.infra.ai.provider import get_model_provider as _build_model_provider
+from pivma.infra.db.models import User
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 Session = Annotated[AsyncSession, Depends(get_session)]

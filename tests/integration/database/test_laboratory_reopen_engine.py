@@ -4,7 +4,8 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import ConflictError
+from pivma.infra.db.models import (
     ActivityRun,
     Artifact,
     AuditEvent,
@@ -13,7 +14,6 @@ from pivma.core.database.models import (
     FormInstance,
     FormValue,
 )
-from pivma.core.process_engine import ConflictError
 from tests.factories.laboratory_run_factory import (
     activity,
     all_labs_done,

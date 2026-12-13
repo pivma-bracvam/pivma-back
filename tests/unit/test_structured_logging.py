@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
-from pivma.core.logging import (
+from pivma.infra.logging import (
     get_ai_logger,
     get_operational_logger,
     setup_logging,

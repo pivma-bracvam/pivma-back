@@ -23,24 +23,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.attachment_service import (
-    attachment_abspath,
-    attachment_relpath,
-    remove_file_best_effort,
     store_upload,
     validate_extension,
 )
 from pivma.core.authorization import effective_laboratory_ids
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Artifact,
-    Assignment,
-    AuditEvent,
-    BlindSampleCode,
-    Laboratory,
-    ProcessInstance,
-    StudySubstance,
-)
 from pivma.core.process_engine import (
     AuthorizationError,
     ConflictError,
@@ -52,7 +38,23 @@ from pivma.core.process_engine import (
     require_activity_access,
 )
 from pivma.core.references import laboratory_refs
-from pivma.core.settings import Settings
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Artifact,
+    Assignment,
+    AuditEvent,
+    BlindSampleCode,
+    Laboratory,
+    ProcessInstance,
+    StudySubstance,
+)
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    attachment_abspath,
+    attachment_relpath,
+    remove_file_best_effort,
+)
 
 SAMPLE_ACTIVITY_KEY = 'sample_definition'
 SDS_ARTIFACT_KEY = 'sample_sds'

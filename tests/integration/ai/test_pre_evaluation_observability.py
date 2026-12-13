@@ -8,8 +8,8 @@ e agrupadas por `correlation_id`, no formato atual (sem `verdict` legado).
 import json
 from uuid import uuid4
 
-from pivma.ai.contracts import AIStepExecutionLog
 from pivma.core.log_service import LogQueryService
+from pivma.infra.ai.contracts import AIStepExecutionLog
 
 
 def _line(cid, order):

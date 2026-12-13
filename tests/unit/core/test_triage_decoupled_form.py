@@ -8,10 +8,6 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
-    FormInstance,
-    ProcessTemplateVersion,
-)
 from pivma.core.process_engine import (
     NotFoundError,
     execute_triage_decision,
@@ -20,6 +16,10 @@ from pivma.core.process_engine import (
     instantiate_process,
     save_field_reviews,
     submit_activity_form,
+)
+from pivma.infra.db.models import (
+    FormInstance,
+    ProcessTemplateVersion,
 )
 from tests.conftest import _make_rbac_user
 from tests.factories.submission_factory import submission_values

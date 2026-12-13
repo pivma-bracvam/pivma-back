@@ -9,12 +9,12 @@ from pivma.bootstrap_process_templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )
-from pivma.core.database.models import (
+from pivma.core.process_engine import ValidationError
+from pivma.infra.db.models import (
     ActivityInstance,
     ProcessTemplate,
     ProcessTemplateVersion,
 )
-from pivma.core.process_engine import ValidationError
 from tests.factories.laboratory_run_factory import LAB_RUN_TEMPLATE
 
 

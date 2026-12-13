@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from pivma.core import alert_service
-from pivma.core.database.models import NotificationPreference, User
+from pivma.infra.db.models import NotificationPreference, User
 
 OPTIONAL_CATEGORIES = ('tasks', 'progress', 'bench')
 

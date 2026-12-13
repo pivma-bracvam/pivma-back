@@ -1,8 +1,11 @@
 from fastapi import APIRouter, Query
 
-from pivma.ai.contracts import OperationalEventIndex, PipelineExecutionGroup
 from pivma.core.log_service import log_query_service
 from pivma.dependencies import AdminUser
+from pivma.infra.ai.contracts import (
+    OperationalEventIndex,
+    PipelineExecutionGroup,
+)
 
 router = APIRouter(prefix='/admin/logs', tags=['Admin Observability'])
 

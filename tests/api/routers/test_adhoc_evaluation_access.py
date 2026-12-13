@@ -23,7 +23,7 @@ from pivma.core.authorization import (
     TRIAGE_REVIEW,
     effective_permission_codes,
 )
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     AdhocOpinion,

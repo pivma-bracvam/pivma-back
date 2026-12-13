@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.bootstrap_process_templates import sync_template_from_dict
 from pivma.core import pre_evaluation_service
-from pivma.core.database.models import EvaluationAssignment, ProcessInstance
 from pivma.core.process_engine import (
     RETURN_SOURCE_TRIAGE,
     ConflictError,
@@ -23,6 +22,7 @@ from pivma.core.process_engine import (
     open_return_review,
     submit_activity_form,
 )
+from pivma.infra.db.models import EvaluationAssignment, ProcessInstance
 from tests.ai_eval_helpers import NON_COMPLIANT_STATEMENT
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,

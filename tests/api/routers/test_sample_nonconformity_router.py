@@ -5,7 +5,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import ActivityRun, Task
+from pivma.infra.db.models import ActivityRun, Task
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_sample_receipt_router import (
     lab_ready,

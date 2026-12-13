@@ -11,7 +11,6 @@ from http import HTTPStatus
 
 from fastapi import APIRouter, HTTPException
 
-from pivma.core.database.models import ProcessInstance
 from pivma.core.errors import api_error
 from pivma.core.invite_service import (
     accept_invite,
@@ -22,6 +21,7 @@ from pivma.core.invite_service import (
 )
 from pivma.core.process_engine import ConflictError, NotFoundError
 from pivma.dependencies import CurrentUser, Session, TrustedOrigin
+from pivma.infra.db.models import ProcessInstance
 from pivma.schemas import InviteAcceptResponse, InvitePreview, InvitePublic
 
 router = APIRouter(prefix='/invites', tags=['Role Assignment Invites'])

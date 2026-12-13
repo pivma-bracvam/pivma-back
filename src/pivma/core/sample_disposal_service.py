@@ -21,21 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.attachment_service import (
     AttachmentError,
-    attachment_abspath,
-    attachment_relpath,
-    remove_file_best_effort,
     store_upload,
     validate_extension,
-)
-from pivma.core.database.models import (
-    ActivityRun,
-    Artifact,
-    AuditEvent,
-    BlindSampleCode,
-    SampleDisposal,
-    SampleDisposalItem,
-    SampleReceipt,
-    StudySubstance,
 )
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
@@ -59,7 +46,22 @@ from pivma.core.results_service import (
     stored_artifact,
 )
 from pivma.core.sample_service import SampleValidationError
-from pivma.core.settings import Settings
+from pivma.infra.db.models import (
+    ActivityRun,
+    Artifact,
+    AuditEvent,
+    BlindSampleCode,
+    SampleDisposal,
+    SampleDisposalItem,
+    SampleReceipt,
+    StudySubstance,
+)
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    attachment_abspath,
+    attachment_relpath,
+    remove_file_best_effort,
+)
 from pivma.schemas import SampleDisposalSubmit
 
 DISPOSAL_KEY = 'sample_disposal'

@@ -8,8 +8,8 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma import app
-from pivma.core.database import get_session
-from pivma.core.database.models import User
+from pivma.infra.db.models import User
+from pivma.infra.db.session import get_session
 
 
 @pytest.mark.parametrize('conflict_field', ['username', 'email'])

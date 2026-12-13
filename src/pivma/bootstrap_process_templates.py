@@ -8,18 +8,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from pivma.core.access_matrix import current_access_matrix
-from pivma.core.database.models import (
-    FormField,
-    FormTemplate,
-    ProcessTemplate,
-    ProcessTemplateVersion,
-)
 from pivma.core.process_engine import (
     ValidationError,
     _prune_evaluation_assignments,
     validate_execution_scopes,
 )
-from pivma.core.settings import get_settings
+from pivma.infra.db.models import (
+    FormField,
+    FormTemplate,
+    ProcessTemplate,
+    ProcessTemplateVersion,
+)
+from pivma.infra.settings import get_settings
 
 
 def load_yaml_template(file_path: Path | str) -> dict[str, Any]:

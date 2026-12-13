@@ -13,7 +13,7 @@ from pivma.core.collection_template_service import (
     CSV_MEDIA_TYPE,
     XLSX_MEDIA_TYPE,
 )
-from pivma.core.database.models import CollectionTemplateColumn
+from pivma.infra.db.models import CollectionTemplateColumn
 from tests.factories.collection_template_factory import (
     ORIGIN,
     add_column,

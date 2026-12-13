@@ -13,13 +13,6 @@ from pivma.core.authorization import (
     latest_declarations_map,
     participant_read_scope,
 )
-from pivma.core.database.models import (
-    Assignment,
-    AuditEvent,
-    ConflictInterestDeclaration,
-    ProcessInstance,
-    RoleAssignmentInvite,
-)
 from pivma.core.errors import api_error
 from pivma.core.invite_service import (
     create_invite,
@@ -58,7 +51,14 @@ from pivma.dependencies import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.notifications import (
+from pivma.infra.db.models import (
+    Assignment,
+    AuditEvent,
+    ConflictInterestDeclaration,
+    ProcessInstance,
+    RoleAssignmentInvite,
+)
+from pivma.infra.notifications import (
     ChannelUnavailableError,
     cancel_pending_notifications,
 )

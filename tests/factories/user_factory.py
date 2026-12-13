@@ -1,7 +1,7 @@
 import factory
 
-from pivma.core.database.models import User
 from pivma.core.security import hash_password
+from pivma.infra.db.models import User
 
 
 class UserFactory(factory.Factory):

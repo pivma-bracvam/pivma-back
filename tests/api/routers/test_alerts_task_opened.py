@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core import alert_service
-from pivma.core.database.models import ActivityInstance, ActivityRun, Task
+from pivma.infra.db.models import ActivityInstance, ActivityRun, Task
 from tests.ai_eval_helpers import (
     COMPLIANT_STATEMENT,
     create_and_submit_process,

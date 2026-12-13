@@ -2,7 +2,7 @@ from uuid import uuid4
 
 import factory
 
-from pivma.core.database.models import EvaluationRun, EvaluationRunItem
+from pivma.infra.db.models import EvaluationRun, EvaluationRunItem
 
 
 class EvaluationRunFactory(factory.Factory):

@@ -6,11 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from pivma.core import evaluation_service as svc
-from pivma.core.database.models import (
+from pivma.core.process_engine import ConflictError
+from pivma.infra.db.models import (
     EvaluationCriterion,
     EvaluationVersion,
 )
-from pivma.core.process_engine import ConflictError
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,
     EvaluationDefinitionFactory,

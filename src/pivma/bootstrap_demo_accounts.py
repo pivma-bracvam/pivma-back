@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.adhoc_evaluation_service import may_receive_profile
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     Institution,
     Laboratory,

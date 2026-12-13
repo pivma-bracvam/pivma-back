@@ -2516,8 +2516,8 @@ class Notification(AuditMixin):
     """Um envio de mensagem: registro do pedido e item da fila.
 
     Gravado na mesma transação da operação de negócio que o pede (FR-002) e
-    processado por `pivma.notifications.worker`. O conteúdo fica cifrado em
-    `payload_encrypted` e é apagado quando o envio chega a um estado final
+    processado por `pivma.infra.notifications.worker`. O conteúdo fica cifrado
+    em `payload_encrypted` e é apagado quando o envio chega a um estado final
     (`sent`, `failed`, `cancelled`), FR-009.
     """
 

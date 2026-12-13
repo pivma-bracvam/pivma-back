@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import EvaluationRunItem
+from pivma.infra.db.models import EvaluationRunItem
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
     create_and_submit_process,

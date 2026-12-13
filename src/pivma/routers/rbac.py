@@ -20,13 +20,6 @@ from pivma.core.authorization import (
     lock_administrator_profile,
     replace_profile_permissions,
 )
-from pivma.core.database.models import (
-    AccessProfile,
-    Permission,
-    RbacChange,
-    User,
-    UserAccessProfile,
-)
 from pivma.core.errors import api_error
 from pivma.core.listing import (
     PageQuery,
@@ -45,6 +38,13 @@ from pivma.dependencies import (
     TrustedOrigin,
     lock_accounts,
     require_permission,
+)
+from pivma.infra.db.models import (
+    AccessProfile,
+    Permission,
+    RbacChange,
+    User,
+    UserAccessProfile,
 )
 from pivma.schemas import (
     NoFilters,

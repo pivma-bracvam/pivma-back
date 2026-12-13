@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.settings import Settings
 
 
 def test_settings_accepts_required_authentication_configuration(monkeypatch):

@@ -19,7 +19,7 @@ Os desvios ficam em `tests/api/routers/test_access_matrix_change.py`.
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     User,

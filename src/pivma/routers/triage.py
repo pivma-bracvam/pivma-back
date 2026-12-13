@@ -5,7 +5,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from pivma.core.authorization import TRIAGE_REVIEW
-from pivma.core.database.models import User
 from pivma.core.errors import api_error, domain_error
 from pivma.core.process_engine import (
     AuthorizationError,
@@ -20,6 +19,7 @@ from pivma.dependencies import (
     TrustedOrigin,
     require_permission,
 )
+from pivma.infra.db.models import User
 from pivma.schemas import (
     SaveFieldReviewsRequest,
     TriageDecisionRequest,

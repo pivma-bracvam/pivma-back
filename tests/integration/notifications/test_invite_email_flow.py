@@ -8,12 +8,12 @@ from uuid import UUID
 
 import pytest
 
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     PermanentDeliveryError,
     TemporaryDeliveryError,
 )
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_invites_router import create_invite
 from tests.api.routers.test_participant_router import (
     _process_in_planning_phase,
@@ -166,7 +166,7 @@ async def test_token_is_not_stored_after_delivery_ends(  # noqa: PLR0913, PLR091
     """SC-005: depois do fim do envio, nenhum campo guarda o token."""
     from sqlalchemy import select  # noqa: PLC0415
 
-    from pivma.core.database.models import Notification  # noqa: PLC0415
+    from pivma.infra.db.models import Notification  # noqa: PLC0415
     from tests.api.routers.test_invites_router import (  # noqa: PLC0415
         revoke_invite_req,
     )

@@ -1,26 +1,22 @@
-"""Ciclo de vida de anexos de campo de formulário (Spec 016).
+"""Regras dos anexos de campo de formulário (Spec 016).
 
-Regras de domínio puras + I/O de disco para os campos ``file_upload``. O
-conteúdo do arquivo nunca é interpretado nem enviado a serviços externos
-(inclusive o provedor de IA); aqui só se valida extensão declarada e tamanho,
-calcula-se a soma de verificação e persiste-se o binário sob
-``Settings.ATTACHMENTS_DIR``.
+O conteúdo do arquivo nunca é interpretado nem enviado a serviços externos
+(inclusive o provedor de IA); aqui só se valida extensão declarada e tamanho.
+A gravação em disco fica em ``pivma.infra.storage``.
 """
 
-import hashlib
-import logging
 from pathlib import Path
-from typing import Any
-from uuid import UUID
 
 from fastapi import UploadFile
 
-from pivma.core.database.models import FormField
-from pivma.core.settings import Settings
+from pivma.infra.db.models import FormField
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    EmptyFileError,
+    FileTooLargeError,
+    write_file,
+)
 
-logger = logging.getLogger(__name__)
-
-_CHUNK_BYTES = 1024 * 1024
 _BYTES_PER_MB = 1024 * 1024
 
 
@@ -66,54 +62,18 @@ def validate_extension(filename: str | None, allowed: set[str]) -> str:
     return ext
 
 
-def attachment_relpath(process_id: UUID, artifact_id: UUID, ext: str) -> str:
-    return f'{process_id}/{artifact_id}.{ext}'
-
-
-def attachment_abspath(settings: Settings, relpath: str) -> Path:
-    return Path(settings.ATTACHMENTS_DIR) / relpath
-
-
-async def _write_chunks(
-    upload: UploadFile, handle: Any, max_bytes: int
-) -> tuple[int, str]:
-    digest = hashlib.sha256()
-    size = 0
-    while chunk := await upload.read(_CHUNK_BYTES):
-        size += len(chunk)
-        if size > max_bytes:
-            raise AttachmentError(
-                'file_too_large',
-                'Arquivo acima do limite de tamanho permitido.',
-            )
-        digest.update(chunk)
-        handle.write(chunk)
-    return size, digest.hexdigest()
-
-
 async def store_upload(
     upload: UploadFile, dest: Path, max_bytes: int
 ) -> tuple[int, str]:
-    """Grava o upload em ``dest`` em blocos, retornando (tamanho, sha256).
-
-    Aborta sem deixar arquivo parcial se exceder ``max_bytes`` ou se o
-    conteúdo estiver vazio.
-    """
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    """Grava o upload e traduz a recusa do arquivo em ``AttachmentError``."""
     try:
-        with dest.open('wb') as handle:
-            size, checksum = await _write_chunks(upload, handle, max_bytes)
-    except AttachmentError:
-        dest.unlink(missing_ok=True)
-        raise
-    if size == 0:
-        dest.unlink(missing_ok=True)
-        raise AttachmentError('empty_file', 'Arquivo vazio ou ausente.')
-    return size, checksum
-
-
-def remove_file_best_effort(path: Path | str) -> None:
-    try:
-        Path(path).unlink(missing_ok=True)
-    except OSError:
-        logger.warning('attachment.disk_cleanup_failed path=%s', path)
+        return await write_file(upload, dest, max_bytes)
+    except FileTooLargeError as error:
+        raise AttachmentError(
+            'file_too_large',
+            'Arquivo acima do limite de tamanho permitido.',
+        ) from error
+    except EmptyFileError as error:
+        raise AttachmentError(
+            'empty_file', 'Arquivo vazio ou ausente.'
+        ) from error

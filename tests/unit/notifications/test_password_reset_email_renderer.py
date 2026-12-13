@@ -2,7 +2,7 @@
 
 import pytest
 
-from pivma.notifications.renderers import get_renderer
+from pivma.infra.notifications.renderers import get_renderer
 
 PAYLOAD = {
     'reset_url': 'https://front.test/redefinir-senha/abc123',

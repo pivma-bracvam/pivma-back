@@ -2,14 +2,14 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core import pre_evaluation_service as service
-from pivma.core.database.models import (
+from pivma.core.process_engine import ConflictError, delete_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     EvaluationRun,
     FormInstance,
     ProcessInstance,
 )
-from pivma.core.process_engine import ConflictError, delete_process
 
 
 @pytest.mark.asyncio

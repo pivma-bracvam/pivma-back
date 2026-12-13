@@ -15,16 +15,16 @@ from pivma.bootstrap_process_templates import (
     sync_template_from_dict,
 )
 from pivma.core.access_matrix import ACTIVITY_CARGOS, current_access_matrix
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    instantiate_process,
+    validate_execution_scopes,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessTemplate,
     ProcessTemplateVersion,
     Task,
-)
-from pivma.core.process_engine import (
-    instantiate_process,
-    validate_execution_scopes,
 )
 from tests.factories.user_factory import UserFactory
 from tests.integration.bootstrap.test_template_phase_3 import (

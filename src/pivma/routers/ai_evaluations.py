@@ -11,7 +11,6 @@ from pivma.core.authorization import (
     AI_EVALUATIONS_MANAGE,
     AI_EVALUATIONS_READ,
 )
-from pivma.core.database.models import EvaluationVersion, User
 from pivma.core.errors import api_error, domain_error
 from pivma.core.listing import (
     PageQuery,
@@ -30,6 +29,7 @@ from pivma.dependencies import (
     TrustedOrigin,
     require_permission,
 )
+from pivma.infra.db.models import EvaluationVersion, User
 from pivma.schemas import (
     AgreementMetricsResponse,
     AssignmentsResponse,

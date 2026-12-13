@@ -13,12 +13,6 @@ from pivma.core.authorization import (
     compute_effectiveness_map,
     effective_permission_codes,
 )
-from pivma.core.database.models import (
-    Assignment,
-    Laboratory,
-    ProcessInstance,
-    User,
-)
 from pivma.core.errors import api_error
 from pivma.core.password_reset_service import (
     NEUTRAL_MESSAGE,
@@ -37,6 +31,12 @@ from pivma.dependencies import (
     Session,
     SettingsDependency,
     TrustedOrigin,
+)
+from pivma.infra.db.models import (
+    Assignment,
+    Laboratory,
+    ProcessInstance,
+    User,
 )
 from pivma.schemas import (
     AccessScope,

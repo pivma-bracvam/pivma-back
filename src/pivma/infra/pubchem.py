@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 PICTOGRAM_PATTERN = re.compile(r'GHS0[1-9]')
 COMPOUND_PAGE = 'https://pubchem.ncbi.nlm.nih.gov/compound/{cid}'

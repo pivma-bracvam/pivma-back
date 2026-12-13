@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import load_yaml_template
 from pivma.core import sample_service
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,

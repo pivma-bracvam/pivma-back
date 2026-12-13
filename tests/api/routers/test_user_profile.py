@@ -12,15 +12,15 @@ import pytest_asyncio
 
 from pivma import app
 from pivma.core.authorization import USERS_READ
-from pivma.core.database.models import (
+from pivma.core.security import create_access_token
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Assignment,
     Permission,
     UserAccessProfile,
 )
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 from tests.factories.institutional_factory import (
     InstitutionFactory,
     LaboratoryFactory,

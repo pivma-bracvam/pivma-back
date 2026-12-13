@@ -12,13 +12,6 @@ from pivma.core.authorization import (
     INSTITUTIONAL_READ,
     active_institutional_affiliations,
 )
-from pivma.core.database.models import (
-    Institution,
-    InstitutionalChange,
-    Laboratory,
-    User,
-    UserInstitutionalAffiliation,
-)
 from pivma.core.errors import api_error
 from pivma.core.listing import (
     PageQuery,
@@ -42,6 +35,13 @@ from pivma.dependencies import (
     Session,
     TrustedOrigin,
     require_permission,
+)
+from pivma.infra.db.models import (
+    Institution,
+    InstitutionalChange,
+    Laboratory,
+    User,
+    UserInstitutionalAffiliation,
 )
 from pivma.schemas import (
     AffiliationCreate,

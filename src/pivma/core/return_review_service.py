@@ -15,13 +15,6 @@ from sqlalchemy.orm import selectinload
 
 from pivma.core import alert_service, pre_evaluation_service
 from pivma.core.authorization import global_cargo_holder_ids
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    AuditEvent,
-    Decision,
-    ProcessInstance,
-)
 from pivma.core.process_engine import (
     RETURN_REVIEW_KEY,
     RETURN_SOURCE_AI,
@@ -36,6 +29,13 @@ from pivma.core.process_engine import (
     ensure_process_mutable,
     require_activity_access,
     utc_now,
+)
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    AuditEvent,
+    Decision,
+    ProcessInstance,
 )
 
 CHOICE_REVISE = 'REVISE'

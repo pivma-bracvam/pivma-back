@@ -11,15 +11,15 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import PasswordResetToken, User
-from pivma.core.logging import get_operational_logger
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import PASSWORD_RESET_EMAIL
-from pivma.notifications.service import (
+from pivma.infra.db.models import PasswordResetToken, User
+from pivma.infra.logging import get_operational_logger
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.outbox import (
     cancel_pending_notifications,
     enqueue_notification,
 )
+from pivma.infra.notifications.renderers import PASSWORD_RESET_EMAIL
+from pivma.infra.settings import Settings
 
 TOKEN_TTL = timedelta(minutes=30)
 SUBJECT_TYPE = 'password_reset'

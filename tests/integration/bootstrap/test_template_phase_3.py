@@ -13,15 +13,15 @@ from pivma.bootstrap_process_templates import (
     load_yaml_template,
 )
 from pivma.core.access_matrix import current_access_matrix
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    instantiate_process,
+    validate_execution_scopes,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessTemplate,
     ProcessTemplateVersion,
-)
-from pivma.core.process_engine import (
-    instantiate_process,
-    validate_execution_scopes,
 )
 from tests.factories.user_factory import UserFactory
 

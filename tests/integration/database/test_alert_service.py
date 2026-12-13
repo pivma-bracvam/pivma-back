@@ -6,13 +6,13 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core import alert_service
-from pivma.core.database.models import (
+from pivma.core.notification_preference_service import email_recipients
+from pivma.infra.db.models import (
     Alert,
     AuditEvent,
     NotificationPreference,
     User,
 )
-from pivma.core.notification_preference_service import email_recipients
 from tests.factories.alert_factory import make_process, make_user
 from tests.factories.notification_preference_factory import turn_off
 

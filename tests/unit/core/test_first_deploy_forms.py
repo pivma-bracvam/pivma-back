@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import FormField, FormTemplate
+from pivma.infra.db.models import FormField, FormTemplate
 
 
 async def _fields(session, form_key: str) -> list[FormField]:

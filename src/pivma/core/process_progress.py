@@ -26,7 +26,9 @@ from pivma.core.authorization import (
     effective_assignment_clause,
     process_cargos_scope,
 )
-from pivma.core.database.models import (
+from pivma.core.process_engine import EVENT_OPENED_ACTIVITY_TYPES, STATUS_OPEN
+from pivma.core.references import laboratory_refs
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
@@ -35,8 +37,6 @@ from pivma.core.database.models import (
     ProcessInstance,
     User,
 )
-from pivma.core.process_engine import EVENT_OPENED_ACTIVITY_TYPES, STATUS_OPEN
-from pivma.core.references import laboratory_refs
 from pivma.schemas import (
     LaboratoryRef,
     ParticipantRole,

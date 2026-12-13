@@ -25,18 +25,6 @@ from pivma.core.authorization import (
 )
 from pivma.core.collection_template_service import link_to_process
 from pivma.core.consolidation_service import CLARIFICATION_SUBJECT
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Assignment,
-    AuditEvent,
-    CollectionTemplate,
-    FormTemplate,
-    ProcessInstance,
-    ProcessTemplate,
-    ProcessTemplateVersion,
-)
-from pivma.core.database.models import User as UserModel
 from pivma.core.deliberation_service import verdict_clause, verdicts
 from pivma.core.errors import (
     api_error,
@@ -82,6 +70,18 @@ from pivma.core.process_progress import (
 )
 from pivma.core.references import laboratory_refs, template_refs, user_refs
 from pivma.dependencies import CurrentUser, Session, TrustedOrigin
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Assignment,
+    AuditEvent,
+    CollectionTemplate,
+    FormTemplate,
+    ProcessInstance,
+    ProcessTemplate,
+    ProcessTemplateVersion,
+)
+from pivma.infra.db.models import User as UserModel
 from pivma.routers.samples import _DOMAIN_ERRORS, _http_error  # noqa: PLC2701
 from pivma.schemas import (
     CollectionTemplateRef,

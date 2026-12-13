@@ -16,7 +16,7 @@ from pivma.core.sample_service import (
     validate_cas,
     vial_qr_url,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 AMBIGUOUS = set('0O1IL')
 

@@ -4,7 +4,7 @@ Contrato em `contracts/notifications-module.md` da spec.
 
 `enqueue_notification` só adiciona a linha à sessão de quem chama: o envio
 existe se, e somente se, a transação da operação de negócio for confirmada
-(FR-002). Quem envia é `pivma.notifications.worker`.
+(FR-002). Quem envia é `pivma.infra.notifications.worker`.
 """
 
 from datetime import datetime, timedelta
@@ -14,11 +14,11 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import AuditEvent, Notification
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.crypto import encrypt_payload
-from pivma.notifications.renderers import get_renderer
+from pivma.infra.db.models import AuditEvent, Notification
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.crypto import encrypt_payload
+from pivma.infra.notifications.renderers import get_renderer
+from pivma.infra.settings import Settings
 
 PENDING = 'pending'
 SENT = 'sent'

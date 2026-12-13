@@ -15,15 +15,15 @@ from typing import get_args
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    EVENT_OPENED_ACTIVITY_TYPES,
+    delete_process,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Phase,
     ProcessInstance,
-)
-from pivma.core.process_engine import (
-    EVENT_OPENED_ACTIVITY_TYPES,
-    delete_process,
 )
 from pivma.schemas import ParticipantRole
 from tests.api.routers.test_rbac_router import authenticate

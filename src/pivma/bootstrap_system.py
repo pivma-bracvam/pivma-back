@@ -31,15 +31,15 @@ from pivma.bootstrap_demo_accounts import sync_demo_accounts
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core.adhoc_evaluation_service import may_receive_profile
 from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
-from pivma.core.database.models import (
+from pivma.core.security import hash_password
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,
     User,
     UserAccessProfile,
 )
-from pivma.core.security import hash_password
-from pivma.core.settings import get_settings
+from pivma.infra.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 

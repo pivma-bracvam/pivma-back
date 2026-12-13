@@ -9,7 +9,7 @@ import pytest_asyncio
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import ProcessInstance
+from pivma.infra.db.models import ProcessInstance
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.retired_template_factory import (
     RETIRED_KEY,

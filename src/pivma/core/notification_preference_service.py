@@ -19,7 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import NotificationPreference, User
+from pivma.infra.db.models import NotificationPreference, User
 
 TASKS = 'tasks'
 PROGRESS = 'progress'

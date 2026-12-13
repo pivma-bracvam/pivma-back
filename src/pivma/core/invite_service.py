@@ -22,13 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core import contact_verification
 from pivma.core.authorization import LABORATORY_ROLE_KEYS
-from pivma.core.database.models import (
-    AuditEvent,
-    Laboratory,
-    ProcessInstance,
-    RoleAssignmentInvite,
-    User,
-)
 from pivma.core.participant_service import (
     create_assignment,
     queue_assignment_email,
@@ -40,15 +33,22 @@ from pivma.core.process_engine import (
     _maybe_close_role_assignment_activity,  # noqa: PLC2701
 )
 from pivma.core.references import audit_user_refs, laboratory_refs, user_refs
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import INVITE_EMAIL
-from pivma.notifications.service import (
+from pivma.infra.db.models import (
+    AuditEvent,
+    Laboratory,
+    ProcessInstance,
+    RoleAssignmentInvite,
+    User,
+)
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.outbox import (
     ChannelUnavailableError,
     cancel_pending_notifications,
     enqueue_notification,
     latest_by_subject,
 )
+from pivma.infra.notifications.renderers import INVITE_EMAIL
+from pivma.infra.settings import Settings
 from pivma.schemas import InviteDeliveryPublic, InvitePublic, ProcessRef
 
 PENDING = 'pending'

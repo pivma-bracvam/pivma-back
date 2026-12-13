@@ -28,21 +28,8 @@ from pivma.core.adhoc_evaluation_service import (
     _state_of,  # noqa: PLC2701
     store_pdf,
 )
-from pivma.core.attachment_service import (
-    attachment_abspath,
-    remove_file_best_effort,
-    validate_extension,
-)
+from pivma.core.attachment_service import validate_extension
 from pivma.core.authorization import user_cargos
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Artifact,
-    FinalDeliberation,
-    Phase,
-    ProcessInstance,
-    User,
-)
 from pivma.core.listing import paginate_query
 from pivma.core.process_engine import (
     STATUS_CANCELLED,
@@ -59,10 +46,23 @@ from pivma.core.process_engine import (
 )
 from pivma.core.references import template_refs, user_refs
 from pivma.core.results_service import artifact_path, stored_artifact
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import FINAL_DELIBERATION_EMAIL
-from pivma.notifications.service import enqueue_notification
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Artifact,
+    FinalDeliberation,
+    Phase,
+    ProcessInstance,
+    User,
+)
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.renderers import FINAL_DELIBERATION_EMAIL
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    attachment_abspath,
+    remove_file_best_effort,
+)
 
 ACTIVITY_KEY = 'final_deliberation'
 ACTIVITY_NOT_FOUND = f'Atividade {ACTIVITY_KEY!r} não encontrada.'

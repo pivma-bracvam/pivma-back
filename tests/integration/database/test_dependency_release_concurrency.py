@@ -19,8 +19,8 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core import participant_service
-from pivma.core.database.models import ProcessInstance
 from pivma.core.structure_approval_service import execute_structure_decision
+from pivma.infra.db.models import ProcessInstance
 from tests.api.routers.test_sample_receipt_concurrency import (
     _truncate,  # noqa: PLC2701
 )

@@ -16,7 +16,7 @@ from sqlalchemy import select
 
 from pivma.core import results_service
 from pivma.core.adhoc_evaluation_service import compute_metrics
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     Alert,
     BlindLabel,
@@ -24,7 +24,7 @@ from pivma.core.database.models import (
     Phase,
     Task,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 from tests.factories.adhoc_evaluation_factory import (
     ACTIVITY_KEY,
     PHASE_4_KEY,

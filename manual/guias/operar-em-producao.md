@@ -14,7 +14,7 @@ flowchart LR
 | Serviço | Imagem | Função |
 |---|---|---|
 | `api` | `Dockerfile` do repositório | API. O `entrypoint.sh` roda `alembic upgrade head` e `python -m pivma.bootstrap_system` antes do Uvicorn |
-| `worker` | A mesma imagem | `python -m pivma.notifications.worker`. Sem ele, nenhum e-mail sai |
+| `worker` | A mesma imagem | `python -m pivma.infra.notifications.worker`. Sem ele, nenhum e-mail sai |
 | `db` | `pgvector/pgvector:pg17` | Banco |
 
 A imagem instala as dependências pelo `uv.lock`, sem o grupo `dev`.

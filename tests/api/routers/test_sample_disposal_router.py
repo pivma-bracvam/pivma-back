@@ -12,17 +12,17 @@ import pytest_asyncio
 from sqlalchemy import func, select
 
 from pivma.core import sample_disposal_service
-from pivma.core.database.models import (
+from pivma.core.process_engine import LABORATORY_RUN_NOT_FOUND
+from pivma.core.sample_disposal_service import (
+    DISPOSAL_TERM_TEXT,
+    DISPOSAL_TERM_VERSION,
+)
+from pivma.infra.db.models import (
     Artifact,
     AuditEvent,
     Notification,
     SampleDisposal,
     SampleDisposalItem,
-)
-from pivma.core.process_engine import LABORATORY_RUN_NOT_FOUND
-from pivma.core.sample_disposal_service import (
-    DISPOSAL_TERM_TEXT,
-    DISPOSAL_TERM_VERSION,
 )
 from tests.factories.bench_closure_factory import (
     assert_confidential,

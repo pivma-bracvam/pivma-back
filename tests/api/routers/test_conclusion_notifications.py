@@ -12,17 +12,17 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     Alert,
     Notification,
     ProcessInstance,
     RoleAssignmentInvite,
     User,
 )
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.crypto import decrypt_payload
-from pivma.notifications.renderers import get_renderer
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.crypto import decrypt_payload
+from pivma.infra.notifications.renderers import get_renderer
+from pivma.infra.notifications.worker import process_next
 from tests.factories.adhoc_evaluation_factory import (
     participants_manager,
     revoke,

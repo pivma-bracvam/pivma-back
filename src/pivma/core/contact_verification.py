@@ -13,7 +13,7 @@ análise), então a resposta é sempre `False`.
   chama em `invite_service.create_invite`.
 """
 
-from pivma.core.database.models import User
+from pivma.infra.db.models import User
 
 
 def email_ownership_verified(user: User) -> bool:  # noqa: ARG001

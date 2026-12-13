@@ -14,13 +14,13 @@ import pytest_asyncio
 from openpyxl import load_workbook
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.core.results_service import MAX_RESULT_ROWS, RESULTS_MAX_BYTES
+from pivma.infra.db.models import (
     Artifact,
     AuditEvent,
     LaboratoryResultSubmission,
     Notification,
 )
-from pivma.core.results_service import MAX_RESULT_ROWS, RESULTS_MAX_BYTES
 from tests.factories.bench_closure_factory import (
     bench_snapshot,
     csv_bytes,

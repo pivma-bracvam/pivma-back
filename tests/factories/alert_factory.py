@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     Alert,
     ProcessInstance,
     User,

@@ -14,22 +14,12 @@ from sqlalchemy import select
 
 from pivma.core.attachment_service import (
     AttachmentError,
-    attachment_abspath,
-    attachment_relpath,
-    remove_file_best_effort,
     resolve_allowed_extensions,
     resolve_max_bytes,
     store_upload,
     validate_extension,
 )
 from pivma.core.authorization import has_process_review_access
-from pivma.core.database.models import (
-    ActivityRun,
-    Artifact,
-    AuditEvent,
-    FormField,
-    FormValue,
-)
 from pivma.core.errors import (
     api_error,
     domain_error,
@@ -55,6 +45,18 @@ from pivma.dependencies import (
     Session,
     SettingsDependency,
     TrustedOrigin,
+)
+from pivma.infra.db.models import (
+    ActivityRun,
+    Artifact,
+    AuditEvent,
+    FormField,
+    FormValue,
+)
+from pivma.infra.storage import (
+    attachment_abspath,
+    attachment_relpath,
+    remove_file_best_effort,
 )
 from pivma.schemas import (
     ActivityCompletionResponse,

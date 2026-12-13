@@ -10,7 +10,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.database.models import User
+from pivma.infra.db.models import User
 from tests.api.routers.test_invites_router import (
     create_invite,
     revoke_invite_req,

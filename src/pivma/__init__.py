@@ -4,10 +4,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
-from pivma.core.logging import setup_logging
 from pivma.core.pre_evaluation_service import sweep_stale_runs
-from pivma.core.settings import Settings
 from pivma.errors import install_openapi, register_error_handlers
+from pivma.infra.logging import setup_logging
+from pivma.infra.settings import Settings
 from pivma.routers import (
     adhoc_evaluation,
     admin_logs,

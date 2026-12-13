@@ -13,8 +13,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import AuditEvent
 from pivma.core.process_engine import delete_process
+from pivma.infra.db.models import AuditEvent
 from pivma.schemas import ParticipantRole
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (

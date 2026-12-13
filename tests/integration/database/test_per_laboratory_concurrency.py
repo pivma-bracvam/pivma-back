@@ -13,16 +13,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.core import process_engine
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    AuditEvent,
-    LaboratoryWaiver,
-)
 from pivma.core.process_engine import (
     ConflictError,
     complete_laboratory_run,
     waive_laboratory,
+)
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    AuditEvent,
+    LaboratoryWaiver,
 )
 from tests.factories.laboratory_run_factory import (
     complete_chain,

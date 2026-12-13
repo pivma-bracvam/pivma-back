@@ -5,7 +5,7 @@ import socket
 
 import pytest
 
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     PermanentDeliveryError,
     TemporaryDeliveryError,
     classify_smtp_error,

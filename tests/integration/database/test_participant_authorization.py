@@ -10,7 +10,7 @@ from pivma.core.authorization import (
     is_active_effective_proponent,
     participant_read_scope,
 )
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,

@@ -11,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma import app
 from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.core.invite_service import hash_invite_token
+from pivma.core.security import create_access_token
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Alert,
@@ -27,9 +28,8 @@ from pivma.core.database.models import (
     User,
     UserAccessProfile,
 )
-from pivma.core.invite_service import hash_invite_token
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings, get_settings
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings, get_settings
 from tests.conftest import email_settings
 
 

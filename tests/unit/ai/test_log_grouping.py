@@ -3,8 +3,8 @@
 
 from uuid import uuid4
 
-from pivma.ai.contracts import AIStepExecutionLog
 from pivma.core.log_service import _build_pipeline_group
+from pivma.infra.ai.contracts import AIStepExecutionLog
 
 
 def _step(cid, order, cost=0.01, duration=12.0):

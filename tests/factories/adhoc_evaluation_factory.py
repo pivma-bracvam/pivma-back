@@ -20,7 +20,7 @@ from pivma.core.authorization import (
     PROCESS_PARTICIPANTS_MANAGE,
     USERS_MANAGE,
 )
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     AdhocOpinion,

@@ -39,15 +39,6 @@ from pivma.core.adhoc_evaluation_service import (
     list_opinions,
 )
 from pivma.core.authorization import process_cargos_scope, user_cargos
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Assignment,
-    ClarificationRequest,
-    ProcessInstance,
-    TechnicalConsolidation,
-    User,
-)
 from pivma.core.listing import paginate_query
 from pivma.core.process_engine import (
     AuthorizationError,
@@ -62,10 +53,19 @@ from pivma.core.process_engine import (
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.sample_service import SampleValidationError
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import CLARIFICATION_REQUESTED_EMAIL
-from pivma.notifications.service import enqueue_notification
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Assignment,
+    ClarificationRequest,
+    ProcessInstance,
+    TechnicalConsolidation,
+    User,
+)
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.renderers import CLARIFICATION_REQUESTED_EMAIL
+from pivma.infra.settings import Settings
 
 ACTIVITY_KEY = 'technical_consolidation'
 ACTIVITY_NOT_FOUND = f'Atividade {ACTIVITY_KEY!r} não encontrada.'

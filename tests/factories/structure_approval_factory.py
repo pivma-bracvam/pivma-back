@@ -19,7 +19,13 @@ from pivma.bootstrap_process_templates import (
     sync_template_from_dict,
 )
 from pivma.core import participant_service, sample_service
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    execute_triage_decision,
+    get_current_form_instance,
+    instantiate_process,
+    submit_activity_form,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -30,12 +36,6 @@ from pivma.core.database.models import (
     ProcessTemplate,
     ProcessTemplateVersion,
     Task,
-)
-from pivma.core.process_engine import (
-    execute_triage_decision,
-    get_current_form_instance,
-    instantiate_process,
-    submit_activity_form,
 )
 from tests.factories.collection_template_factory import collection_template
 from tests.factories.sample_factory import (

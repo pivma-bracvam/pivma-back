@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import delete_process
+from pivma.infra.db.models import (
     ActivityDependency,
     ActivityInstance,
     ActivityRun,
@@ -19,7 +20,6 @@ from pivma.core.database.models import (
     ProcessInstance,
     Task,
 )
-from pivma.core.process_engine import delete_process
 
 
 @pytest.mark.asyncio

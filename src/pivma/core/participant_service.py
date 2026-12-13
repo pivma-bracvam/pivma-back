@@ -22,15 +22,6 @@ from pivma.core.authorization import (
     has_active_laboratory_affiliation,
     has_current_conflict,
 )
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Assignment,
-    AuditEvent,
-    Laboratory,
-    ProcessInstance,
-    User,
-)
 from pivma.core.process_engine import (
     IMMUTABLE_PROCESS_STATUSES,
     AuthorizationError,
@@ -42,10 +33,19 @@ from pivma.core.process_engine import (
     _maybe_close_role_assignment_activity,  # noqa: PLC2701
     _role_closing_blocker,  # noqa: PLC2701
 )
-from pivma.core.settings import Settings
-from pivma.notifications import enqueue_notification
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import ASSIGNMENT_EMAIL
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Assignment,
+    AuditEvent,
+    Laboratory,
+    ProcessInstance,
+    User,
+)
+from pivma.infra.notifications import enqueue_notification
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.renderers import ASSIGNMENT_EMAIL
+from pivma.infra.settings import Settings
 
 ASSIGNMENT_SUBJECT = 'participant_assignment'
 

@@ -17,7 +17,7 @@ from pivma.core.authorization import (
     matrix_laboratory_clause,
     user_cargos,
 )
-from pivma.core.database.models import ActivityInstance, ActivityRun
+from pivma.infra.db.models import ActivityInstance, ActivityRun
 from tests.factories.access_matrix_factory import matrix_process
 
 

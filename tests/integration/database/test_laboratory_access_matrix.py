@@ -10,7 +10,6 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Assignment, RoleAssignmentInvite
 from pivma.core.invite_service import accept_invite, hash_invite_token
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
@@ -20,6 +19,7 @@ from pivma.core.process_engine import (
     complete_laboratory_run,
     require_laboratory_run_access,
 )
+from pivma.infra.db.models import Assignment, RoleAssignmentInvite
 from tests.factories.laboratory_run_factory import (
     activity,
     affiliate,

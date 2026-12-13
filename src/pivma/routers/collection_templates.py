@@ -13,11 +13,6 @@ from sqlalchemy import func, select
 
 from pivma.core import collection_template_service as svc
 from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE
-from pivma.core.database.models import (
-    CollectionTemplate,
-    CollectionTemplateColumn,
-    User,
-)
 from pivma.core.errors import domain_error
 from pivma.core.listing import (
     PageQuery,
@@ -32,6 +27,11 @@ from pivma.core.process_engine import (
 )
 from pivma.core.references import audit_user_refs, user_refs
 from pivma.dependencies import Session, TrustedOrigin, require_permission
+from pivma.infra.db.models import (
+    CollectionTemplate,
+    CollectionTemplateColumn,
+    User,
+)
 from pivma.schemas import (
     CollectionTemplateColumnCreate,
     CollectionTemplateColumnPublic,

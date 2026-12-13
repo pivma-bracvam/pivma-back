@@ -85,7 +85,7 @@ docker compose up --build -d
 |---|---|---|
 | `db` | PostgreSQL 17 + pgvector | `5432` |
 | `api` | API; o `entrypoint.sh` roda `alembic upgrade head` e `bootstrap_system` antes do Uvicorn | `8000` |
-| `worker` | Envio de notificações (`python -m pivma.notifications.worker`), mesma imagem | — |
+| `worker` | Envio de notificações (`python -m pivma.infra.notifications.worker`), mesma imagem | — |
 | `mailpit` | SMTP falso de desenvolvimento; caixa em `http://localhost:8025` | `1025`, `8025` |
 
 Produção: [Operar em produção](manual/guias/operar-em-producao.md).
@@ -109,7 +109,7 @@ PostgreSQL com pgvector via Testcontainers (Docker precisa estar rodando). Schem
 ## Contribuição
 
 - Antes do PR: `poe lint`, `poe format`, `poe test`.
-- Mudou um modelo em `src/pivma/core/database/models.py`: gere a migração com `alembic revision --autogenerate -m "<descrição>"` e revise.
+- Mudou um modelo em `src/pivma/infra/db/models/__init__.py`: gere a migração com `alembic revision --autogenerate -m "<descrição>"` e revise.
 - Modelos novos herdam `AuditMixin`.
 - Rotas de escrita usam `CurrentUser` e `TrustedOrigin`.
 - Mudou uma dependência: `poetry lock && uv lock`.

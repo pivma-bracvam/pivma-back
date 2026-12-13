@@ -25,8 +25,7 @@ from pivma.core.authorization import (
     USERS_MANAGE,
     effective_permission_codes,
 )
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     AdhocOpinion,
     Alert,
@@ -36,6 +35,7 @@ from pivma.core.database.models import (
     User,
     UserAccessProfile,
 )
+from pivma.infra.db.session import get_session
 from pivma.routers.users import deactivate_user
 from tests.api.routers.test_participant_concurrency import run_concurrently
 from tests.api.routers.test_sample_receipt_concurrency import (

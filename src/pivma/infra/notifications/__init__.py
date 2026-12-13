@@ -1,11 +1,11 @@
 """Base de notificações (Spec 036).
 
 O código de negócio pede um envio com `enqueue_notification`, na mesma
-transação da operação; `pivma.notifications.worker` envia fora da
+transação da operação; `pivma.infra.notifications.worker` envia fora da
 requisição, pelo canal escolhido na configuração.
 """
 
-from pivma.notifications.service import (
+from pivma.infra.notifications.outbox import (
     ChannelUnavailableError,
     cancel_pending_notifications,
     cancel_process_notifications,

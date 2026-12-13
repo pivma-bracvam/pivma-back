@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 import factory
 
-from pivma.core.database.models import RoleAssignmentInvite
+from pivma.infra.db.models import RoleAssignmentInvite
 
 
 class InviteFactory(factory.Factory):

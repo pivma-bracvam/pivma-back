@@ -18,17 +18,17 @@ from pivma.core.authorization import (
     INSTITUTIONAL_CATALOGS_MANAGE,
     PROCESS_PARTICIPANTS_MANAGE,
 )
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    NotFoundError,
+    instantiate_process,
+    require_activity_access,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
     AuditEvent,
     Task,
-)
-from pivma.core.process_engine import (
-    NotFoundError,
-    instantiate_process,
-    require_activity_access,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user

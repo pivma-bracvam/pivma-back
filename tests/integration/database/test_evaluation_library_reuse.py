@@ -6,13 +6,13 @@ from sqlalchemy import func, select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core import evaluation_service as svc
-from pivma.core.database.models import (
+from pivma.core.process_engine import ConflictError
+from pivma.infra.db.models import (
     EvaluationAssignment,
     EvaluationDefinition,
     EvaluationVersion,
     FormTemplate,
 )
-from pivma.core.process_engine import ConflictError
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,
     EvaluationDefinitionFactory,

@@ -7,14 +7,14 @@ import pytest_asyncio
 import yaml
 
 from pivma.core.authorization import USERS_MANAGE, USERS_READ
-from pivma.core.database.models import (
+from pivma.core.security import create_access_token, verify_password
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,
     UserAccessProfile,
 )
-from pivma.core.security import create_access_token, verify_password
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 ORIGIN = {'Origin': 'https://testserver'}
 

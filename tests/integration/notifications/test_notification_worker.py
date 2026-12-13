@@ -11,15 +11,15 @@ from cryptography.fernet import Fernet
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import Notification
-from pivma.notifications.channels import (
+from pivma.infra.db.models import Notification
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     PermanentDeliveryError,
     TemporaryDeliveryError,
 )
-from pivma.notifications.crypto import encrypt_payload
-from pivma.notifications.service import enqueue_notification
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.crypto import encrypt_payload
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.worker import process_next
 
 SECRET = 'conteudo-secreto-123'
 PAYLOAD = {'subject': 'Olá', 'body': SECRET}

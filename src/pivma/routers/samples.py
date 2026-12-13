@@ -19,13 +19,8 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse
 
-from pivma.core import pubchem
 from pivma.core import sample_service as svc
-from pivma.core.attachment_service import (
-    AttachmentError,
-    attachment_abspath,
-    remove_file_best_effort,
-)
+from pivma.core.attachment_service import AttachmentError
 from pivma.core.errors import api_error, domain_error
 from pivma.core.listing import PageQuery, PerPageQuery, build_pagination
 from pivma.core.process_engine import (
@@ -39,6 +34,11 @@ from pivma.dependencies import (
     Session,
     SettingsDependency,
     TrustedOrigin,
+)
+from pivma.infra import pubchem
+from pivma.infra.storage import (
+    attachment_abspath,
+    remove_file_best_effort,
 )
 from pivma.routers.forms import _attachment_http_error  # noqa: PLC2701
 from pivma.schemas import (

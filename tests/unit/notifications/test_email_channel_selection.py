@@ -3,12 +3,12 @@
 import pytest
 from cryptography.fernet import Fernet
 
-from pivma.core.settings import Settings
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     SmtpEmailChannel,
     get_email_channel,
 )
+from pivma.infra.settings import Settings
 
 KEY = Fernet.generate_key().decode()
 COMPLETE = {

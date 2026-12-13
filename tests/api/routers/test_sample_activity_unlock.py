@@ -12,18 +12,18 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    ProcessInstance,
-    ProcessTemplate,
-    ProcessTemplateVersion,
-)
 from pivma.core.participant_service import create_assignment
 from pivma.core.process_engine import (
     _advance_dependent_activities,  # noqa: PLC2701
     _complete_activity_run,  # noqa: PLC2701
     instantiate_process,
+)
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    ProcessInstance,
+    ProcessTemplate,
+    ProcessTemplateVersion,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import lab_user, new_laboratory

@@ -9,7 +9,7 @@ from http import HTTPStatus
 import pytest
 
 from pivma.core import alert_service
-from pivma.core.database.models import User
+from pivma.infra.db.models import User
 from tests.api.routers.test_sample_nonconformity_decision import (
     with_problem,
 )

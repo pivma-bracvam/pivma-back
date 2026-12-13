@@ -11,7 +11,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     Artifact,
     BlindSampleCode,
     StudySubstance,

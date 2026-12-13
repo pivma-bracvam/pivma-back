@@ -21,12 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma import app
 from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE, TRIAGE_REVIEW
 from pivma.core.collection_template_service import locked_template_ids
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     CollectionTemplateColumn,
     ProcessInstance,
     User,
 )
+from pivma.infra.db.session import get_session
 from tests.api.routers.test_participant_concurrency import run_concurrently
 from tests.api.routers.test_sample_receipt_concurrency import (
     _headers,  # noqa: PLC2701

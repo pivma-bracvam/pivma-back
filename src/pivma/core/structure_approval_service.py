@@ -20,21 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core import alert_service
 from pivma.core.authorization import compute_effectiveness_map
 from pivma.core.collection_template_service import lock_template_row
-from pivma.core.database.models import (
-    ActivityDependency,
-    ActivityInstance,
-    ActivityRun,
-    Assignment,
-    AuditEvent,
-    BlindSampleCode,
-    CollectionTemplate,
-    Decision,
-    Laboratory,
-    Phase,
-    ProcessInstance,
-    ProcessTemplateVersion,
-    StudySubstance,
-)
 from pivma.core.process_engine import (
     SAMPLE_DEFINITION_ACTIVITY_TYPE,
     ConflictError,
@@ -51,6 +36,21 @@ from pivma.core.process_engine import (
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.results_service import MAX_RESULT_ROWS
 from pivma.core.sample_service import active_laboratories
+from pivma.infra.db.models import (
+    ActivityDependency,
+    ActivityInstance,
+    ActivityRun,
+    Assignment,
+    AuditEvent,
+    BlindSampleCode,
+    CollectionTemplate,
+    Decision,
+    Laboratory,
+    Phase,
+    ProcessInstance,
+    ProcessTemplateVersion,
+    StudySubstance,
+)
 
 STRUCTURE_APPROVAL_KEY = 'structure_approval'
 DECISION_TYPE = 'STRUCTURE_APPROVAL'

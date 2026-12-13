@@ -4,15 +4,6 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    FormValue,
-    ProcessInstance,
-    ProcessTemplate,
-    ProcessTemplateVersion,
-    Task,
-)
 from pivma.core.process_engine import (
     ValidationError,
     _complete_activity_run,  # noqa: PLC2701
@@ -24,6 +15,15 @@ from pivma.core.process_engine import (
     submit_activity_form,
 )
 from pivma.core.return_review_service import decide_return_review
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    FormValue,
+    ProcessInstance,
+    ProcessTemplate,
+    ProcessTemplateVersion,
+    Task,
+)
 from tests.conftest import _make_rbac_user
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory

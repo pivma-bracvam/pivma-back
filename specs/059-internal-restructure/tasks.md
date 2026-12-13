@@ -46,17 +46,17 @@
 
 ### Testes
 
-- [ ] T006 [P] [US2] Escrever `tests/unit/test_project_structure.py` com o teste de que `src/pivma/infra/` não importa `pivma.core` nem `pivma.api` (análise dos imports com `ast`) e de que todo pacote de `api/`, `core/` e `infra/` tem `__init__.py`, sem o qual o `import-linter` ignora o diretório. O teste das outras camadas entra nas fases seguintes.
+- [X] T006 [P] [US2] Escrever `tests/unit/test_project_structure.py` com o teste de que `src/pivma/infra/` não importa `pivma.core` nem `pivma.api` (análise dos imports com `ast`) e de que todo pacote de `api/`, `core/` e `infra/` tem `__init__.py`, sem o qual o `import-linter` ignora o diretório. O teste das outras camadas entra nas fases seguintes.
 
 ### Implementação
 
-- [ ] T007 [US2] Mover `core/settings.py` e `core/logging.py` para `infra/` e atualizar os imports em `src/`, `tests/` e `migrations/env.py`.
-- [ ] T008 [US2] Mover `core/database/__init__.py` para `infra/db/session.py` e `core/database/models.py` para `infra/db/models/__init__.py` (a divisão por grupo é da Etapa 3) e atualizar os imports.
-- [ ] T009 [P] [US2] Mover `notifications/` para `infra/notifications/` (`service.py` → `outbox.py`) e atualizar os imports.
-- [ ] T010 [P] [US2] Mover `ai/` para `infra/ai/` (`evaluation_pipeline.py` → `pipeline.py`) e atualizar os imports.
-- [ ] T011 [P] [US2] Mover `core/pubchem.py` para `infra/pubchem.py`.
-- [ ] T012 [US2] Separar de `core/attachment_service.py` a gravação em disco para `infra/storage.py`; as regras ficam onde estão até a Etapa 5.
-- [ ] T013 [US2] Atualizar os caminhos citados em `AGENTS.md`, `README.md` e `manual/` (variáveis de ambiente, logging, notificações).
+- [X] T007 [US2] Mover `core/settings.py` e `core/logging.py` para `infra/` e atualizar os imports em `src/`, `tests/` e `migrations/env.py`.
+- [X] T008 [US2] Mover `core/database/__init__.py` para `infra/db/session.py` e `core/database/models.py` para `infra/db/models/__init__.py` (a divisão por grupo é da Etapa 3) e atualizar os imports.
+- [X] T009 [P] [US2] Mover `notifications/` para `infra/notifications/` (`service.py` → `outbox.py`) e atualizar os imports.
+- [X] T010 [P] [US2] Mover `ai/` para `infra/ai/` (`evaluation_pipeline.py` → `pipeline.py`) e atualizar os imports.
+- [X] T011 [P] [US2] Mover `core/pubchem.py` para `infra/pubchem.py`.
+- [X] T012 [US2] Separar de `core/attachment_service.py` a gravação em disco para `infra/storage.py`; as regras ficam onde estão até a Etapa 5.
+- [X] T013 [US2] Atualizar os caminhos citados em `AGENTS.md`, `README.md` e `manual/` (variáveis de ambiente, logging, notificações).
 
 **Checkpoint**: T006 verde; suíte e snapshot iguais.
 

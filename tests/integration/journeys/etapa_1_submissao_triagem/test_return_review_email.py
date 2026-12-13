@@ -15,9 +15,9 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import Notification
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.worker import process_next
+from pivma.infra.db.models import Notification
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.worker import process_next
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
     create_and_submit_process,

@@ -9,8 +9,8 @@ from pivma.bootstrap_process_templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )
-from pivma.core.database.models import FormTemplate, ProcessTemplate
 from pivma.core.process_engine import ValidationError
+from pivma.infra.db.models import FormTemplate, ProcessTemplate
 
 PROOF_OF_CONCEPT = {
     'process_template': {

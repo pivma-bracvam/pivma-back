@@ -2,7 +2,7 @@
 
 Contrato em `specs/047-alerts/contracts/alerts-api.md`. Cada gatilho chama
 este módulo depois de gravar o próprio `AuditEvent`, na mesma sessão e sem
-`commit` (FR-003). A fila de e-mail (`pivma.notifications`) não muda.
+`commit` (FR-003). A fila de e-mail (`pivma.infra.notifications`) não muda.
 """
 
 from collections.abc import Iterable
@@ -19,7 +19,15 @@ from pivma.core.authorization import (
     global_cargo_holder_ids,
     task_can_act_clause,
 )
-from pivma.core.database.models import (
+from pivma.core.listing import paginate_query
+from pivma.core.notification_preference_service import (
+    ASSIGNMENTS,
+    BENCH,
+    PROGRESS,
+    TASKS,
+    wants_category,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Alert,
@@ -28,14 +36,6 @@ from pivma.core.database.models import (
     ProcessInstance,
     Task,
     User,
-)
-from pivma.core.listing import paginate_query
-from pivma.core.notification_preference_service import (
-    ASSIGNMENTS,
-    BENCH,
-    PROGRESS,
-    TASKS,
-    wants_category,
 )
 
 TASK_OPENED = 'task_opened'

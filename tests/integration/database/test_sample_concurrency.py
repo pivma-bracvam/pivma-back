@@ -14,14 +14,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.core import sample_service
-from pivma.core.database.models import (
+from pivma.core.process_engine import ConflictError
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
     BlindSampleCode,
     StudySubstance,
 )
-from pivma.core.process_engine import ConflictError
 from tests.factories.sample_factory import (
     VALID_CAS,
     sample_process,

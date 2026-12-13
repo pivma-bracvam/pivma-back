@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Session, with_loader_criteria
 from sqlalchemy.orm.session import ORMExecuteState
 
-from pivma.core.database.models import AuditMixin
-from pivma.core.settings import Settings
+from pivma.infra.db.models import AuditMixin
+from pivma.infra.settings import Settings
 
 engine = create_async_engine(Settings().DATABASE_URL)
 

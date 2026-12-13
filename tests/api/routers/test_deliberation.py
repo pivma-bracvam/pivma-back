@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import delete, select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     FinalDeliberation,

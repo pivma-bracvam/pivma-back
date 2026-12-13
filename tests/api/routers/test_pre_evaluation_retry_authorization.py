@@ -16,7 +16,7 @@ from uuid import uuid4
 import pytest
 
 from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,

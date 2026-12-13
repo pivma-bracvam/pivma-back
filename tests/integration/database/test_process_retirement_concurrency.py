@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import ConflictError, delete_process
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Alert,
@@ -18,7 +19,6 @@ from pivma.core.database.models import (
     User,
     UserAccessProfile,
 )
-from pivma.core.process_engine import ConflictError, delete_process
 from tests.factories.user_factory import UserFactory
 
 

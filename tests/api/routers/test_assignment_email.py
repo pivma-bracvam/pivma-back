@@ -11,8 +11,8 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Alert, AuditEvent, Notification
-from pivma.notifications.crypto import decrypt_payload
+from pivma.infra.db.models import Alert, AuditEvent, Notification
+from pivma.infra.notifications.crypto import decrypt_payload
 from tests.api.routers.test_participant_router import (
     ORIGIN,
     authenticate,

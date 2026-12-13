@@ -3,12 +3,12 @@
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import Notification
-from pivma.core.settings import Settings
-from pivma.notifications.service import (
+from pivma.infra.db.models import Notification
+from pivma.infra.notifications.outbox import (
     ChannelUnavailableError,
     enqueue_notification,
 )
+from pivma.infra.settings import Settings
 
 PAYLOAD = {'subject': 'Olá', 'body': 'conteudo-secreto-123'}
 

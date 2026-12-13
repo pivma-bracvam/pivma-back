@@ -30,9 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pivma.core.access_matrix import current_access_matrix
 from pivma.core.attachment_service import (
     AttachmentError,
-    attachment_abspath,
-    attachment_relpath,
-    remove_file_best_effort,
     store_upload,
     validate_extension,
 )
@@ -46,17 +43,6 @@ from pivma.core.collection_template_service import (
     get_template,
     render_csv,
     render_xlsx,
-)
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    Artifact,
-    AuditEvent,
-    BlindSampleCode,
-    CollectionTemplate,
-    CollectionTemplateColumn,
-    LaboratoryResultSubmission,
-    ProcessInstance,
 )
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
@@ -73,7 +59,23 @@ from pivma.core.process_engine import (
     utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
-from pivma.core.settings import Settings
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    Artifact,
+    AuditEvent,
+    BlindSampleCode,
+    CollectionTemplate,
+    CollectionTemplateColumn,
+    LaboratoryResultSubmission,
+    ProcessInstance,
+)
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    attachment_abspath,
+    attachment_relpath,
+    remove_file_best_effort,
+)
 from pivma.schemas import MAX_INTEGER, UserRef
 
 RESULTS_KEY = 'results_upload'

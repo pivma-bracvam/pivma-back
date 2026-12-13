@@ -44,7 +44,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Notification
+from pivma.infra.db.models import Notification
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import VALID_CAS, substance_payload
 from tests.factories.sample_receipt_factory import receipt_payload

@@ -3,7 +3,7 @@ from http import HTTPStatus
 import pytest
 from fastapi import HTTPException
 
-from pivma.core.database.models import AccessProfile, UserAccessProfile
+from pivma.infra.db.models import AccessProfile, UserAccessProfile
 from pivma.routers.rbac import flush_or_conflict
 
 

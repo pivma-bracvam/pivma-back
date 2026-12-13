@@ -6,8 +6,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import FormInstance, ProcessInstance
 from pivma.core.process_engine import _unblock_laboratory  # noqa: PLC2701
+from pivma.infra.db.models import FormInstance, ProcessInstance
 from tests.factories.laboratory_run_factory import (
     activity,
     complete_chain,

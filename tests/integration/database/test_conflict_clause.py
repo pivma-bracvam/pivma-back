@@ -14,7 +14,7 @@ from pivma.core.authorization import (
     current_conflict_clause,
     has_current_conflict,
 )
-from pivma.core.database.models import ActivityInstance
+from pivma.infra.db.models import ActivityInstance
 from tests.factories.participant_factory import (
     ConflictInterestDeclarationFactory,
     grant_cargo,

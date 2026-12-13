@@ -2,7 +2,7 @@
 
 import pytest
 
-from pivma.ai.provider import (
+from pivma.infra.ai.provider import (
     AIProviderError,
     EvaluationInput,
     FakeModelProvider,
@@ -10,7 +10,7 @@ from pivma.ai.provider import (
     get_model_provider,
     layer_for_check_type,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 MIN_SUGGESTIONS = 4
 

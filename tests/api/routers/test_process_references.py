@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import ProcessTemplate
+from pivma.infra.db.models import ProcessTemplate
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import (
     VALID_CAS,

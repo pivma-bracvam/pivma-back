@@ -6,18 +6,18 @@ from datetime import datetime
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
-    Assignment,
-    AuditEvent,
-    BlindSampleCode,
-    FormInstance,
-    ProcessInstance,
-)
 from pivma.core.process_engine import (
     ConflictError,
     _advance_dependent_activities,  # noqa: PLC2701
     _complete_activity_run,  # noqa: PLC2701
     complete_laboratory_run,
+)
+from pivma.infra.db.models import (
+    Assignment,
+    AuditEvent,
+    BlindSampleCode,
+    FormInstance,
+    ProcessInstance,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (

@@ -17,8 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma import app
 from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.core.invite_service import hash_invite_token
+from pivma.core.participant_service import (
+    create_assignment,
+    snapshot_laboratory_designations,
+)
+from pivma.core.process_engine import _lock_process  # noqa: PLC2701
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Alert,
@@ -35,16 +40,11 @@ from pivma.core.database.models import (
     TechnicalConsolidation,
     User,
 )
-from pivma.core.invite_service import hash_invite_token
-from pivma.core.participant_service import (
-    create_assignment,
-    snapshot_laboratory_designations,
-)
-from pivma.core.process_engine import _lock_process  # noqa: PLC2701
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.renderers import ASSIGNMENT_EMAIL
-from pivma.notifications.service import enqueue_notification
-from pivma.notifications.worker import process_next
+from pivma.infra.db.session import get_session
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.renderers import ASSIGNMENT_EMAIL
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_adhoc_evaluation_concurrency import (
     _until_waiting,  # noqa: PLC2701
 )

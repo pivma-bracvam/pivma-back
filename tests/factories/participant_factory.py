@@ -1,6 +1,6 @@
 import factory
 
-from pivma.core.database.models import Assignment, ConflictInterestDeclaration
+from pivma.infra.db.models import Assignment, ConflictInterestDeclaration
 
 
 class AssignmentFactory(factory.Factory):

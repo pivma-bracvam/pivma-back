@@ -2,12 +2,12 @@ import json
 from pathlib import Path
 from uuid import UUID
 
-from pivma.ai.contracts import (
+from pivma.infra.ai.contracts import (
     AIStepExecutionLog,
     OperationalEventIndex,
     PipelineExecutionGroup,
 )
-from pivma.core.logging import AI_LOGS_DIR, APP_LOGS_DIR
+from pivma.infra.logging import AI_LOGS_DIR, APP_LOGS_DIR
 
 
 def _parse_operational_record(

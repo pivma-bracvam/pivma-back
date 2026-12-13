@@ -16,8 +16,8 @@ from pivma.bootstrap_demo_accounts import (
     sync_demo_accounts,
 )
 from pivma.bootstrap_system import sync_canonical_profiles
-from pivma.core.database.models import Laboratory, User
 from pivma.core.security import hash_password
+from pivma.infra.db.models import Laboratory, User
 from tests.integration.journeys.conftest import (
     PASSWORD,
     bootstrap_fresh_deploy,

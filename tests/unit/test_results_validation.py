@@ -9,7 +9,6 @@ from uuid import uuid4
 import openpyxl.xml
 import pytest
 
-from pivma.core.database.models import CollectionTemplateColumn
 from pivma.core.process_engine import ValidationError
 from pivma.core.results_service import (
     MAX_PREVIEW_ERRORS,
@@ -17,6 +16,7 @@ from pivma.core.results_service import (
     parse_results_file,
     validate_results,
 )
+from pivma.infra.db.models import CollectionTemplateColumn
 from tests.factories.bench_closure_factory import csv_bytes, xlsx_bytes
 
 RESERVED = ['codigo_amostra', 'experimento', 'replica']

@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.database.models import RoleAssignmentInvite
+from pivma.infra.db.models import RoleAssignmentInvite
 from tests.factories.invite_factory import InviteFactory
 from tests.factories.process_factory import (
     ProcessInstanceFactory,

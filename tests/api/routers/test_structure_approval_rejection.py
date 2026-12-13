@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core import sample_service
-from pivma.core.database.models import Assignment, BlindSampleCode
+from pivma.infra.db.models import Assignment, BlindSampleCode
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import _user, lab_user, new_laboratory
 from tests.factories.structure_approval_factory import (

@@ -11,13 +11,6 @@ from pivma.core.authorization import (
     laboratory_run_visibility_clause,
     task_can_act_clause,
 )
-from pivma.core.database.models import (
-    ActivityInstance,
-    ActivityRun,
-    EvaluationRun,
-    Phase,
-    Task,
-)
 from pivma.core.errors import http_error
 from pivma.core.listing import build_pagination
 from pivma.core.process_engine import (
@@ -28,6 +21,13 @@ from pivma.core.process_engine import (
 )
 from pivma.core.references import laboratory_refs
 from pivma.dependencies import CurrentUser, Session
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    EvaluationRun,
+    Phase,
+    Task,
+)
 from pivma.schemas import (
     LaboratoryRef,
     PhaseRef,

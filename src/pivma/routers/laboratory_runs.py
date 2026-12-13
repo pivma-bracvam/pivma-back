@@ -11,11 +11,6 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from pivma.core.authorization import is_process_manager
-from pivma.core.database.models import (
-    ActivityInstance,
-    Phase,
-    ProcessInstance,
-)
 from pivma.core.errors import api_error, domain_error, http_error
 from pivma.core.process_engine import (
     ConflictError,
@@ -27,6 +22,11 @@ from pivma.core.process_engine import (
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.dependencies import CurrentUser, Session, TrustedOrigin
+from pivma.infra.db.models import (
+    ActivityInstance,
+    Phase,
+    ProcessInstance,
+)
 from pivma.schemas import (
     LaboratoryRunReopened,
     LaboratoryRunReopenRequest,

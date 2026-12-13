@@ -14,7 +14,6 @@ from pivma.core.authorization import (
     TRIAGE_REVIEW,
     has_permission,
 )
-from pivma.core.database.models import EvaluationRun
 from pivma.core.errors import domain_error, http_error
 from pivma.core.process_engine import (
     AuthorizationError,
@@ -23,6 +22,7 @@ from pivma.core.process_engine import (
     get_current_activity_run,
 )
 from pivma.dependencies import AdminUser, CurrentUser, Session, TrustedOrigin
+from pivma.infra.db.models import EvaluationRun
 from pivma.schemas import (
     PreEvaluationResponse,
     ReviewerFeedbackRequest,

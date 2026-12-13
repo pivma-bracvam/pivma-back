@@ -1,7 +1,7 @@
 """Processo de envio de notificações (Spec 036, research R1, R2, R5, R7).
 
-Executado à parte da API: ``python -m pivma.notifications.worker``. Busca um
-envio pendente e vencido por vez com ``FOR UPDATE SKIP LOCKED``, envia pelo
+Executado à parte da API: ``python -m pivma.infra.notifications.worker``. Busca
+um envio pendente e vencido por vez com ``FOR UPDATE SKIP LOCKED``, envia pelo
 canal configurado e grava o resultado antes de liberar a linha. Dois
 processos nunca pegam a mesma linha.
 
@@ -20,19 +20,20 @@ from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import Notification
-from pivma.core.logging import get_operational_logger, setup_logging
-from pivma.core.settings import Settings, get_settings
-from pivma.notifications.channels import (
+from pivma.infra.db.models import Notification
+from pivma.infra.logging import get_operational_logger, setup_logging
+from pivma.infra.notifications.channels import (
     DeliveryError,
     EmailChannel,
     OutgoingEmail,
     PermanentDeliveryError,
     get_email_channel,
 )
-from pivma.notifications.crypto import PayloadDecryptError, decrypt_payload
-from pivma.notifications.renderers import get_renderer
-from pivma.notifications.service import (
+from pivma.infra.notifications.crypto import (
+    PayloadDecryptError,
+    decrypt_payload,
+)
+from pivma.infra.notifications.outbox import (
     FAILED,
     PENDING,
     SENT,
@@ -40,6 +41,8 @@ from pivma.notifications.service import (
     finish,
     retry_delay,
 )
+from pivma.infra.notifications.renderers import get_renderer
+from pivma.infra.settings import Settings, get_settings
 
 
 def _log(notification: Notification, event: str) -> None:
@@ -161,7 +164,7 @@ async def process_next(
 
 
 async def run_forever(settings: Settings) -> None:  # pragma: no cover
-    from pivma.core.database import engine  # noqa: PLC0415
+    from pivma.infra.db.session import engine  # noqa: PLC0415
 
     channel = get_email_channel(settings)
     logger = get_operational_logger()

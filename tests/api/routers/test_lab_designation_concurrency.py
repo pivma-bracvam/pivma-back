@@ -18,8 +18,8 @@ from pivma.core.authorization import (
     INSTITUTIONAL_AFFILIATIONS_MANAGE,
     INSTITUTIONAL_CATALOGS_MANAGE,
 )
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.core.security import create_access_token
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Alert,
@@ -36,8 +36,8 @@ from pivma.core.database.models import (
     UserAccessProfile,
     UserInstitutionalAffiliation,
 )
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings
 from tests.api.routers.test_participant_concurrency import run_concurrently
 
 PERMISSION_CODES = (

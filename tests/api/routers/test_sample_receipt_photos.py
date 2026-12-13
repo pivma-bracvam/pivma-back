@@ -5,7 +5,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import AuditEvent
+from pivma.infra.db.models import AuditEvent
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_sample_receipt_router import (
     ORIGIN,

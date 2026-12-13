@@ -21,7 +21,14 @@ from openpyxl import Workbook
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import (
+from pivma.core.process_engine import (
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+    _lock_process,  # noqa: PLC2701
+    ensure_process_mutable,
+)
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     AuditEvent,
@@ -29,13 +36,6 @@ from pivma.core.database.models import (
     CollectionTemplateColumn,
     Phase,
     ProcessInstance,
-)
-from pivma.core.process_engine import (
-    ConflictError,
-    NotFoundError,
-    ValidationError,
-    _lock_process,  # noqa: PLC2701
-    ensure_process_mutable,
 )
 from pivma.schemas import MAX_INTEGER
 

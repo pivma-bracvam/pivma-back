@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sqlalchemy import select
 
 from pivma.core import sample_service
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -269,11 +269,11 @@ async def complete_chain(session, ctx, index, keys=('receipt', 'upload')):
 
 async def complete_statistics(session, ctx):
     """Conclui a avaliação estatística (atividade única) e avança."""
-    from pivma.core.database.models import ProcessInstance  # noqa: PLC0415
     from pivma.core.process_engine import (  # noqa: PLC0415
         _advance_dependent_activities,  # noqa: PLC2701
         _complete_activity_run,  # noqa: PLC2701
     )
+    from pivma.infra.db.models import ProcessInstance  # noqa: PLC0415
 
     act = await activity(session, ctx.process_id, 'statistics')
     run = (await runs_by_lab(session, ctx.process_id, 'statistics'))[None]
@@ -289,7 +289,7 @@ async def end_affiliation(session, user) -> None:
     """Encerra o vínculo institucional do usuário (Spec 035)."""
     from datetime import datetime  # noqa: PLC0415
 
-    from pivma.core.database.models import (  # noqa: PLC0415
+    from pivma.infra.db.models import (  # noqa: PLC0415
         UserInstitutionalAffiliation,
     )
 

@@ -5,12 +5,12 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import ActivityRun
 from pivma.core.process_engine import (
     NotFoundError,
     complete_laboratory_run,
     delete_process,
 )
+from pivma.infra.db.models import ActivityRun
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
     activity,

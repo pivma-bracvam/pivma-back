@@ -21,7 +21,8 @@ from pivma.core.collection_template_service import (
     active_columns,
     file_header,
 )
-from pivma.core.database.models import (
+from pivma.core.sample_disposal_service import DISPOSAL_TERM_VERSION
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -31,8 +32,7 @@ from pivma.core.database.models import (
     SampleDisposalItem,
     SampleReceiptNonconformity,
 )
-from pivma.core.sample_disposal_service import DISPOSAL_TERM_VERSION
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 from pivma.schemas import SampleReceiptCreate
 from tests.factories.collection_template_factory import (
     ORIGIN,

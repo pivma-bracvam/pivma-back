@@ -33,9 +33,6 @@ from pivma.core import alert_service
 from pivma.core.access_matrix import current_access_matrix
 from pivma.core.attachment_service import (
     AttachmentError,
-    attachment_abspath,
-    attachment_relpath,
-    remove_file_best_effort,
     store_upload,
     validate_extension,
 )
@@ -48,21 +45,6 @@ from pivma.core.authorization import (
 from pivma.core.collection_template_service import (
     RESERVED_COLUMN_KEYS,
     active_columns,
-)
-from pivma.core.database.models import (
-    AccessProfile,
-    ActivityInstance,
-    ActivityRun,
-    AdhocOpinion,
-    Artifact,
-    Assignment,
-    AuditEvent,
-    BlindLabel,
-    BlindSampleCode,
-    LaboratoryResultSubmission,
-    ProcessInstance,
-    User,
-    UserAccessProfile,
 )
 from pivma.core.process_engine import (
     IMMUTABLE_PROCESS_STATUSES,
@@ -85,7 +67,27 @@ from pivma.core.results_service import (
     stored_artifact,
 )
 from pivma.core.sample_service import SampleValidationError
-from pivma.core.settings import Settings
+from pivma.infra.db.models import (
+    AccessProfile,
+    ActivityInstance,
+    ActivityRun,
+    AdhocOpinion,
+    Artifact,
+    Assignment,
+    AuditEvent,
+    BlindLabel,
+    BlindSampleCode,
+    LaboratoryResultSubmission,
+    ProcessInstance,
+    User,
+    UserAccessProfile,
+)
+from pivma.infra.settings import Settings
+from pivma.infra.storage import (
+    attachment_abspath,
+    attachment_relpath,
+    remove_file_best_effort,
+)
 
 ACTIVITY_KEY = 'adhoc_evaluation'
 EVALUATOR_ROLE = 'adhoc_evaluator'

@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 
-from pivma.core.database.models import table_registry
+from pivma.infra.db.models import table_registry
 
 
 @pytest_asyncio.fixture

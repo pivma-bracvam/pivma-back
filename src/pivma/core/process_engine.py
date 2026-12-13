@@ -26,7 +26,12 @@ from pivma.core.authorization import (
     process_cargos_scope,
     user_cargos,
 )
-from pivma.core.database.models import (
+from pivma.core.notification_preference_service import (
+    TASKS,
+    EmailRecipients,
+    email_recipients,
+)
+from pivma.infra.db.models import (
     ActivityDependency,
     ActivityInstance,
     ActivityRun,
@@ -53,19 +58,14 @@ from pivma.core.database.models import (
     Task,
     User,
 )
-from pivma.core.notification_preference_service import (
-    TASKS,
-    EmailRecipients,
-    email_recipients,
-)
-from pivma.core.settings import Settings
-from pivma.notifications.channels import email_channel_available
-from pivma.notifications.renderers import SUBMISSION_RETURNED_EMAIL
-from pivma.notifications.service import (
+from pivma.infra.notifications.channels import email_channel_available
+from pivma.infra.notifications.outbox import (
     cancel_pending_notifications,
     cancel_process_notifications,
     enqueue_notification,
 )
+from pivma.infra.notifications.renderers import SUBMISSION_RETURNED_EMAIL
+from pivma.infra.settings import Settings
 
 
 class ProcessEngineError(Exception):

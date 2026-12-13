@@ -4,13 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from pivma.notifications.channels import PermanentDeliveryError
-from pivma.notifications.service import (
+from pivma.infra.notifications.channels import PermanentDeliveryError
+from pivma.infra.notifications.outbox import (
     cancel_pending_notifications,
     cancel_process_notifications,
     enqueue_notification,
 )
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.worker import process_next
 from tests.factories.process_retirement_factory import (
     ProcessRetirementFactory,
 )
