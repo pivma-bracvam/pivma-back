@@ -49,7 +49,7 @@ async def test_late_additional_invite_does_not_block_structure_approval(
         client, ctx.process_id, 'outro.estatistico@example.com', 'statistician'
     )
     assert invited.status_code == HTTPStatus.CREATED, invited.text
-    assert invited.json()['status'] == 'pending'
+    assert invited.json()['status'] == 'PENDING'
 
     assert (await activity(session, ctx.process_id, key)).status == 'COMPLETED'
     assert [
@@ -62,7 +62,7 @@ async def test_late_additional_invite_does_not_block_structure_approval(
 
     [invite] = list_invites(client, ctx.process_id).json()['data']
     assert invite['id'] == invited.json()['id']
-    assert invite['status'] == 'pending'
+    assert invite['status'] == 'PENDING'
 
 
 def _pending(client, process_id, activity_key):

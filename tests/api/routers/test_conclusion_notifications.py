@@ -118,7 +118,7 @@ async def _deliberated(client, session):
             token_hash='x' * 64,
             expires_at=datetime(2027, 12, 10),
             channel='link',
-            status='pending',
+            status='PENDING',
         )
     )
     await session.commit()
@@ -345,7 +345,7 @@ async def test_email_is_not_sent_after_the_process_is_deleted(
     assert channel.sent == []
     [email] = await _emails(session, ctx, 'clarification_requested_email')
     assert (email.status, email.error_code) == (
-        'cancelled',
+        'CANCELLED',
         'process_deleted',
     )
 

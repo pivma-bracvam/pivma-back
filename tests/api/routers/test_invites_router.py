@@ -93,7 +93,7 @@ async def test_authorized_person_creates_invite_and_receives_token(
     body = resp.json()
     assert 'token' in body
     assert len(body['token']) >= 32
-    assert body['status'] == 'pending'
+    assert body['status'] == 'PENDING'
     assert body['email'] == 'patrocinador@exemplo.org'
 
     list_resp = list_invites(client, process_id)
@@ -314,7 +314,7 @@ async def test_resend_after_activity_closed_is_conflict(
 
 @pytest.mark.asyncio
 async def test_revoke_marks_invite_revoked(client, session, bracvam_user):
-    """A-N05: revogação marca status='revoked' e recebe 200."""
+    """A-N05: revogação marca status='REVOKED' e recebe 200."""
     process_id, proponente = await _process_in_planning_phase(
         client, session, bracvam_user
     )
@@ -324,7 +324,7 @@ async def test_revoke_marks_invite_revoked(client, session, bracvam_user):
 
     resp = revoke_invite_req(client, process_id, invite_id)
     assert resp.status_code == HTTPStatus.OK
-    assert resp.json()['status'] == 'revoked'
+    assert resp.json()['status'] == 'REVOKED'
 
 
 @pytest.mark.asyncio
@@ -479,7 +479,7 @@ async def test_email_invite_returns_token_and_pending_delivery(
     assert body['channel'] == 'email'
     assert len(body['token']) >= 32
     assert body['delivery'] == {
-        'status': 'pending',
+        'status': 'PENDING',
         'attempts': 0,
         'last_attempt_at': None,
         'sent_at': None,
@@ -513,11 +513,11 @@ async def test_resend_email_invite_cancels_previous_and_queues_new(
 
     assert resp.status_code == HTTPStatus.OK
     new_token = resp.json()['token']
-    assert resp.json()['delivery']['status'] == 'pending'
+    assert resp.json()['delivery']['status'] == 'PENDING'
     old, new = await _notifications_of(session, UUID(invite_id))
-    assert old.status == 'cancelled'
+    assert old.status == 'CANCELLED'
     assert old.error_code == 'cancelled_resent'
-    assert new.status == 'pending'
+    assert new.status == 'PENDING'
     channel = FakeEmailChannel()
     await process_next(session, channel, email_invite_settings)
     [message] = channel.sent
@@ -664,7 +664,7 @@ async def test_revoke_email_invite_cancels_pending_delivery(
     resp = revoke_invite_req(client, process_id, created.json()['id'])
 
     assert resp.status_code == HTTPStatus.OK
-    assert resp.json()['delivery']['status'] == 'cancelled'
+    assert resp.json()['delivery']['status'] == 'CANCELLED'
     assert resp.json()['delivery']['error_code'] == 'cancelled_revoked'
     channel = FakeEmailChannel()
     assert await process_next(session, channel, email_invite_settings) is False
@@ -690,7 +690,7 @@ async def test_listing_shows_delivery_only_for_visible_invites(
     items = list_invites(client, process_id).json()['data']
 
     assert [(i['role_key'], i['delivery']['status']) for i in items] == [
-        ('sponsor', 'pending')
+        ('sponsor', 'PENDING')
     ]
 
 
@@ -825,7 +825,7 @@ async def test_invite_to_account_without_proven_email_stays_pending(
     )
 
     assert resp.status_code == HTTPStatus.CREATED, resp.text
-    assert resp.json()['status'] == 'pending'
+    assert resp.json()['status'] == 'PENDING'
     assert resp.json()['accepted_by'] is None
     assert await _active_roles(session, process_id, account_id) == []
     assert await _assignment_alerts(session, process_id, account_id) == 0
@@ -850,7 +850,7 @@ async def test_invite_to_account_with_a_role_does_not_reveal_it(
     )
 
     assert resp.status_code == HTTPStatus.CREATED, resp.text
-    assert resp.json()['status'] == 'pending'
+    assert resp.json()['status'] == 'PENDING'
     assert await _active_roles(session, process_id, account_id) == ['sponsor']
 
 
@@ -871,7 +871,7 @@ async def test_invite_to_existing_account_designates_it(
 
     assert resp.status_code == HTTPStatus.CREATED, resp.text
     body = resp.json()
-    assert body['status'] == 'accepted'
+    assert body['status'] == 'ACCEPTED'
     assert body['accepted_by'] == str(account_id)
     assert body['accepted_at'] is not None
     assert body['token']
@@ -894,7 +894,7 @@ async def test_invite_matches_account_email_ignoring_case(
         client, process_id, 'MARIA.SILVA@EXEMPLO.ORG', 'sponsor'
     )
 
-    assert resp.json()['status'] == 'accepted'
+    assert resp.json()['status'] == 'ACCEPTED'
     assert resp.json()['accepted_by'] == str(account_id)
 
 
@@ -913,7 +913,7 @@ async def test_conversion_without_email_configuration_only_alerts(
     )
 
     assert resp.status_code == HTTPStatus.CREATED, resp.text
-    assert resp.json()['status'] == 'accepted'
+    assert resp.json()['status'] == 'ACCEPTED'
     assert await _assignment_alerts(session, process_id, account_id) == 1
     assert await _kinds_queued(session, process_id) == []
 
@@ -1062,7 +1062,7 @@ async def test_invite_without_active_account_stays_pending(
     resp = create_invite(client, process_id, 'inativa@exemplo.org', 'sponsor')
 
     assert resp.status_code == HTTPStatus.CREATED, resp.text
-    assert resp.json()['status'] == 'pending'
+    assert resp.json()['status'] == 'PENDING'
     assert resp.json()['accepted_by'] is None
 
 
@@ -1195,9 +1195,9 @@ async def test_new_invite_converts_while_old_pending_one_keeps_role_open(
     resent = resend_invite_req(client, process_id, old.json()['id'])
 
     assert new.status_code == HTTPStatus.CREATED, new.text
-    assert new.json()['status'] == 'accepted'
+    assert new.json()['status'] == 'ACCEPTED'
     assert resent.status_code == HTTPStatus.OK, resent.text
-    assert resent.json()['status'] == 'pending'
+    assert resent.json()['status'] == 'PENDING'
     assert _sponsor_task(client, process_id) == ['READY']
 
 
@@ -1231,7 +1231,7 @@ async def test_inviting_own_email_converts_without_notifying(
 
     resp = create_invite(client, process_id, email, 'sponsor')
 
-    assert resp.json()['status'] == 'accepted'
+    assert resp.json()['status'] == 'ACCEPTED'
     assert resp.json()['accepted_by'] == str(bracvam_id)
     assert await _assignment_alerts(session, process_id, bracvam_id) == 0
     assert await _kinds_queued(session, process_id) == []

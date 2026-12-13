@@ -64,7 +64,7 @@ async def test_execute_persists_items_and_report_and_routes_negative(
     await svc._execute(session, run_id)
 
     run = await session.get(EvaluationRun, run_id)
-    assert run.status == 'completed'
+    assert run.status == 'COMPLETED'
     assert run.consolidated_result == 'negative'
     assert run.provider_name == 'fake'
     assert run.models_used == {
@@ -235,7 +235,7 @@ async def test_execute_skips_when_run_no_longer_in_progress(
         client, session, ai_eval_admin, severity='critical'
     )
     run = await session.get(EvaluationRun, run_id)
-    run.status = 'completed'
+    run.status = 'COMPLETED'
     await session.commit()
 
     await svc._execute(session, run_id)

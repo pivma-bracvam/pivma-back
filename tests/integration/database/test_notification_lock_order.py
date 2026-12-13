@@ -254,7 +254,7 @@ async def test_action_during_the_delivery_never_deadlocks(
     results = await _send_while_acting(engine, ctx, HeldChannel(), settings)
 
     assert [r for r in results if isinstance(r, BaseException)] == []
-    assert await _status(engine, ctx) == 'sent'
+    assert await _status(engine, ctx) == 'SENT'
     assert len(await _events(engine, ctx, 'NOTIFICATION_SENT')) == 1
 
 
@@ -268,7 +268,7 @@ async def test_action_before_the_delivery_cancels_the_email(
 
     await _act(engine, ctx)
 
-    assert await _status(engine, ctx) == 'cancelled'
+    assert await _status(engine, ctx) == 'CANCELLED'
     assert await _send(engine, channel, settings) is False
     assert channel.sent == []
 
@@ -284,7 +284,7 @@ async def test_temporary_failure_during_the_action_leaves_nothing_pending(
     results = await _send_while_acting(engine, ctx, channel, settings)
 
     assert [r for r in results if isinstance(r, BaseException)] == []
-    assert await _status(engine, ctx) == 'cancelled'
+    assert await _status(engine, ctx) == 'CANCELLED'
 
 
 @pytest.mark.asyncio
@@ -296,7 +296,7 @@ async def test_email_is_sent_without_waiting_for_the_process(
     ctx = await _designated_evaluator(committed, settings)
 
     async def sent():
-        return await _status(engine, ctx) == 'sent'
+        return await _status(engine, ctx) == 'SENT'
 
     async with AsyncSession(engine) as holder:
         await holder.execute(

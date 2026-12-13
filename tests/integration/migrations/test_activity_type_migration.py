@@ -144,8 +144,7 @@ async def test_downgrade_volta_para_form(migration_database):
     assert {row.activity_type for row in rows.values()} == {'form'}
 
 
-def test_is_the_single_head_after_the_previous():
+def test_follows_the_previous():
     script = ScriptDirectory.from_config(Config('alembic.ini'))
 
-    assert script.get_heads() == [REVISION]
     assert script.get_revision(REVISION).down_revision == PREVIOUS

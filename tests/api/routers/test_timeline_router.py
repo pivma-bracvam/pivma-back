@@ -226,7 +226,7 @@ async def test_assignment_notifications_stay_with_participant_managers(
     converted = create_invite(
         client, process_id, convertida.email, 'collaborator'
     )
-    assert converted.json()['status'] == 'accepted', converted.text
+    assert converted.json()['status'] == 'ACCEPTED', converted.text
     # O worker envia os dois avisos e grava `NOTIFICATION_SENT`.
     while await process_next(
         session, FakeEmailChannel(), email_invite_settings

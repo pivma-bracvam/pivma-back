@@ -26,7 +26,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.processes import FormInstance, ProcessInstance
@@ -450,7 +450,7 @@ class EvaluationVersion(AuditMixin):
     )
     version_number: Mapped[int] = mapped_column(Integer)
     objective: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(16), default='draft')
+    status: Mapped[str] = mapped_column(String(16), default='DRAFT')
     references: Mapped[Any | None] = mapped_column(
         JSONB, nullable=True, default=None
     )
@@ -473,6 +473,7 @@ class EvaluationVersion(AuditMixin):
     )
 
     __table_args__ = (
+        status_check('evaluation_versions', 'DRAFT', 'PUBLISHED'),
         Index(
             'uq_evaluation_versions_number_active',
             'definition_id',
@@ -485,7 +486,7 @@ class EvaluationVersion(AuditMixin):
             'definition_id',
             unique=True,
             postgresql_where=(
-                column('deleted_at').is_(None) & (column('status') == 'draft')
+                column('deleted_at').is_(None) & (column('status') == 'DRAFT')
             ),
         ),
     )

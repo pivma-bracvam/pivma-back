@@ -20,7 +20,7 @@ from sqlalchemy.orm import (
     mapped_column,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 # ---------------------------------------------------------------------------
 # Spec 058 — Preferências de notificação
@@ -106,7 +106,7 @@ class Notification(AuditMixin):
     process_instance_id: Mapped[UUID | None] = mapped_column(
         ForeignKey('process_instances.id'), nullable=True, default=None
     )
-    status: Mapped[str] = mapped_column(String(16), default='pending')
+    status: Mapped[str] = mapped_column(String(16), default='PENDING')
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime | None] = mapped_column(
         nullable=True, default=None
@@ -128,11 +128,14 @@ class Notification(AuditMixin):
     )
 
     __table_args__ = (
+        status_check(
+            'notifications', 'PENDING', 'SENT', 'FAILED', 'CANCELLED'
+        ),
         Index(
             'ix_notifications_pending_due',
             'next_attempt_at',
             postgresql_where=(
-                (column('status') == 'pending')
+                (column('status') == 'PENDING')
                 & column('deleted_at').is_(None)
             ),
         ),

@@ -1023,7 +1023,7 @@ async def test_retry_after_contest_and_triage_return_is_conflict(
             Notification.subject_id == last_return.id,
         )
     )
-    assert pending.status == 'pending'
+    assert pending.status == 'PENDING'
 
 
 @pytest.mark.asyncio
@@ -1083,4 +1083,4 @@ async def test_rejected_retry_leaves_no_partial_effect(
         .where(Notification.subject_id == last_return.id)
         .execution_options(populate_existing=True)
     )
-    assert pending.status == 'pending'
+    assert pending.status == 'PENDING'

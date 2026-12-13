@@ -85,7 +85,7 @@ async def run_pre_evaluation(run_id: UUID) -> None:
 
 async def _execute(session: AsyncSession, run_id: UUID) -> None:  # noqa: PLR0914
     run = await session.get(EvaluationRun, run_id)
-    if run is None or run.status != 'in_progress':
+    if run is None or run.status != 'IN_PROGRESS':
         return
     process_status = await session.scalar(
         select(ProcessInstance.status).where(
@@ -159,7 +159,7 @@ async def _execute(session: AsyncSession, run_id: UUID) -> None:  # noqa: PLR091
         select(EvaluationRun)
         .where(
             EvaluationRun.id == run.id,
-            EvaluationRun.status == 'in_progress',
+            EvaluationRun.status == 'IN_PROGRESS',
         )
         .with_for_update()
         .execution_options(populate_existing=True)
@@ -186,7 +186,7 @@ async def _execute(session: AsyncSession, run_id: UUID) -> None:  # noqa: PLR091
         for key, label in skipped_files.items()
     )
     run.evaluated_content_snapshot = snapshot
-    run.status = 'completed'
+    run.status = 'COMPLETED'
     run.consolidated_result = consolidation.result
     run.real_cost = round(total_cost, 6)
     run.provider_name = provider.name
@@ -246,7 +246,7 @@ async def _execute(session: AsyncSession, run_id: UUID) -> None:  # noqa: PLR091
 
 async def _mark_failed(session: AsyncSession, run_id: UUID) -> None:
     run = await session.get(EvaluationRun, run_id)
-    if run is None or run.status != 'in_progress':
+    if run is None or run.status != 'IN_PROGRESS':
         return
     process = await session.scalar(
         select(ProcessInstance)
@@ -262,7 +262,7 @@ async def _mark_failed(session: AsyncSession, run_id: UUID) -> None:
     }:
         await session.rollback()
         return
-    run.status = 'failed'
+    run.status = 'FAILED'
     run.error_summary = _GENERIC_FAILURE
     run.finished_at = utc_now()
     session.add(_audit(run, 'AI_PRE_EVALUATION_FAILED', {}))
@@ -325,9 +325,9 @@ async def request_direct_review(
     """Proponente ignora a IA e encaminha à triagem humana (US3)."""
     await ensure_process_mutable(session, process_id)
     run = await _latest_run(session, process_id)
-    if run is None or run.status not in {'completed', 'failed'}:
+    if run is None or run.status not in {'COMPLETED', 'FAILED'}:
         raise ConflictError('Nenhuma pré-avaliação concluída para contestar.')
-    if run.status == 'completed' and run.consolidated_result == 'positive':
+    if run.status == 'COMPLETED' and run.consolidated_result == 'positive':
         raise ConflictError(
             'A pré-avaliação foi positiva; a submissão já seguiu para triagem.'
         )
@@ -449,7 +449,7 @@ async def retry_run(
     old = await session.get(EvaluationRun, run_id)
     if old is None:
         raise NotFoundError('Execução não encontrada.')
-    if old.status == 'completed':
+    if old.status == 'COMPLETED':
         raise ConflictError(
             'Execução já concluída; nada a reprocessar.', code='conflict'
         )
@@ -461,7 +461,7 @@ async def retry_run(
     )
     failed_run = await session.scalar(
         select(EvaluationRun)
-        .where(EvaluationRun.id == run_id, EvaluationRun.status == 'failed')
+        .where(EvaluationRun.id == run_id, EvaluationRun.status == 'FAILED')
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -504,7 +504,7 @@ async def _sweep_stale_runs(cutoff: float) -> None:
         stale = list(
             await session.scalars(
                 select(EvaluationRun).where(
-                    EvaluationRun.status == 'in_progress',
+                    EvaluationRun.status == 'IN_PROGRESS',
                     EvaluationRun.deleted_at.is_(None),
                 )
             )
@@ -527,7 +527,7 @@ async def _sweep_stale_runs(cutoff: float) -> None:
             if started.tzinfo is None:
                 started = started.replace(tzinfo=timezone.utc)
             if started.timestamp() <= cutoff:
-                run.status = 'failed'
+                run.status = 'FAILED'
                 run.error_summary = _GENERIC_FAILURE
                 run.finished_at = utc_now()
                 session.add(_audit(run, 'AI_PRE_EVALUATION_FAILED', {}))
@@ -715,14 +715,14 @@ async def _effective_version(
         version = await session.get(
             EvaluationVersion, assignment.pinned_version_id
         )
-        if version is not None and version.status == 'published':
+        if version is not None and version.status == 'PUBLISHED':
             return version
         return None
     return await session.scalar(
         select(EvaluationVersion)
         .where(
             EvaluationVersion.definition_id == assignment.definition_id,
-            EvaluationVersion.status == 'published',
+            EvaluationVersion.status == 'PUBLISHED',
             EvaluationVersion.deleted_at.is_(None),
         )
         .order_by(EvaluationVersion.version_number.desc())

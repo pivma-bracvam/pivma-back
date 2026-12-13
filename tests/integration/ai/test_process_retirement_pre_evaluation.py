@@ -32,7 +32,7 @@ async def test_late_pre_evaluation_does_not_change_cancelled_process(
         process_instance_id=process.id,
         activity_run_id=activity_run.id,
         form_instance_id=form.id,
-        status='in_progress',
+        status='IN_PROGRESS',
     )
     run.set_creation_audit(user.id)
     session.add(run)
@@ -67,7 +67,7 @@ async def test_retry_pre_evaluation_is_rejected_after_cancellation(
         process_instance_id=process.id,
         activity_run_id=activity_run.id,
         form_instance_id=form.id,
-        status='in_progress',
+        status='IN_PROGRESS',
     )
     run.set_creation_audit(user.id)
     session.add(run)

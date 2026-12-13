@@ -1,6 +1,7 @@
 # ruff: noqa: PLR2004, PLR0914, PLR0915
 
 from http import HTTPStatus
+from uuid import uuid4
 
 import pytest
 
@@ -78,3 +79,21 @@ async def test_triage_field_review_flow(client, session, bracvam_user):
     reviews = form_resp.json()['reviews']
     assert reviews['method_title']['status'] == 'CONFORME'
     assert reviews['method_description']['status'] == 'OBSERVACAO'
+
+
+def test_parecer_com_status_fora_do_conjunto_e_recusado(client, bracvam_user):
+    # O conjunto fechado vem da Spec 004 (Spec 059, Clarifications).
+    authenticate(client, bracvam_user)
+
+    response = client.post(
+        f'/processes/{uuid4()}/triage/reviews',
+        json={'reviews': [{'field_key': 'method_title', 'status': 'OK'}]},
+        headers=TRUSTED_ORIGIN,
+    )
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    detail = response.json()['detail']
+    assert detail['code'] == 'validation_error'
+    assert [field['field'] for field in detail['fields']] == [
+        'reviews.0.status'
+    ]

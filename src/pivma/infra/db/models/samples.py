@@ -24,7 +24,7 @@ from sqlalchemy.orm import (
     mapped_column,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 # ---------------------------------------------------------------------------
 # Spec 031 — Definição e Preparação das Amostras (estudo cego)
@@ -249,6 +249,7 @@ class SampleReceiptNonconformity(AuditMixin):
     )
 
     __table_args__ = (
+        status_check('sample_receipt_nonconformities', 'OPEN', 'RESOLVED'),
         Index(
             'ix_sample_receipt_nonconformities_process_status',
             'process_instance_id',

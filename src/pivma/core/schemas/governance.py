@@ -149,7 +149,7 @@ class InviteDeliveryPublic(BaseModel):
 
     model_config = ConfigDict(extra='forbid')
 
-    status: Literal['pending', 'sent', 'failed', 'cancelled']
+    status: Literal['PENDING', 'SENT', 'FAILED', 'CANCELLED']
     attempts: int
     last_attempt_at: datetime | None
     sent_at: datetime | None
@@ -169,7 +169,7 @@ class InvitePublic(BaseModel):
     )
     email: str
     channel: str
-    status: Literal['pending', 'accepted', 'revoked']
+    status: Literal['PENDING', 'ACCEPTED', 'REVOKED']
     expired: bool
     expires_at: datetime
     created_by: UUID = obsolete_audit('created_by')

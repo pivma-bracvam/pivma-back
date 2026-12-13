@@ -89,7 +89,7 @@ async def test_attachment_only_assignment_is_recorded_not_evaluated(
     await svc._execute(session, run_id)
 
     run = await session.get(EvaluationRun, run_id)
-    assert run.status == 'completed'
+    assert run.status == 'COMPLETED'
     assert run.consolidated_result == 'positive'
     assert run.real_cost == 0
 
@@ -146,7 +146,7 @@ async def test_text_field_still_evaluated_when_attachment_in_same_assignment(
     await svc._execute(session, run_id)
 
     run = await session.get(EvaluationRun, run_id)
-    assert run.status == 'completed'
+    assert run.status == 'COMPLETED'
     items = list(
         await session.scalars(
             select(EvaluationRunItem).where(EvaluationRunItem.run_id == run_id)

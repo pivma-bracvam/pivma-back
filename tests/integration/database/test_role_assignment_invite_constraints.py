@@ -79,7 +79,7 @@ async def test_revoked_invite_frees_the_partial_index(session):
     session.add(first)
     await session.commit()
 
-    first.status = 'revoked'
+    first.status = 'REVOKED'
     first.revoked_at = datetime.utcnow()
     await session.commit()
 

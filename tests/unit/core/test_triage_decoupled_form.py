@@ -103,7 +103,7 @@ async def test_triage_activity_has_no_form_instance(session):
         reviews_list=[
             {
                 'field_key': 'method_title',
-                'status': 'APPROVED',
+                'status': 'CONFORME',
                 'comments': 'Título adequado e conciso.',
             }
         ],

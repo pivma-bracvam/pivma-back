@@ -39,7 +39,7 @@ def test_guia_de_designacao_tem_regra_email_e_convite_pendente():
     assert '`409 role_already_held`' in page
     assert '`409 duplicate`' not in page
     assert 'e-mail da designação' in page
-    assert 'Quem já tem conta também recebe o convite `pending`' in page
+    assert 'Quem já tem conta também recebe o convite `PENDING`' in page
 
 
 def test_autorizacao_nao_fala_de_mais_de_um_cargo_de_processo():

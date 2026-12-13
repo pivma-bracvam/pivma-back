@@ -72,7 +72,7 @@ async def test_upgrade_enforces_single_draft_per_definition(
                 'INSERT INTO evaluation_versions '
                 '(id, definition_id, version_number, objective, status, '
                 'test_run_count) VALUES '
-                "(gen_random_uuid(), :d, 1, 'o', 'draft', 0)"
+                "(gen_random_uuid(), :d, 1, 'o', 'DRAFT', 0)"
             ),
             {'d': definition_id},
         )
@@ -84,7 +84,7 @@ async def test_upgrade_enforces_single_draft_per_definition(
                     'INSERT INTO evaluation_versions '
                     '(id, definition_id, version_number, objective, status, '
                     'test_run_count) VALUES '
-                    "(gen_random_uuid(), :d, 2, 'o', 'draft', 0)"
+                    "(gen_random_uuid(), :d, 2, 'o', 'DRAFT', 0)"
                 ),
                 {'d': definition_id},
             )

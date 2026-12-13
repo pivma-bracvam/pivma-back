@@ -25,7 +25,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.audit import AuditEvent
@@ -232,6 +232,13 @@ class FieldReview(AuditMixin):
     form_field: Mapped[FormField] = relationship(init=False)
 
     __table_args__ = (
+        status_check(
+            'field_reviews',
+            'CONFORME',
+            'NAO_CONFORME',
+            'OBSERVACAO',
+            'NAO_APLICAVEL',
+        ),
         Index(
             'uq_field_reviews_active',
             'form_instance_id',
@@ -246,6 +253,11 @@ class FieldReview(AuditMixin):
 @table_registry.mapped_as_dataclass
 class Artifact(AuditMixin):
     __tablename__ = 'artifacts'
+    __table_args__ = (
+        status_check(
+            'artifacts', 'DRAFT', 'SUBMITTED', 'COMPLETED', 'SUPERSEDED'
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(
         init=False,

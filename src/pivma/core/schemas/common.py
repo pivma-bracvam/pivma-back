@@ -242,8 +242,14 @@ ProcessLifecycle = Literal['OPEN', 'CLOSED', 'CANCELLED', 'ARCHIVED']
 Verdict = Literal['validated', 'validated_with_restrictions', 'not_validated']
 
 
+# Parecer do triador sobre um campo (Spec 004; conjunto fechado na Spec 059).
+FieldReviewStatus = Literal[
+    'CONFORME', 'NAO_CONFORME', 'OBSERVACAO', 'NAO_APLICAVEL'
+]
+
+
 class FieldReviewSummary(BaseModel):
-    status: str
+    status: FieldReviewStatus
     comments: str | None = None
     reviewed_at: datetime
     model_config = ConfigDict(from_attributes=True)

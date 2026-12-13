@@ -53,7 +53,7 @@ async def test_enqueue_then_commit_records_pending_encrypted_notification(
     await session.commit()
 
     stored = await session.get(Notification, notification.id)
-    assert stored.status == 'pending'
+    assert stored.status == 'PENDING'
     assert stored.attempts == 0
     assert stored.next_attempt_at is not None
     assert stored.recipient == 'ana@exemplo.org'

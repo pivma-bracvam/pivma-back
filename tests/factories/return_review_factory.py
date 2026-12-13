@@ -150,7 +150,7 @@ async def _publish_blocking_evaluation(session, form_template) -> None:
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, status='published'
+        definition=definition, status='PUBLISHED'
     )
     session.add(version)
     await session.flush()

@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    CheckConstraint,
     ForeignKey,
     func,
 )
@@ -16,6 +17,12 @@ from sqlalchemy.orm import (
 )
 
 table_registry = registry()
+
+
+def status_check(table: str, *values: str) -> CheckConstraint:
+    """`CHECK` com os valores aceitos em `status` (Spec 059, M2)."""
+    allowed = ', '.join(f"'{value}'" for value in values)
+    return CheckConstraint(f'status IN ({allowed})', name=f'ck_{table}_status')
 
 
 @dataclass(init=False)

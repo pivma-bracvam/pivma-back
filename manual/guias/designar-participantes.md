@@ -134,7 +134,7 @@ curl -s -X POST $API/processes/$PID/participants/invites -H "Authorization: Bear
 O e-mail deve vir só com o endereço. A forma com nome
 (`Maria <maria@example.com>`) responde `422`.
 
-Quem já tem conta também recebe o convite `pending` e aceita pelo link. O
+Quem já tem conta também recebe o convite `PENDING` e aceita pelo link. O
 cadastro não confirma que a pessoa é dona do e-mail, e o token do convite,
 que só chega a quem recebe o link, serve de prova. Por isso a criação não
 diz se o e-mail tem conta nem se a pessoa já ocupa um cargo: o
@@ -142,7 +142,7 @@ diz se o e-mail tem conta nem se a pessoa já ocupa um cargo: o
 
 !!! note "Estado atual"
     O backend já sabe designar na hora quem comprovou a posse do e-mail: o
-    convite voltaria `accepted`, com `accepted_by` igual à conta, e a pessoa
+    convite voltaria `ACCEPTED`, com `accepted_by` igual à conta, e a pessoa
     receberia o e-mail da designação no lugar do link. Nenhuma conta
     comprova a posse hoje, porque o canal de verificação ainda não foi
     escolhido.
@@ -162,7 +162,7 @@ Quem recebe:
    aceito ou revogado: `409 invite_not_pending`; cargo ativo no processo:
    `409 role_already_held`.
 
-Na recusa por cargo ativo, o convite continua `pending`. Quem gere o cargo
+Na recusa por cargo ativo, o convite continua `PENDING`. Quem gere o cargo
 decide se revoga o convite.
 
 ## Consultar e revogar

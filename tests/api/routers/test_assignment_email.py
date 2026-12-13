@@ -176,7 +176,7 @@ async def test_revocation_cancels_pending_assignment_email(
 
     assert revoked.status_code == HTTPStatus.NO_CONTENT
     [email] = await assignment_emails(session, process_id)
-    assert email.status == 'cancelled'
+    assert email.status == 'CANCELLED'
     assert email.error_code == 'cancelled_revoked'
     [event] = await session.scalars(
         select(AuditEvent).where(

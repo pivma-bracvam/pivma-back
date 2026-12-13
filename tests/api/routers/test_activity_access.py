@@ -218,7 +218,9 @@ async def test_admin_cannot_save_triage_field_reviews(client, world):
 
     response = client.post(
         f'/processes/{world.pid}/triage/reviews',
-        json={'reviews': [{'field_key': 'method_title', 'status': 'OK'}]},
+        json={
+            'reviews': [{'field_key': 'method_title', 'status': 'CONFORME'}]
+        },
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN

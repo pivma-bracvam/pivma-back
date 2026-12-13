@@ -97,7 +97,7 @@ async def _summary(session, user_id, process_id) -> TaskListSummary:
         .join(ActivityRun.activity_instance)
         .join(ActivityInstance.process_instance)
         .where(
-            EvaluationRun.status == 'in_progress',
+            EvaluationRun.status == 'IN_PROGRESS',
             EvaluationRun.deleted_at.is_(None),
         )
     )

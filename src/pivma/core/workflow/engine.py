@@ -513,8 +513,8 @@ async def cancel_open_work(
     )
     for evaluation_run in evaluation_runs:
         if evaluation_run.status not in {
-            'completed',
-            'failed',
+            'COMPLETED',
+            'FAILED',
             'CANCELLED',
         }:
             evaluation_run.status = 'CANCELLED'

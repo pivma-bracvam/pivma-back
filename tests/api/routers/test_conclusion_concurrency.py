@@ -533,7 +533,7 @@ def test_deliberation_and_the_email_worker(engine, race):
 
     assert deliberated.status_code == HTTPStatus.CREATED, deliberated.text
     assert worked is True
-    assert _count(engine, Notification, Notification.status == 'sent') == 1
+    assert _count(engine, Notification, Notification.status == 'SENT') == 1
     assert _events(engine, ctx, 'NOTIFICATION_SENT') == 1
 
 
@@ -554,7 +554,7 @@ async def _invited(session, ctx):
         token_hash=hash_invite_token('convite'),
         expires_at=datetime.utcnow() + timedelta(days=1),
         channel='link',
-        status='pending',
+        status='PENDING',
     )
     invite.set_creation_audit(ctx.group_manager.id)
     session.add(invite)

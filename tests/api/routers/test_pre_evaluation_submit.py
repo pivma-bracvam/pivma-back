@@ -39,7 +39,7 @@ async def test_submit_with_assignment_holds_triage_and_returns_in_progress(
     assert result['status_code'] == HTTPStatus.OK
     pre_eval = result['body']['pre_evaluation']
     assert pre_eval is not None
-    assert pre_eval['status'] == 'in_progress'
+    assert pre_eval['status'] == 'IN_PROGRESS'
 
     process = await session.scalar(
         select(ProcessInstance).where(

@@ -20,10 +20,10 @@ from pivma.infra.notifications.crypto import encrypt_payload
 from pivma.infra.notifications.renderers import get_renderer
 from pivma.infra.settings import Settings
 
-PENDING = 'pending'
-SENT = 'sent'
-FAILED = 'failed'
-CANCELLED = 'cancelled'
+PENDING = 'PENDING'
+SENT = 'SENT'
+FAILED = 'FAILED'
+CANCELLED = 'CANCELLED'
 
 Subject = tuple[str, UUID]
 

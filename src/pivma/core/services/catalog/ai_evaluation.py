@@ -142,7 +142,7 @@ async def create_definition(  # noqa: PLR0913
         definition_id=definition.id,
         version_number=1,
         objective=objective.strip(),
-        status='draft',
+        status='DRAFT',
     )
     version.set_creation_audit(user_id)
     session.add(version)
@@ -208,7 +208,7 @@ async def list_definitions(
             'mode': definition.mode,
             'latest_version': latest,
             'published_versions': sum(
-                1 for v in versions if v.status == 'published'
+                1 for v in versions if v.status == 'PUBLISHED'
             ),
             'assignments_count': sum(
                 1
@@ -338,7 +338,7 @@ async def patch_draft_version(  # noqa: PLR0913
 ) -> EvaluationVersion:
     await _get_definition(session, definition_id)
     version = await _get_version(session, definition_id, number)
-    if version.status != 'draft':
+    if version.status != 'DRAFT':
         raise ConflictError(
             'Versão publicada é imutável; crie uma nova versão.',
             code='conflict',
@@ -361,7 +361,7 @@ async def create_new_version(
 ) -> EvaluationVersion:
     await _get_definition(session, definition_id)
     versions = await _active_versions(session, definition_id)
-    if any(v.status == 'draft' for v in versions):
+    if any(v.status == 'DRAFT' for v in versions):
         raise ConflictError(
             'Já existe uma versão em rascunho.', code='conflict'
         )
@@ -375,7 +375,7 @@ async def create_new_version(
         definition_id=definition_id,
         version_number=latest.version_number + 1,
         objective=source.objective,
-        status='draft',
+        status='DRAFT',
         references=source.references,
     )
     new_version.set_creation_audit(user_id)
@@ -412,14 +412,14 @@ async def publish_version(
 ) -> tuple[EvaluationVersion, bool]:
     await _get_definition(session, definition_id)
     version = await _get_version(session, definition_id, number)
-    if version.status == 'published':
+    if version.status == 'PUBLISHED':
         raise ConflictError('Versão já publicada.', code='conflict')
     if not _active_criteria(version):
         raise ValidationError(
             'A versão precisa de pelo menos um critério para publicar.'
         )
 
-    version.status = 'published'
+    version.status = 'PUBLISHED'
     version.published_at = utc_now()
     version.published_by = user_id
     version.set_update_audit(user_id)
@@ -467,7 +467,7 @@ async def run_test(  # noqa: PLR0913
 ) -> dict[str, Any]:
     await _get_definition(session, definition_id)
     version = await _get_version(session, definition_id, number)
-    if version.status != 'draft':
+    if version.status != 'DRAFT':
         raise ConflictError(
             'Só versões em rascunho podem ser testadas.', code='conflict'
         )
@@ -653,7 +653,7 @@ async def _latest_published_number(
     return await session.scalar(
         select(func.max(EvaluationVersion.version_number)).where(
             EvaluationVersion.definition_id == definition_id,
-            EvaluationVersion.status == 'published',
+            EvaluationVersion.status == 'PUBLISHED',
             EvaluationVersion.deleted_at.is_(None),
         )
     )
@@ -776,7 +776,7 @@ async def _validate_assignment(
             select(EvaluationVersion).where(
                 EvaluationVersion.id == pinned_id,
                 EvaluationVersion.definition_id == entry['definition_id'],
-                EvaluationVersion.status == 'published',
+                EvaluationVersion.status == 'PUBLISHED',
                 EvaluationVersion.deleted_at.is_(None),
             )
         )

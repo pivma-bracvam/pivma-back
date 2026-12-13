@@ -138,7 +138,7 @@ Os cinco YAMLs declaram os tipos novos e sobem de versão. O `downgrade` volta a
 
 ### M2. `CHECK` nas colunas de status
 
-A migração só cria os `CHECK`. Não confere nem converte os valores gravados: o banco de stage é recriado antes do deploy (Clarifications de 2026-12-13). Os status que se comportam como enum ficam em maiúsculas.
+Migração `4a2877dc4c45`. Não há conferência no preview: o banco de stage é recriado antes do deploy (Clarifications de 2026-12-13). Os status que se comportam como enum ficam em maiúsculas. As quatro tabelas que gravavam em minúsculas (convites, notificações, versões de avaliação e execuções da pré-avaliação) recebem um `UPDATE ... upper(status)`, para que um banco local antigo passe pelo `upgrade`. Os índices parciais `uq_role_assignment_invites_pending`, `ix_notifications_pending_due` e `uq_evaluation_versions_single_draft` são recriados com o valor novo. O `downgrade` remove os `CHECK` e volta os valores e os índices.
 
 | Tabela | Valores aceitos |
 |---|---|
@@ -146,15 +146,15 @@ A migração só cria os `CHECK`. Não confere nem converte os valores gravados:
 | `activity_instances` | `BLOCKED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` |
 | `activity_runs` | `BLOCKED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `WAIVED`, `SUPERSEDED` |
 | `tasks` | `READY`, `COMPLETED`, `CANCELLED` |
-| `artifacts` | levantar no código (`SUBMITTED`, `SUPERSEDED` vistos) e no banco do preview |
-| `field_reviews` | levantar no código e no banco do preview |
-| `role_assignment_invites` | levantar (`pending`, `accepted`, `revoked` vistos) |
-| `sample_receipt_nonconformities` | levantar (`OPEN`, `RESOLVED` vistos) |
-| `evaluation_versions` | levantar (`draft`, `published` vistos) |
-| `evaluation_runs` | levantar (`in_progress`, `completed`, `failed` vistos) |
-| `notifications` | levantar (`pending`, `sent`, `failed`, `cancelled` vistos) |
+| `artifacts` | `DRAFT`, `SUBMITTED`, `COMPLETED`, `SUPERSEDED` |
+| `field_reviews` | `CONFORME`, `NAO_CONFORME`, `OBSERVACAO`, `NAO_APLICAVEL` (contrato da Spec 004) |
+| `role_assignment_invites` | `PENDING`, `ACCEPTED`, `REVOKED` (antes em minúsculas) |
+| `sample_receipt_nonconformities` | `OPEN`, `RESOLVED` |
+| `evaluation_versions` | `DRAFT`, `PUBLISHED` (antes em minúsculas) |
+| `evaluation_runs` | `IN_PROGRESS`, `COMPLETED`, `FAILED`, `CANCELLED` (antes em minúsculas, menos `CANCELLED`) |
+| `notifications` | `PENDING`, `SENT`, `FAILED`, `CANCELLED` (antes em minúsculas) |
 
-"Levantar" quer dizer: buscar no código todos os valores escritos na coluna. A lista final, já em maiúsculas, entra no commit da etapa 6.
+Os modelos declaram o mesmo `CHECK` com `status_check` (`infra/db/base.py`). O filtro `?status=open|resolved` da listagem de inconformidades continua em minúsculas: é parâmetro da API, não valor gravado.
 
 ## Divisão dos modelos
 

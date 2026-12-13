@@ -48,6 +48,6 @@ antigas em [`submission-versions`](enviar-uma-proposta.md#6-consultar-versoes-de
 
 Um administrador pode reprocessar a pré-avaliação com
 `POST /admin/pre-evaluations/{run_id}/retry` enquanto você não decide. A rota
-aceita só a execução mais recente, com status `failed` e retorno da IA aberto,
+aceita só a execução mais recente, com status `FAILED` e retorno da IA aberto,
 e responde `409` nos demais casos. Ao aceitar, ela cancela a revisão aberta e o
 aviso ainda não enviado.

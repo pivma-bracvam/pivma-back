@@ -22,14 +22,14 @@ async def test_single_draft_per_definition_is_enforced(session, user):
     await session.flush()
     session.add(
         EvaluationVersionFactory(
-            definition=definition, version_number=1, status='draft'
+            definition=definition, version_number=1, status='DRAFT'
         )
     )
     await session.flush()
 
     session.add(
         EvaluationVersionFactory(
-            definition=definition, version_number=2, status='draft'
+            definition=definition, version_number=2, status='DRAFT'
         )
     )
     with pytest.raises(IntegrityError):
@@ -42,7 +42,7 @@ async def test_new_version_requires_no_open_draft(session, user):
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()
@@ -63,7 +63,7 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()
@@ -78,13 +78,13 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
         session, definition.id, 1, user.id
     )
     await session.commit()
-    assert published.status == 'published'
+    assert published.status == 'PUBLISHED'
     assert warning is True
 
     v2 = await svc.create_new_version(session, definition.id, user.id)
     await session.commit()
     assert v2.version_number == 2
-    assert v2.status == 'draft'
+    assert v2.status == 'DRAFT'
 
     await svc.patch_draft_version(
         session,
@@ -122,7 +122,7 @@ async def test_soft_deleted_definition_keeps_versions_and_criteria(
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()

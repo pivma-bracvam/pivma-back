@@ -1713,7 +1713,7 @@ async def _role_closing_blocker(
         select(RoleAssignmentInvite.id).where(
             RoleAssignmentInvite.process_instance_id == process_id,
             RoleAssignmentInvite.role_key == role_key,
-            RoleAssignmentInvite.status == 'pending',
+            RoleAssignmentInvite.status == 'PENDING',
             RoleAssignmentInvite.deleted_at.is_(None),
         )
     )

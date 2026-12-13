@@ -62,9 +62,9 @@ from pivma.infra.notifications.outbox import (
 from pivma.infra.notifications.renderers import INVITE_EMAIL
 from pivma.infra.settings import Settings
 
-PENDING = 'pending'
-ACCEPTED = 'accepted'
-REVOKED = 'revoked'
+PENDING = 'PENDING'
+ACCEPTED = 'ACCEPTED'
+REVOKED = 'REVOKED'
 
 EMAIL_CHANNEL = 'email'
 INVITE_SUBJECT = 'role_assignment_invite'
@@ -371,7 +371,7 @@ async def _role_assignment_activity_is_completed(
     Um convite pode continuar `pending` mesmo depois que a etapa já fechou
     por outra via — ex. alguém foi designado diretamente antes de este
     convite existir (papel sem titularidade única, FR-019, aceita convite
-    "tardio" mesmo já preenchido). `status == 'pending'` sozinho não basta.
+    "tardio" mesmo já preenchido). `status == 'PENDING'` sozinho não basta.
     """
     process = await session.get(ProcessInstance, invite.process_instance_id)
     if process is None:

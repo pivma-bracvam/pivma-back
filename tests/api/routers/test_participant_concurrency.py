@@ -399,10 +399,10 @@ def test_designation_racing_invite_acceptance_keeps_one(engine):
     designation, acceptance = responses
     if acceptance.status_code == HTTPStatus.CONFLICT:
         assert designation.status_code == HTTPStatus.CREATED
-        loser, expected = acceptance, (['sponsor'], ['pending'])
+        loser, expected = acceptance, (['sponsor'], ['PENDING'])
     else:
         assert acceptance.status_code == HTTPStatus.OK
         assert designation.status_code == HTTPStatus.CONFLICT
-        loser, expected = designation, (['collaborator'], ['accepted'])
+        loser, expected = designation, (['collaborator'], ['ACCEPTED'])
     assert loser.json()['detail']['code'] == 'role_already_held'
     assert (active, invites) == expected

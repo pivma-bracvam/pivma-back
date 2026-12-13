@@ -41,7 +41,7 @@ def _not_found() -> HTTPException:
 )
 async def preview_invite(token: str, session: Session):
     invite = await get_invite_by_token(session, token)
-    if invite is None or invite.status != 'pending':
+    if invite is None or invite.status != 'PENDING':
         raise _not_found()
 
     process = await session.get(ProcessInstance, invite.process_instance_id)

@@ -104,7 +104,7 @@ async def test_summary_counts_process_once(
     # Como no reprocessamento administrativo: a execução antiga falhou e uma
     # nova está em andamento no mesmo processo.
     failed = await session.get(EvaluationRun, run_id)
-    failed.status = 'failed'
+    failed.status = 'FAILED'
     session.add(
         EvaluationRunFactory(
             process_instance_id=failed.process_instance_id,

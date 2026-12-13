@@ -149,7 +149,7 @@
 - [x] T040 [P] [US3] Testes unitários em `tests/unit/core/workflow/test_states.py`: cada transição da tabela é aceita; uma transição fora dela (ex.: atividade `COMPLETED` → `CANCELLED`) levanta erro de domínio e não muda nada.
 - [x] T041 [P] [US3] Teste em `tests/unit/core/workflow/test_handler_registry.py`: um template com `activity_type` sem handler faz a inicialização falhar com a mensagem que nomeia template, atividade e tipo.
 - [x] T042 [P] [US3] Teste de migração em `tests/integration/migrations/test_activity_type_migration.py`: um processo criado antes da M1 fica com `submission` e `triage` e continua o fluxo de onde estava; o `downgrade` volta para `form`.
-- [ ] T043 [P] [US3] Teste de migração em `tests/integration/migrations/test_status_check_migration.py`: depois da M2, gravar um status inválido direto no banco é recusado; o `downgrade` remove os `CHECK`.
+- [X] T043 [P] [US3] Teste de migração em `tests/integration/migrations/test_status_check_migration.py`: depois da M2, gravar um status inválido direto no banco é recusado; o `downgrade` remove os `CHECK`.
 - [x] T044 [P] [US3] Confirmar que os testes de concorrência (`tests/api/routers/*concurrency*`) passam sem mudança: a liberação do dependente trava a linha antes de conferir as dependências (Spec 042 R12).
 
 ### Implementação
@@ -160,7 +160,7 @@
 - [x] T048 [US3] Criar `core/workflow/laboratory.py` com as execuções por laboratório de `process_engine.py`; os casos de uso com permissão vão para `core/services/execution/laboratory_runs.py`.
 - [x] T049 [US3] Montar `ACTIVITY_HANDLERS` em `core/services/__init__.py` com os 14 tipos de [data-model.md](data-model.md#handler) e entregá-lo ao workflow no `lifespan` de `app.py`.
 - [x] T050 [US3] Migração M1 (`activity_type` da submissão e da triagem) e os cinco YAMLs com os tipos novos e versão nova.
-- [ ] T051 [US3] Levantar no código os valores de status das colunas da M2 e padronizá-los em maiúsculas; registrar a lista e os campos da API afetados na mensagem do commit; migração M2 só com os `CHECK` (sem conferência no preview, Clarifications de 2026-12-13); `CheckConstraint` correspondentes nos modelos.
+- [X] T051 [US3] Levantar no código os valores de status das colunas da M2 e padronizá-los em maiúsculas; registrar a lista e os campos da API afetados na mensagem do commit; migração M2 só com os `CHECK` (sem conferência no preview, Clarifications de 2026-12-13); `CheckConstraint` correspondentes nos modelos.
 - [X] T059a [US2] Levar as consultas de `api/routers/processes/{processes,forms}.py`, `catalog/{process_templates,collection_templates}.py`, `execution/laboratory_runs.py` e `governance/participants.py` para os serviços do grupo e esvaziar `ROUTERS_WITH_QUERIES` em `tests/unit/test_project_structure.py` (Clarifications de 2026-12-13).
 
 **Checkpoint**: T038 a T044 verdes; suíte e snapshot iguais.

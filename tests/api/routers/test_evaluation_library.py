@@ -72,12 +72,12 @@ async def test_list_shows_version_status_and_counts(
     by_name = {item['name']: item for item in body['data']}
 
     published = by_name['Verificação de POP']
-    assert published['latest_version']['status'] == 'published'
+    assert published['latest_version']['status'] == 'PUBLISHED'
     assert published['published_versions'] == 1
     assert published['assignments_count'] == 1
 
     draft = by_name['Rascunho ainda']
-    assert draft['latest_version']['status'] == 'draft'
+    assert draft['latest_version']['status'] == 'DRAFT'
     assert draft['published_versions'] == 0
     assert draft['assignments_count'] == 0
 

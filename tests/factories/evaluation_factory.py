@@ -33,7 +33,7 @@ class EvaluationVersionFactory(factory.Factory):
 
     version_number = 1
     objective = 'Verificar se o conteúdo está adequado.'
-    status = 'draft'
+    status = 'DRAFT'
     references = None
     test_run_count = 0
 

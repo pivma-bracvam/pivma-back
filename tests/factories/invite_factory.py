@@ -27,7 +27,7 @@ class InviteFactory(factory.Factory):
     email = factory.Sequence(lambda n: f'convidado{n}@exemplo.org')
     token_hash = factory.Sequence(lambda n: f'token-hash-{n}')
     channel = 'link'
-    status = 'pending'
+    status = 'PENDING'
     expires_at = factory.LazyFunction(
         lambda: datetime.utcnow() + timedelta(hours=1)
     )

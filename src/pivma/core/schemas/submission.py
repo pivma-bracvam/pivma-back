@@ -12,6 +12,7 @@ from pydantic import (
 
 from pivma.core.schemas.common import (
     ConsolidatedResult,
+    FieldReviewStatus,
     FieldReviewSummary,
     ListPage,
     NoFilters,
@@ -35,7 +36,7 @@ class SubmissionVersionResponse(SubmissionVersionSummary):
 
 class FieldReviewItem(BaseModel):
     field_key: str
-    status: str
+    status: FieldReviewStatus
     comments: str | None = None
 
 

@@ -19,7 +19,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.processes import ProcessInstance
@@ -103,9 +103,8 @@ class RoleAssignmentInvite(AuditMixin):
     contrário de `Assignment`, um reenvio atualiza `token_hash`/`expires_at`
     na mesma linha em vez de criar um novo ciclo; a trilha de "quem reenviou
     quando" vive em `AuditEvent`, não em linhas adicionais (research.md R2).
-    `status` fica restrito a 'pending'/'accepted'/'revoked' na camada de
-    aplicação — sem CHECK de banco, mesmo padrão de `Assignment.role_key`.
-    Expirado é estado derivado (`status == 'pending' and expires_at < now`),
+    `status` aceita 'PENDING', 'ACCEPTED' e 'REVOKED' (CHECK da Spec 059).
+    Expirado é estado derivado (`status == 'PENDING' and expires_at < now`),
     nunca gravado.
     """
 
@@ -128,7 +127,7 @@ class RoleAssignmentInvite(AuditMixin):
         ForeignKey('laboratories.id'), nullable=True, default=None
     )
     channel: Mapped[str] = mapped_column(String(32), default='link')
-    status: Mapped[str] = mapped_column(String(16), default='pending')
+    status: Mapped[str] = mapped_column(String(16), default='PENDING')
     accepted_at: Mapped[datetime | None] = mapped_column(
         nullable=True, default=None
     )
@@ -143,6 +142,9 @@ class RoleAssignmentInvite(AuditMixin):
     )
 
     __table_args__ = (
+        status_check(
+            'role_assignment_invites', 'PENDING', 'ACCEPTED', 'REVOKED'
+        ),
         Index(
             'uq_role_assignment_invites_pending',
             'process_instance_id',
@@ -150,7 +152,7 @@ class RoleAssignmentInvite(AuditMixin):
             'email',
             unique=True,
             postgresql_where=(
-                (column('status') == 'pending')
+                (column('status') == 'PENDING')
                 & column('deleted_at').is_(None)
             ),
         ),

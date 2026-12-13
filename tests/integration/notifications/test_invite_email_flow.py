@@ -53,7 +53,7 @@ async def test_email_invite_is_delivered_with_working_link(
     )
     listed = client.get(f'/processes/{process_id}/participants/invites')
     [item] = [i for i in listed.json()['data'] if i['id'] == invite['id']]
-    assert item['delivery']['status'] == 'sent'
+    assert item['delivery']['status'] == 'SENT'
     assert item['delivery']['attempts'] == 1
     assert item['delivery']['sent_at'] is not None
 
@@ -93,11 +93,11 @@ async def test_temporary_failures_until_limit_end_as_failed(
         )
         if step < 2:
             delivery = _delivery(client, process_id, invite['id'])
-            assert delivery['status'] == 'pending'
+            assert delivery['status'] == 'PENDING'
             assert delivery['attempts'] == step + 1
 
     delivery = _delivery(client, process_id, invite['id'])
-    assert delivery['status'] == 'failed'
+    assert delivery['status'] == 'FAILED'
     assert delivery['error_code'] == 'max_attempts'
     assert delivery['attempts'] == 3
     assert channel.sent == []
@@ -128,7 +128,7 @@ async def test_temporary_failure_then_success_ends_as_sent(
     )
 
     delivery = _delivery(client, process_id, invite['id'])
-    assert delivery['status'] == 'sent'
+    assert delivery['status'] == 'SENT'
     assert delivery['attempts'] == 2
     assert delivery['sent_at'] is not None
     assert len(channel.sent) == 1
@@ -153,7 +153,7 @@ async def test_expired_invite_is_not_sent(
     )
 
     delivery = _delivery(client, process_id, invite['id'])
-    assert delivery['status'] == 'failed'
+    assert delivery['status'] == 'FAILED'
     assert delivery['error_code'] == 'expired'
     assert channel.sent == []
 
@@ -191,7 +191,7 @@ async def test_token_is_not_stored_after_delivery_ends(  # noqa: PLR0913, PLR091
             )
         )
     ).all()
-    assert [row.status for row in rows] == [outcome]
+    assert [row.status for row in rows] == [outcome.upper()]
     for row in rows:
         assert row.payload_encrypted is None
         values = [

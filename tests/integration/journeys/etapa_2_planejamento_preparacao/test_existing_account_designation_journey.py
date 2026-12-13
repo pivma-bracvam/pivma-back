@@ -79,7 +79,7 @@ async def test_gestora_convida_quem_ja_tem_conta_e_a_pessoa_aceita_pelo_link(
         ),
         HTTPStatus.CREATED,
     )
-    assert invite['status'] == 'pending'
+    assert invite['status'] == 'PENDING'
     assert invite['accepted_by'] is None
     log_out(client)
 
@@ -114,5 +114,5 @@ async def test_gestora_convida_quem_ja_tem_conta_e_a_pessoa_aceita_pelo_link(
     [listed] = [
         i for i in ok(client.get(invites))['data'] if i['id'] == invite['id']
     ]
-    assert listed['status'] == 'accepted'
+    assert listed['status'] == 'ACCEPTED'
     assert listed['accepted_by'] == estatistica['id']

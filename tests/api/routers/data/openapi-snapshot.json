@@ -4065,6 +4065,12 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "CONFORME",
+              "NAO_CONFORME",
+              "OBSERVACAO",
+              "NAO_APLICAVEL"
+            ],
             "title": "Status",
             "type": "string"
           }
@@ -4095,6 +4101,12 @@
             "type": "string"
           },
           "status": {
+            "enum": [
+              "CONFORME",
+              "NAO_CONFORME",
+              "OBSERVACAO",
+              "NAO_APLICAVEL"
+            ],
             "title": "Status",
             "type": "string"
           }
@@ -5282,9 +5294,9 @@
           },
           "status": {
             "enum": [
-              "pending",
-              "accepted",
-              "revoked"
+              "PENDING",
+              "ACCEPTED",
+              "REVOKED"
             ],
             "title": "Status",
             "type": "string"
@@ -5363,10 +5375,10 @@
           },
           "status": {
             "enum": [
-              "pending",
-              "sent",
-              "failed",
-              "cancelled"
+              "PENDING",
+              "SENT",
+              "FAILED",
+              "CANCELLED"
             ],
             "title": "Status",
             "type": "string"
@@ -5609,9 +5621,9 @@
           },
           "status": {
             "enum": [
-              "pending",
-              "accepted",
-              "revoked"
+              "PENDING",
+              "ACCEPTED",
+              "REVOKED"
             ],
             "title": "Status",
             "type": "string"

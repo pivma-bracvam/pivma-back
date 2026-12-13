@@ -21,7 +21,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 # ---------------------------------------------------------------------------
 # Spec 013 — Avaliação Configurável por IA na Submissão e Triagem
@@ -50,7 +50,7 @@ class EvaluationRun(AuditMixin):
         ForeignKey('form_instances.id')
     )
     correlation_id: Mapped[UUID] = mapped_column(default_factory=uuid4)
-    status: Mapped[str] = mapped_column(String(16), default='in_progress')
+    status: Mapped[str] = mapped_column(String(16), default='IN_PROGRESS')
     consolidated_result: Mapped[str | None] = mapped_column(
         String(16), nullable=True, default=None
     )
@@ -82,6 +82,13 @@ class EvaluationRun(AuditMixin):
     )
 
     __table_args__ = (
+        status_check(
+            'evaluation_runs',
+            'IN_PROGRESS',
+            'COMPLETED',
+            'FAILED',
+            'CANCELLED',
+        ),
         Index(
             'ix_evaluation_runs_process_time',
             'process_instance_id',

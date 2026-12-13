@@ -252,7 +252,7 @@ async def test_second_request_cancels_pending_email(
     forgot(client, user.email)
 
     first, _second = await reset_notifications_of(session, user)
-    assert first.status == 'cancelled'
+    assert first.status == 'CANCELLED'
     assert first.error_code == 'cancelled_resent'
 
 

@@ -21,7 +21,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, status_check, table_registry
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.processes import (
@@ -35,6 +35,11 @@ if TYPE_CHECKING:
 @table_registry.mapped_as_dataclass
 class Phase(AuditMixin):
     __tablename__ = 'phases'
+    __table_args__ = (
+        status_check(
+            'phases', 'NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(
         init=False,
@@ -61,6 +66,15 @@ class Phase(AuditMixin):
 @table_registry.mapped_as_dataclass
 class ActivityInstance(AuditMixin):
     __tablename__ = 'activity_instances'
+    __table_args__ = (
+        status_check(
+            'activity_instances',
+            'BLOCKED',
+            'IN_PROGRESS',
+            'COMPLETED',
+            'CANCELLED',
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(
         init=False,
@@ -185,6 +199,15 @@ class ActivityRun(AuditMixin):
     )
 
     __table_args__ = (
+        status_check(
+            'activity_runs',
+            'BLOCKED',
+            'IN_PROGRESS',
+            'COMPLETED',
+            'CANCELLED',
+            'WAIVED',
+            'SUPERSEDED',
+        ),
         Index(
             'uq_activity_runs_number_active',
             'activity_instance_id',
@@ -200,6 +223,9 @@ class ActivityRun(AuditMixin):
 @table_registry.mapped_as_dataclass
 class Task(AuditMixin):
     __tablename__ = 'tasks'
+    __table_args__ = (
+        status_check('tasks', 'READY', 'COMPLETED', 'CANCELLED'),
+    )
 
     id: Mapped[UUID] = mapped_column(
         init=False,

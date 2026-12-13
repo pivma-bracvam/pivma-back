@@ -37,7 +37,7 @@ async def _published_definition(session, user) -> EvaluationDefinition:
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()
@@ -116,7 +116,7 @@ async def test_editing_published_creates_v2_and_freezes_v1(session, user):
 
     v1_after = await svc.get_version(session, definition.id, 1)
     assert v2.version_number == 2
-    assert v1_after.status == 'published'
+    assert v1_after.status == 'PUBLISHED'
     assert [c.statement for c in svc._active_criteria(v1_after)] == [
         'original'
     ]
