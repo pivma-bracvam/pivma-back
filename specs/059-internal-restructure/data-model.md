@@ -138,7 +138,7 @@ Os cinco YAMLs declaram os tipos novos e sobem de versão. O `downgrade` volta a
 
 ### M2. `CHECK` nas colunas de status
 
-Antes de criar cada `CHECK`, a migração conta as linhas fora dos valores aceitos e falha com a contagem por valor. Ela não converte nem apaga nada.
+A migração só cria os `CHECK`. Não confere nem converte os valores gravados: o banco de stage é recriado antes do deploy (Clarifications de 2026-12-13). Os status que se comportam como enum ficam em maiúsculas.
 
 | Tabela | Valores aceitos |
 |---|---|
@@ -154,7 +154,7 @@ Antes de criar cada `CHECK`, a migração conta as linhas fora dos valores aceit
 | `evaluation_runs` | levantar (`in_progress`, `completed`, `failed` vistos) |
 | `notifications` | levantar (`pending`, `sent`, `failed`, `cancelled` vistos) |
 
-"Levantar" quer dizer: buscar no código todos os valores escritos na coluna e rodar `SELECT status, count(*) ... GROUP BY status` no preview. A lista final entra no commit da etapa 6.
+"Levantar" quer dizer: buscar no código todos os valores escritos na coluna. A lista final, já em maiúsculas, entra no commit da etapa 6.
 
 ## Divisão dos modelos
 

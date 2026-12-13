@@ -52,15 +52,9 @@ poetry run alembic revision --autogenerate -m "check"
 
 A revisão gerada precisa sair vazia (só `pass` em `upgrade` e `downgrade`). Apague o arquivo depois de conferir.
 
-## Etapa 6: levantar os valores de status antes da M2
+## Etapa 6: banco de stage antes do deploy
 
-No banco do preview, para cada tabela da M2 em [data-model.md](data-model.md):
-
-```sql
-SELECT status, count(*) FROM activity_runs GROUP BY status ORDER BY status;
-```
-
-Os valores que aparecerem e não estiverem na tabela param a etapa: decida com o usuário e registre nas Clarifications antes de seguir.
+A M2 cria `CHECK` nas colunas de status sem conferir os valores gravados, e os status passam a maiúsculas. Antes do deploy da PR única, recrie o banco de stage do zero (Clarifications de 2026-12-13).
 
 ## Jornadas que mais exercitam o motor
 
