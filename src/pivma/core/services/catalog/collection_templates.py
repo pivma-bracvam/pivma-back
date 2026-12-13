@@ -18,10 +18,11 @@ from typing import Any
 from uuid import UUID
 
 from openpyxl import Workbook
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.errors import ConflictError, NotFoundError, ValidationError
+from pivma.core.listing import paginate_query
 from pivma.core.process_engine import (
     ensure_process_mutable,
 )
@@ -60,6 +61,21 @@ async def get_template(
     if template is None:
         raise NotFoundError('Template de coleta não encontrado.')
     return template
+
+
+async def list_templates(
+    session: AsyncSession, page: int, per_page: int
+) -> tuple[list[CollectionTemplate], int, set[UUID]]:
+    """Página do catálogo por nome e os ids travados dela."""
+    items, total = await paginate_query(
+        session,
+        select(CollectionTemplate),
+        order_by=(func.lower(CollectionTemplate.name), CollectionTemplate.id),
+        page=page,
+        per_page=per_page,
+    )
+    locked = await locked_template_ids(session, [t.id for t in items])
+    return items, total, locked
 
 
 async def active_columns(

@@ -9,12 +9,25 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.errors import ConflictError, NotFoundError, ValidationError
+from pivma.core.access.authorization import is_process_manager
+from pivma.core.errors import (
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from pivma.core.process_engine import (
     LABORATORY_RUN_NOT_FOUND,
     ensure_process_mutable,
+    process_visibility_clause,
     require_activity_access,
     require_laboratory_run_access,
+)
+from pivma.core.references import laboratory_refs, user_refs
+from pivma.core.schemas.common import PhaseRef
+from pivma.core.schemas.execution import (
+    LaboratoryRunReopened,
+    LaboratoryWaiverPublic,
 )
 from pivma.core.services.notifications import alerts
 from pivma.core.workflow import laboratory
@@ -295,3 +308,64 @@ async def complete_laboratory_run(
         )
     await finish_laboratory_run(session, process, act, run, user_id)
     return run
+
+
+async def require_process_manager(
+    session: AsyncSession, user_id: UUID, process_id: UUID
+) -> None:
+    """404 sem visão do processo; 403 sem ser gestor dele (FR-017, FR-022)."""
+    stmt = select(ProcessInstance.id).where(ProcessInstance.id == process_id)
+    visibility = await process_visibility_clause(session, user_id)
+    if visibility is not None:
+        stmt = stmt.where(visibility)
+    if await session.scalar(stmt) is None:
+        raise NotFoundError('Processo não encontrado.')
+    if not await is_process_manager(session, user_id, process_id):
+        raise AuthorizationError('Só o gestor do processo pode fazer isso.')
+
+
+async def waiver_public(
+    session: AsyncSession,
+    process_id: UUID,
+    waiver: LaboratoryWaiver,
+    waived_keys: list[str],
+    actor_id: UUID,
+) -> LaboratoryWaiverPublic:
+    phase = await session.get(Phase, waiver.phase_id)
+    lab = (await laboratory_refs(session, [waiver.laboratory_id]))[
+        waiver.laboratory_id
+    ]
+    author = (await user_refs(session, [actor_id]))[actor_id]
+    return LaboratoryWaiverPublic(
+        id=waiver.id,
+        process_id=process_id,
+        phase=PhaseRef(key=phase.key, order=phase.order_index),
+        laboratory=lab,
+        reason=waiver.reason,
+        waived_by=author,
+        created_at=waiver.created_at,
+        waived_activity_keys=waived_keys,
+    )
+
+
+async def reopened_public(
+    session: AsyncSession,
+    activity_key: str,
+    laboratory_id: UUID,
+    run: ActivityRun,
+    reblocked: list[str],
+) -> LaboratoryRunReopened:
+    act_status = await session.scalar(
+        select(ActivityInstance.status).where(
+            ActivityInstance.id == run.activity_instance_id
+        )
+    )
+    lab = (await laboratory_refs(session, [laboratory_id]))[laboratory_id]
+    return LaboratoryRunReopened(
+        activity_key=activity_key,
+        laboratory=lab,
+        previous_run_number=run.run_number - 1,
+        run_number=run.run_number,
+        activity_status=act_status,
+        reblocked_activity_keys=reblocked,
+    )

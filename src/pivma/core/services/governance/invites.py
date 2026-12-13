@@ -20,18 +20,30 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.access.authorization import LABORATORY_ROLE_KEYS
+from pivma.core.access.authorization import (
+    LABORATORY_ROLE_KEYS,
+    can_manage_role_assignment,
+)
 from pivma.core.errors import ConflictError, NotFoundError
+from pivma.core.listing import paginate_items
 from pivma.core.process_engine import (  # noqa: PLC2701
     _find_role_assignment_activity,
     _maybe_close_role_assignment_activity,
 )
 from pivma.core.references import audit_user_refs, laboratory_refs, user_refs
 from pivma.core.schemas.common import ProcessRef
-from pivma.core.schemas.governance import InviteDeliveryPublic, InvitePublic
+from pivma.core.schemas.governance import (
+    InviteCreate,
+    InviteCreatedResponse,
+    InviteDeliveryPublic,
+    InvitePublic,
+)
 from pivma.core.services.accounts import contact_verification
 from pivma.core.services.governance.participants import (
     create_assignment,
+    forbidden,
+    process_not_found,
+    process_open_for_new_members,
     queue_assignment_email,
 )
 from pivma.infra.db.models import (
@@ -545,3 +557,117 @@ async def accept_invite(
         session, process, invite.role_key, current_user.id
     )
     return invite, assignment.id
+
+
+# ---------------------------------------------------------------------------
+# Casos de uso das rotas de convite (Spec 028)
+# ---------------------------------------------------------------------------
+
+
+async def invite_public(
+    session: AsyncSession,
+    invite: RoleAssignmentInvite,
+    *,
+    token: str | None = None,
+) -> InvitePublic:
+    kwargs = await invite_public_kwargs(session, invite)
+    if token is not None:
+        return InviteCreatedResponse(**kwargs, token=token)
+    return InvitePublic(**kwargs)
+
+
+async def invite_for_manager(
+    session: AsyncSession, user_id: UUID, process_id: UUID, invite_id: UUID
+) -> RoleAssignmentInvite:
+    """Convite do processo que o usuário gere; 404 antes de 403."""
+    invite = await session.scalar(
+        select(RoleAssignmentInvite).where(
+            RoleAssignmentInvite.id == invite_id,
+            RoleAssignmentInvite.process_instance_id == process_id,
+            RoleAssignmentInvite.deleted_at.is_(None),
+        )
+    )
+    if invite is None:
+        raise NotFoundError('Convite não encontrado.')
+    if not await can_manage_role_assignment(
+        session, user_id, process_id, invite.role_key
+    ):
+        raise forbidden()
+    return invite
+
+
+async def add_invite(
+    session: AsyncSession,
+    settings: Settings,
+    user_id: UUID,
+    process_id: UUID,
+    payload: InviteCreate,
+) -> tuple[RoleAssignmentInvite, str]:
+    if not await can_manage_role_assignment(
+        session, user_id, process_id, payload.role_key
+    ):
+        raise forbidden()
+    process = await process_open_for_new_members(
+        session, process_id, 'Processo encerrado não aceita novos convites.'
+    )
+    return await create_invite(
+        session,
+        process,
+        email=payload.email,
+        role_key=payload.role_key,
+        laboratory_id=payload.laboratory_id,
+        channel=payload.channel,
+        actor_id=user_id,
+        expiration_hours=settings.INVITE_EXPIRATION_HOURS,
+        settings=settings,
+    )
+
+
+async def list_invites(
+    session: AsyncSession,
+    user_id: UUID,
+    process_id: UUID,
+    page: int,
+    per_page: int,
+) -> tuple[list[InvitePublic], int]:
+    """Convites do processo cujo cargo o usuário gere, paginados."""
+    process = await session.get(ProcessInstance, process_id)
+    if process is None:
+        raise process_not_found()
+    invites = list(
+        await session.scalars(
+            select(RoleAssignmentInvite)
+            .where(
+                RoleAssignmentInvite.process_instance_id == process_id,
+                RoleAssignmentInvite.deleted_at.is_(None),
+            )
+            .order_by(
+                RoleAssignmentInvite.created_at.desc(),
+                RoleAssignmentInvite.id.desc(),
+            )
+        )
+    )
+    # A autorização é por cargo do convite e roda em Python: a página vem
+    # depois do filtro, para o total refletir só o que o usuário gere (R2).
+    visible = [
+        invite
+        for invite in invites
+        if await can_manage_role_assignment(
+            session, user_id, process_id, invite.role_key
+        )
+    ]
+    page_invites, total = paginate_items(visible, page, per_page)
+    return await invite_publics(session, process, page_invites), total
+
+
+async def revoke_and_close(
+    session: AsyncSession, invite: RoleAssignmentInvite, *, actor_id: UUID
+) -> RoleAssignmentInvite:
+    """Revoga o convite e fecha a atribuição do cargo, se for o caso."""
+    invite = await revoke_invite(session, invite, actor_id=actor_id)
+    process = await session.get(ProcessInstance, invite.process_instance_id)
+    if process is not None:
+        await _maybe_close_role_assignment_activity(
+            session, process, invite.role_key, actor_id
+        )
+    return invite

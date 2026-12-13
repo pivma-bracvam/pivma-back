@@ -1161,7 +1161,7 @@ async def update_process_submission(  # noqa: PLR0913, PLR0917
     )
 
 
-async def _visible_process(
+async def visible_process(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> ProcessInstance:
     stmt = select(ProcessInstance).where(
@@ -1181,7 +1181,7 @@ async def _visible_submission(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> None:
     """Exige ver a submissão, além do cabeçalho do processo (Spec 030)."""
-    await _visible_process(session, process_id, user_id)
+    await visible_process(session, process_id, user_id)
     submission_act = await session.scalar(
         select(ActivityInstance).where(
             ActivityInstance.process_instance_id == process_id,

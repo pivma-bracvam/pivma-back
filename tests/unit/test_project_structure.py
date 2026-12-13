@@ -65,16 +65,9 @@ GROUPS = {
     'execution',
     'conclusion',
 }
-# Routers que ainda consultam o banco; a Etapa 6 leva as consultas para os
-# serviços e esvazia o conjunto (Clarifications de 2026-12-13).
-ROUTERS_WITH_QUERIES = {
-    'catalog/collection_templates.py',
-    'catalog/process_templates.py',
-    'execution/laboratory_runs.py',
-    'governance/participants.py',
-    'processes/forms.py',
-    'processes/processes.py',
-}
+# Nenhum router consulta o banco: as consultas ficam nos serviços (Spec
+# 059, T059a).
+ROUTERS_WITH_QUERIES: set[str] = set()
 
 
 def _packages(path: Path) -> set[str]:

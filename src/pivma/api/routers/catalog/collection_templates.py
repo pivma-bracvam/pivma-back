@@ -10,7 +10,6 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import func, select
 
 from pivma.api.deps import (
     PageQuery,
@@ -20,7 +19,7 @@ from pivma.api.deps import (
     require_permission,
 )
 from pivma.core.access.authorization import COLLECTION_TEMPLATES_MANAGE
-from pivma.core.listing import build_pagination, paginate_query
+from pivma.core.listing import build_pagination
 from pivma.core.references import audit_user_refs, user_refs
 from pivma.core.schemas.catalog import (
     CollectionTemplateColumnCreate,
@@ -105,14 +104,7 @@ async def list_collection_templates(
     page: PageQuery = 1,
     per_page: PerPageQuery = 20,
 ):
-    items, total = await paginate_query(
-        session,
-        select(CollectionTemplate),
-        order_by=(func.lower(CollectionTemplate.name), CollectionTemplate.id),
-        page=page,
-        per_page=per_page,
-    )
-    locked = await svc.locked_template_ids(session, [t.id for t in items])
+    items, total, locked = await svc.list_templates(session, page, per_page)
     return CollectionTemplateListResponse(
         data=[
             CollectionTemplateSummary(**_summary_fields(t, t.id in locked))

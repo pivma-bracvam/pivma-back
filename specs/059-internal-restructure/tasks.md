@@ -161,7 +161,7 @@
 - [x] T049 [US3] Montar `ACTIVITY_HANDLERS` em `core/services/__init__.py` com os 14 tipos de [data-model.md](data-model.md#handler) e entregá-lo ao workflow no `lifespan` de `app.py`.
 - [x] T050 [US3] Migração M1 (`activity_type` da submissão e da triagem) e os cinco YAMLs com os tipos novos e versão nova.
 - [ ] T051 [US3] Levantar no código os valores de status das colunas da M2 e padronizá-los em maiúsculas; registrar a lista e os campos da API afetados na mensagem do commit; migração M2 só com os `CHECK` (sem conferência no preview, Clarifications de 2026-12-13); `CheckConstraint` correspondentes nos modelos.
-- [ ] T059a [US2] Levar as consultas de `api/routers/processes/{processes,forms}.py`, `catalog/{process_templates,collection_templates}.py`, `execution/laboratory_runs.py` e `governance/participants.py` para os serviços do grupo e esvaziar `ROUTERS_WITH_QUERIES` em `tests/unit/test_project_structure.py` (Clarifications de 2026-12-13).
+- [X] T059a [US2] Levar as consultas de `api/routers/processes/{processes,forms}.py`, `catalog/{process_templates,collection_templates}.py`, `execution/laboratory_runs.py` e `governance/participants.py` para os serviços do grupo e esvaziar `ROUTERS_WITH_QUERIES` em `tests/unit/test_project_structure.py` (Clarifications de 2026-12-13).
 
 **Checkpoint**: T038 a T044 verdes; suíte e snapshot iguais.
 

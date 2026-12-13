@@ -17,30 +17,53 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access.authorization import (
     LABORATORY_ROLE_KEYS,
+    can_manage_participants,
+    can_manage_role_assignment,
+    compute_effectiveness_map,
+    declarations_by_assignment,
     effective_assignment_ids,
     has_active_laboratory_affiliation,
     has_current_conflict,
+    latest_declarations_map,
+    participant_read_scope,
 )
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
+from pivma.core.listing import paginate_query
 from pivma.core.process_engine import (  # noqa: PLC2701
     _find_role_assignment_activity,
     _maybe_close_role_assignment_activity,
     _role_closing_blocker,
 )
+from pivma.core.references import laboratory_refs, user_refs
+from pivma.core.schemas.common import ProcessRef
+from pivma.core.schemas.governance import (
+    ConflictDeclarationPublic,
+    ParticipantAssignmentPublic,
+    ParticipantHistoryItem,
+)
 from pivma.core.services.conclusion import adhoc_evaluation
 from pivma.core.services.notifications import alerts
-from pivma.core.workflow.engine import advance_from, complete_run
+from pivma.core.workflow.engine import (
+    advance_from,
+    complete_run,
+    lock_process,
+    utc_now,
+)
 from pivma.core.workflow.states import IMMUTABLE_PROCESS_STATUSES
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
     AuditEvent,
+    ConflictInterestDeclaration,
     Laboratory,
     ProcessInstance,
     User,
 )
-from pivma.infra.notifications import enqueue_notification
+from pivma.infra.notifications import (
+    cancel_pending_notifications,
+    enqueue_notification,
+)
 from pivma.infra.notifications.channels import email_channel_available
 from pivma.infra.notifications.renderers import ASSIGNMENT_EMAIL
 from pivma.infra.settings import Settings
@@ -431,3 +454,358 @@ async def record_laboratory_validity_changes(
                 'effective': changes[assignment.id] == EFFECTIVENESS_RESTORED
             },
         )
+
+
+# ---------------------------------------------------------------------------
+# Casos de uso das rotas de participantes (Spec 006, Spec 042)
+# ---------------------------------------------------------------------------
+
+
+def forbidden() -> AuthorizationError:
+    return AuthorizationError(
+        'Sem permissão para esta ação.', code='forbidden'
+    )
+
+
+def process_not_found() -> NotFoundError:
+    return NotFoundError('Processo não encontrado.')
+
+
+async def process_open_for_new_members(
+    session: AsyncSession, process_id: UUID, message: str
+) -> ProcessInstance:
+    """Processo que aceita nova designação ou convite; 404 ou 409 senão."""
+    process = await session.get(ProcessInstance, process_id)
+    if process is None:
+        raise process_not_found()
+    if process.deleted_at is not None:
+        raise ConflictError('Processo inativo.', code='process_closed')
+    if process.status in IMMUTABLE_PROCESS_STATUSES:
+        raise ConflictError(message, code='process_closed')
+    return process
+
+
+async def participant_publics(
+    session: AsyncSession, process_id: UUID, assignments: list[Assignment]
+) -> list[ParticipantAssignmentPublic]:
+    effectiveness = await compute_effectiveness_map(session, assignments)
+    declarations = await latest_declarations_map(
+        session, [assignment.id for assignment in assignments]
+    )
+    # Referências da página em lote (Spec 033, R6): uma consulta por tipo.
+    process = await session.get(ProcessInstance, process_id)
+    process_ref = ProcessRef(
+        id=process.id, code=process.code, title=process.title
+    )
+    users = await user_refs(
+        session,
+        [a.user_id for a in assignments]
+        + [a.assigned_by for a in assignments],
+    )
+    laboratories = await laboratory_refs(
+        session, [a.laboratory_id for a in assignments]
+    )
+    publics = []
+    for assignment in assignments:
+        declaration = declarations.get(assignment.id)
+        publics.append(
+            ParticipantAssignmentPublic(
+                id=assignment.id,
+                process=process_ref,
+                user=users[assignment.user_id],
+                role_key=assignment.role_key,
+                laboratory=laboratories.get(assignment.laboratory_id),
+                assigned_by=assignment.assigned_by,
+                assigned_by_user=users.get(assignment.assigned_by),
+                assigned_at=assignment.assigned_at,
+                revoked_at=assignment.revoked_at,
+                active=(
+                    assignment.revoked_at is None
+                    and assignment.deleted_at is None
+                ),
+                effective=effectiveness.get(assignment.id, False),
+                has_conflict=(
+                    declaration.has_conflict if declaration else None
+                ),
+                latest_declared_at=(
+                    declaration.declared_at if declaration else None
+                ),
+            )
+        )
+    return publics
+
+
+async def _readable_assignments(  # noqa: PLR0913
+    session: AsyncSession,
+    user_id: UUID,
+    process_id: UUID,
+    *,
+    active_only: bool,
+    page: int,
+    per_page: int,
+) -> tuple[list[Assignment], int]:
+    scope = await participant_read_scope(session, user_id, process_id)
+    if scope is None:
+        raise forbidden()
+    if await session.get(ProcessInstance, process_id) is None:
+        raise process_not_found()
+    stmt = select(Assignment).where(
+        Assignment.process_instance_id == process_id,
+        Assignment.deleted_at.is_(None),
+    )
+    if active_only:
+        stmt = stmt.where(Assignment.revoked_at.is_(None))
+    if scope == 'self':
+        stmt = stmt.where(Assignment.user_id == user_id)
+    return await paginate_query(
+        session,
+        stmt,
+        order_by=(Assignment.assigned_at.desc(), Assignment.id.desc()),
+        page=page,
+        per_page=per_page,
+    )
+
+
+async def list_participants(
+    session: AsyncSession,
+    user_id: UUID,
+    process_id: UUID,
+    page: int,
+    per_page: int,
+) -> tuple[list[ParticipantAssignmentPublic], int]:
+    """Designações ativas que o usuário pode ler (todas ou só as dele)."""
+    assignments, total = await _readable_assignments(
+        session,
+        user_id,
+        process_id,
+        active_only=True,
+        page=page,
+        per_page=per_page,
+    )
+    return await participant_publics(session, process_id, assignments), total
+
+
+async def participant_history(
+    session: AsyncSession,
+    user_id: UUID,
+    process_id: UUID,
+    page: int,
+    per_page: int,
+) -> tuple[list[ParticipantHistoryItem], int]:
+    """Designações, revogadas inclusive, com as declarações de conflito."""
+    assignments, total = await _readable_assignments(
+        session,
+        user_id,
+        process_id,
+        active_only=False,
+        page=page,
+        per_page=per_page,
+    )
+    publics = await participant_publics(session, process_id, assignments)
+    declarations_map = await declarations_by_assignment(
+        session, [assignment.id for assignment in assignments]
+    )
+    items = [
+        ParticipantHistoryItem(
+            assignment=public,
+            declarations=[
+                declaration_public(declaration)
+                for declaration in declarations_map.get(public.id, [])
+            ],
+        )
+        for public in publics
+    ]
+    return items, total
+
+
+async def add_participant(  # noqa: PLR0913, PLR0917
+    session: AsyncSession,
+    settings: Settings,
+    user_id: UUID,
+    process_id: UUID,
+    participant_user_id: UUID,
+    role_key: str,
+    laboratory_id: UUID | None,
+) -> Assignment:
+    """Designação direta pela API, com o e-mail ao designado."""
+    if not await can_manage_role_assignment(
+        session, user_id, process_id, role_key
+    ):
+        raise forbidden()
+    process = await process_open_for_new_members(
+        session,
+        process_id,
+        'Processo encerrado não aceita novos participantes.',
+    )
+    assignment = await create_assignment(
+        session,
+        process,
+        user_id=participant_user_id,
+        role_key=role_key,
+        laboratory_id=laboratory_id,
+        actor_id=user_id,
+        source='api',
+    )
+    await queue_assignment_email(
+        session, settings, assignment, process, user_id
+    )
+    return assignment
+
+
+async def revoke_assignment(
+    session: AsyncSession,
+    user_id: UUID,
+    process_id: UUID,
+    assignment_id: UUID,
+) -> None:
+    """Revoga a designação e fecha o que dependia dela (Spec 042, 056)."""
+    # A autorização depende do papel da designação (FR-001/FR-003), que só
+    # é conhecido depois de buscá-la; para quem não tem a autorização
+    # genérica (Spec 006), a busca acontece de qualquer forma (mesmo custo
+    # de uma consulta indexada por PK) sem expor a existência da designação
+    # antes de decidir 403 — quando não encontrada, cai de volta na regra
+    # genérica, preservando o comportamento anterior a esta feature.
+    assignment = await session.scalar(
+        select(Assignment).where(
+            Assignment.id == assignment_id,
+            Assignment.process_instance_id == process_id,
+        )
+    )
+    if assignment is not None:
+        authorized = await can_manage_role_assignment(
+            session, user_id, process_id, assignment.role_key
+        )
+    else:
+        authorized = await can_manage_participants(
+            session, user_id, process_id
+        )
+    if not authorized:
+        raise forbidden()
+    if assignment is None:
+        raise NotFoundError('Designação não encontrada.')
+    evaluator = assignment.role_key == adhoc_evaluation.EVALUATOR_ROLE
+    if evaluator:
+        # Trava o processo antes de gravar: o evento aponta para ele, e duas
+        # revogações que gravassem antes de travar esperariam uma pela outra
+        # (Spec 056, research R9).
+        await lock_process(session, process_id)
+    process = await session.get(ProcessInstance, process_id)
+    if process is None:
+        raise process_not_found()
+    await lock_open_process(
+        session, process_id, 'Processo encerrado não aceita alterações.'
+    )
+    if assignment.revoked_at is not None:
+        raise ConflictError('Designação já revogada.', code='conflict')
+
+    assignment.revoked_at = utc_now()
+    assignment.set_update_audit(user_id)
+
+    session.add(
+        AuditEvent(
+            process_instance_id=process_id,
+            user_id=user_id,
+            event_type='PARTICIPANT_REVOKED',
+            context_data=_assignment_event_context(
+                assignment, result='success', source='api'
+            ),
+        )
+    )
+    await alerts.alert_assignment(
+        session, alerts.ASSIGNMENT_REVOKED, assignment, user_id
+    )
+    await cancel_pending_notifications(
+        session,
+        subject=(ASSIGNMENT_SUBJECT, assignment.id),
+        reason='cancelled_revoked',
+        actor_id=user_id,
+    )
+    # Na primeira execução, a atribuição fecha na revogação se o cargo
+    # continua com alguém designado (Spec 042, research R8 e R14).
+    await _maybe_close_role_assignment_activity(
+        session, process, assignment.role_key, user_id
+    )
+    if evaluator:
+        # A saída do único pendente pode encerrar a avaliação (Spec 056).
+        await session.flush()
+        await adhoc_evaluation.maybe_close(session, process, user_id)
+
+
+async def complete_role(
+    session: AsyncSession, user_id: UUID, process_id: UUID, role_key: str
+) -> tuple[ActivityInstance, ActivityRun]:
+    """Declara concluída a atribuição do cargo (Spec 042, research R14)."""
+    if not await can_manage_role_assignment(
+        session, user_id, process_id, role_key
+    ):
+        raise forbidden()
+    process = await session.get(ProcessInstance, process_id)
+    if process is None:
+        raise process_not_found()
+    await lock_open_process(
+        session, process_id, 'Processo encerrado não aceita alterações.'
+    )
+    return await complete_role_assignment(session, process, role_key, user_id)
+
+
+def declaration_public(
+    declaration: ConflictInterestDeclaration,
+) -> ConflictDeclarationPublic:
+    return ConflictDeclarationPublic(
+        id=declaration.id,
+        assignment_id=declaration.assignment_id,
+        has_conflict=declaration.has_conflict,
+        justification=declaration.justification,
+        declared_at=declaration.declared_at,
+    )
+
+
+async def declare_conflict(  # noqa: PLR0913, PLR0917
+    session: AsyncSession,
+    user_id: UUID,
+    process_id: UUID,
+    assignment_id: UUID,
+    has_conflict: bool,
+    justification: str | None,
+) -> ConflictInterestDeclaration:
+    """O próprio designado declara (ou nega) conflito de interesse."""
+    assignment = await session.scalar(
+        select(Assignment).where(
+            Assignment.id == assignment_id,
+            Assignment.process_instance_id == process_id,
+        )
+    )
+    if assignment is None or assignment.user_id != user_id:
+        raise forbidden()
+    if await session.get(ProcessInstance, process_id) is None:
+        raise process_not_found()
+    await lock_open_process(
+        session, process_id, 'Processo encerrado não aceita conflitos.'
+    )
+    if assignment.revoked_at is not None:
+        raise ConflictError('Designação revogada.', code='conflict')
+
+    declaration = ConflictInterestDeclaration(
+        assignment_id=assignment.id,
+        has_conflict=has_conflict,
+        justification=justification,
+    )
+    declaration.set_creation_audit(user_id)
+    session.add(declaration)
+    await session.flush()
+
+    session.add(
+        AuditEvent(
+            process_instance_id=process_id,
+            user_id=user_id,
+            event_type='CONFLICT_DECLARED',
+            context_data={
+                **_assignment_event_context(
+                    assignment, result='success', source='api'
+                ),
+                'has_conflict': has_conflict,
+                'justification': justification,
+            },
+        )
+    )
+    return declaration
