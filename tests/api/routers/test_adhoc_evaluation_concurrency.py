@@ -18,7 +18,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.api.routers.accounts.users import deactivate_user
+from pivma.app import app
 from pivma.core.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     PROCESS_PARTICIPANTS_MANAGE,
@@ -36,7 +37,6 @@ from pivma.infra.db.models import (
     UserAccessProfile,
 )
 from pivma.infra.db.session import get_session
-from pivma.routers.users import deactivate_user
 from tests.api.routers.test_participant_concurrency import run_concurrently
 from tests.api.routers.test_sample_receipt_concurrency import (
     _headers,  # noqa: PLC2701

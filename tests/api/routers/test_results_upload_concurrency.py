@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.app import app
 from pivma.core.results_service import RESULTS_KEY
 from pivma.infra.db.models import (
     ActivityInstance,

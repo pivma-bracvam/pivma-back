@@ -39,6 +39,7 @@ from pivma.infra.db.models import (
     User,
     UserAccessProfile,
 )
+from pivma.infra.logging import setup_logging
 from pivma.infra.settings import get_settings
 
 logger = structlog.get_logger(__name__)
@@ -357,6 +358,7 @@ async def run_system_bootstrap() -> None:
 
 
 def main() -> None:
+    setup_logging()
     try:
         asyncio.run(run_system_bootstrap())
     except Exception as exc:

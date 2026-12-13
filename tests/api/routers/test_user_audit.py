@@ -2,7 +2,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.routers.users import create_user
+from pivma.api.routers.accounts.users import create_user
 from pivma.schemas import UserSchema
 
 

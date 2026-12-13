@@ -51,7 +51,7 @@ GROUPS = {
 
 
 def _routes_markdown() -> str:
-    from pivma import app  # noqa: PLC0415
+    from pivma.app import app  # noqa: PLC0415
 
     grouped = defaultdict(list)
     for path, operations in app.openapi()['paths'].items():

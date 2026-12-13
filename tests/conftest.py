@@ -20,7 +20,7 @@ os.environ.setdefault(
 os.environ.setdefault('AUTH_ALLOWED_ORIGINS', '["https://testserver"]')
 os.environ.setdefault('AI_PROVIDER', 'fake')
 
-from pivma import app
+from pivma.app import app
 from pivma.core.security import create_access_token
 from pivma.infra.db.models import table_registry
 from pivma.infra.db.session import get_session
@@ -106,7 +106,7 @@ def _stub_pre_evaluation_background(monkeypatch):
         return None
 
     for target in (
-        'pivma.routers.forms.run_pre_evaluation',
+        'pivma.api.routers.processes.forms.run_pre_evaluation',
         'pivma.core.pre_evaluation_service.run_pre_evaluation',
     ):
         monkeypatch.setattr(target, _noop, raising=False)
@@ -208,8 +208,8 @@ async def non_triage_user(session):
 @pytest.fixture
 def fake_provider():
     """Injeta o provedor fake determinístico no app (Spec 013)."""
-    from pivma import app  # noqa: PLC0415
-    from pivma.dependencies import get_model_provider  # noqa: PLC0415
+    from pivma.api.deps import get_model_provider  # noqa: PLC0415
+    from pivma.app import app  # noqa: PLC0415
     from pivma.infra.ai.provider import FakeModelProvider  # noqa: PLC0415
 
     provider = FakeModelProvider()

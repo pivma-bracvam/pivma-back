@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.api.routers.accounts.users import create_user
+from pivma.app import app
 from pivma.core.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     USERS_MANAGE,
@@ -27,7 +28,6 @@ from pivma.infra.db.models import (
 )
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
-from pivma.routers.users import create_user
 from pivma.schemas import UserSchema
 from tests.factories.user_factory import UserFactory
 

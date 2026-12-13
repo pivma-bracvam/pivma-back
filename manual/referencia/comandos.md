@@ -7,7 +7,7 @@ Definidas em `[tool.poe.tasks]` do `pyproject.toml`. Rode com
 
 | Tarefa | Faz |
 |---|---|
-| `serve` | `fastapi dev src/pivma/__init__.py` (recarrega ao salvar) |
+| `serve` | `fastapi dev src/pivma/app.py` (recarrega ao salvar) |
 | `lint` | `ruff check` |
 | `lint-imports` | `lint-imports`: confere as camadas do código; ainda acusa violações conhecidas |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |

@@ -66,17 +66,17 @@
 
 ### Testes
 
-- [ ] T014 [US2] Estender `tests/unit/test_project_structure.py`: o primeiro nível de `src/pivma/` só tem `__init__.py`, `app.py`, `api/`, `core/`, `infra/` e os pacotes ainda não migrados listados no próprio teste (a lista diminui a cada etapa e fica vazia na Fase 8).
+- [X] T014 [US2] Estender `tests/unit/test_project_structure.py`: o primeiro nível de `src/pivma/` só tem `__init__.py`, `app.py`, `api/`, `core/`, `infra/` e os pacotes ainda não migrados listados no próprio teste (a lista diminui a cada etapa e fica vazia na Fase 8).
 
 ### Implementação
 
-- [ ] T015 [US2] Mover o conteúdo de `src/pivma/__init__.py` para `src/pivma/app.py`; atualizar `poe serve`, `Dockerfile`, `entrypoint.sh`, `compose.yaml` e qualquer `pivma:app` em `tests/`.
-- [ ] T016 [US2] Mover `dependencies.py` para `api/deps.py`, levando `PageQuery` e `PerPageQuery` de `core/listing.py`.
-- [ ] T017 [US2] Mover `errors.py` e a parte HTTP de `core/errors.py` para `api/errors.py`.
-- [ ] T018 [US2] Mover os routers para `api/routers/<grupo>/` conforme o [plano](plan.md#routers); separar de `processes.py` as rotas `/processes/templates*` (`catalog/process_templates.py`) e `/processes/{id}/submission-versions*` (`submission/submission_versions.py`).
-- [ ] T019 [US2] Registrar os routers em `app.py` com `catalog/process_templates.py` antes de `processes/processes.py` e conferir no snapshot que a ordem de rotas não mudou o OpenAPI.
-- [ ] T020 [US2] Trocar o import cruzado `routers.samples._DOMAIN_ERRORS` / `_http_error` por funções públicas em `api/errors.py` (a remoção dos `except` é da Etapa 4).
-- [ ] T021 [US2] Atualizar `AGENTS.md`, `README.md` e `manual/referencia/comandos.md` com `app.py`.
+- [X] T015 [US2] Mover o conteúdo de `src/pivma/__init__.py` para `src/pivma/app.py`; atualizar `poe serve`, `Dockerfile`, `entrypoint.sh`, `compose.yaml` e qualquer `pivma:app` em `tests/`.
+- [X] T016 [US2] Mover `dependencies.py` para `api/deps.py`, levando `PageQuery` e `PerPageQuery` de `core/listing.py`.
+- [X] T017 [US2] Mover `errors.py` e a parte HTTP de `core/errors.py` para `api/errors.py`.
+- [X] T018 [US2] Mover os routers para `api/routers/<grupo>/` conforme o [plano](plan.md#routers); separar de `processes.py` as rotas `/processes/templates*` (`catalog/process_templates.py`) e `/processes/{id}/submission-versions*` (`submission/submission_versions.py`).
+- [X] T019 [US2] Registrar os routers em `app.py` com `catalog/process_templates.py` antes de `processes/processes.py` e conferir no snapshot que a ordem de rotas não mudou o OpenAPI.
+- [X] T020 [US2] Trocar o import cruzado `routers.samples._DOMAIN_ERRORS` / `_http_error` por funções públicas em `api/errors.py` (a remoção dos `except` é da Etapa 4).
+- [X] T021 [US2] Atualizar `AGENTS.md`, `README.md` e `manual/referencia/comandos.md` com `app.py`.
 
 **Checkpoint**: T014 verde; suíte e snapshot iguais.
 

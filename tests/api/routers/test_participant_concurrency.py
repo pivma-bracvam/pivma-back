@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.app import app
 from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
 from pivma.core.invite_service import hash_invite_token
 from pivma.core.security import create_access_token

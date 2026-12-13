@@ -17,6 +17,7 @@ import pytest_asyncio
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.api.routers.governance.participants import revoke_participant
 from pivma.core.participant_service import ASSIGNMENT_SUBJECT
 from pivma.core.process_engine import RETURN_REVIEW_KEY, delete_process
 from pivma.infra.db.models import (
@@ -37,7 +38,6 @@ from pivma.infra.notifications.renderers import (
     SUBMISSION_RETURNED_EMAIL,
 )
 from pivma.infra.notifications.worker import process_next
-from pivma.routers.process_participants import revoke_participant
 from tests.api.routers.test_sample_receipt_concurrency import (
     _truncate,  # noqa: PLC2701
 )

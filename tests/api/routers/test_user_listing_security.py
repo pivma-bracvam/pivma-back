@@ -112,16 +112,16 @@ def test_users_read_allows_user_listing(client, users_read_user):
 
 def test_denied_user_listing_emits_operational_log(client, user, caplog):
     authenticate(client, user)
-    logging.getLogger('pivma.dependencies').disabled = False
+    logging.getLogger('pivma.api.deps').disabled = False
 
-    with caplog.at_level(logging.WARNING, logger='pivma.dependencies'):
+    with caplog.at_level(logging.WARNING, logger='pivma.api.deps'):
         response = client.get('/users')
 
     assert response.status_code == HTTPStatus.FORBIDDEN
     records = [
         record
         for record in caplog.records
-        if record.name == 'pivma.dependencies'
+        if record.name == 'pivma.api.deps'
         and record.message.startswith('rbac.permission_denied')
     ]
     assert len(records) == 1

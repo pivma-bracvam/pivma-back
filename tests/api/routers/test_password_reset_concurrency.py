@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.app import app
 from pivma.core.security import verify_password
 from pivma.infra.db.models import Notification, PasswordResetToken, User
 from pivma.infra.db.session import get_session

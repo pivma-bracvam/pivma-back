@@ -5,6 +5,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[2] / 'src' / 'pivma'
 LAYERS = ('api', 'core', 'infra')
+# Saem daqui conforme a Spec 059 os migra; a lista termina vazia.
+NOT_MIGRATED_YET = {
+    'access_matrix.yaml',
+    'bootstrap_demo_accounts.py',
+    'bootstrap_process_templates.py',
+    'bootstrap_rbac.py',
+    'bootstrap_system.py',
+    'demo_accounts.yaml',
+    'schemas.py',
+    'templates_data',
+}
 
 
 def _imported_modules(path: Path) -> set[str]:
@@ -18,6 +29,14 @@ def _imported_modules(path: Path) -> set[str]:
                 f'{node.module}.{alias.name}' for alias in node.names
             )
     return modules
+
+
+def test_first_level_has_only_the_layers_and_app():
+    found = {
+        path.name for path in ROOT.iterdir() if path.name != '__pycache__'
+    }
+
+    assert found == {'__init__.py', 'app.py', *LAYERS, *NOT_MIGRATED_YET}
 
 
 def test_infra_does_not_import_upper_layers():

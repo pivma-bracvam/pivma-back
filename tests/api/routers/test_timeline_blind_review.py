@@ -9,8 +9,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import update
 
+from pivma.api.routers.processes.processes import (
+    _hidden_authors,  # noqa: PLC2701
+)
 from pivma.infra.db.models import Assignment, AuditEvent
-from pivma.routers.processes import _hidden_authors  # noqa: PLC2701
 from tests.api.routers.test_participant_router import (
     _process_in_planning_phase,
     authenticate,

@@ -1,7 +1,7 @@
 """Provedor de modelos de linguagem (Spec 013).
 
 Abstrai o acesso a LLMs atrás de uma interface única e trocável, injetada
-pela API no padrão de ``src/pivma/dependencies.py``. Duas implementações:
+pela API no padrão de ``src/pivma/api/deps.py``. Duas implementações:
 
 - ``OpenAIModelProvider``: usa ``ChatOpenAI`` via LangChain, com três camadas
   nomeadas (``extraction`` / ``fast`` / ``reasoning``) e saída estruturada.

@@ -8,7 +8,7 @@ import json
 from difflib import unified_diff
 from pathlib import Path
 
-from pivma import app
+from pivma.app import app
 
 SNAPSHOT = Path(__file__).parent / 'data' / 'openapi-snapshot.json'
 

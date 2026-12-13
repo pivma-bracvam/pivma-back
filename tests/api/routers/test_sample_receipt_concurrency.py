@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.app import app
 from pivma.core.security import create_access_token
 from pivma.infra.db.models import (
     AuditEvent,

@@ -196,7 +196,7 @@ async def test_timeline_event_brings_author_ref_without_email(
 
 
 def test_timeline_user_id_is_deprecated_in_openapi():
-    from pivma import app  # noqa: PLC0415
+    from pivma.app import app  # noqa: PLC0415
 
     props = app.openapi()['components']['schemas']['TimelineEvent'][
         'properties'

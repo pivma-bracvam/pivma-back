@@ -1,9 +1,7 @@
 """Padrão de listagem da API (Specs 032 e 033): paginação por página."""
 
 from math import ceil
-from typing import Annotated
 
-from fastapi import Query
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,11 +18,6 @@ def build_pagination(page: int, per_page: int, total: int) -> Pagination:
         has_next=page < total_pages,
         has_prev=page > 1 and total_pages > 0,
     )
-
-
-# Parâmetros de paginação comuns a todas as listagens (Spec 033, R3).
-PageQuery = Annotated[int, Query(ge=1)]
-PerPageQuery = Annotated[int, Query(ge=1, le=100)]
 
 
 async def paginate_query(

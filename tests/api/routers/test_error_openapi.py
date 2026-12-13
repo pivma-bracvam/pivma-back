@@ -1,6 +1,6 @@
 """Spec 034, US3 - schema de erro documentado no OpenAPI."""
 
-from pivma import app
+from pivma.app import app
 
 
 def _spec():

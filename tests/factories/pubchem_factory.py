@@ -8,8 +8,8 @@ que os demais são ignorados.
 import httpx
 import pytest
 
-from pivma import app
-from pivma.routers.samples import pubchem_transport
+from pivma.api.routers.samples.samples import pubchem_transport
+from pivma.app import app
 
 CID = 712
 

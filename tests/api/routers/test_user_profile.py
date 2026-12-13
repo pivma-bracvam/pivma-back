@@ -10,7 +10,7 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from pivma import app
+from pivma.app import app
 from pivma.core.authorization import USERS_READ
 from pivma.core.security import create_access_token
 from pivma.infra.db.models import (

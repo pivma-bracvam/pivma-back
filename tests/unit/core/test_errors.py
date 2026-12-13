@@ -4,7 +4,8 @@ import json
 
 import pytest
 
-from pivma.core.errors import api_error, field_errors, generic_error
+from pivma.api.errors import api_error
+from pivma.core.errors import field_errors, generic_error
 
 
 def test_api_error_builds_detail_object():

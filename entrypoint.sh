@@ -11,4 +11,4 @@ python -m pivma.bootstrap_system
 
 # 3. Inicia a aplicação FastAPI
 echo "==> Iniciando o servidor Uvicorn..."
-exec uvicorn --host 0.0.0.0 --port 8000 pivma:app
+exec uvicorn --host 0.0.0.0 --port 8000 pivma.app:app

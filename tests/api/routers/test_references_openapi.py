@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma import app
+from pivma.app import app
 from tests.api.routers.test_rbac_router import authenticate
 
 LISTINGS = [

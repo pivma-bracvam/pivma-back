@@ -3,8 +3,8 @@ from http import HTTPStatus
 import pytest
 from fastapi import HTTPException
 
+from pivma.api.routers.accounts.rbac import flush_or_conflict
 from pivma.infra.db.models import AccessProfile, UserAccessProfile
-from pivma.routers.rbac import flush_or_conflict
 
 
 @pytest.mark.asyncio

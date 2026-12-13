@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
+from pivma.app import app
 from pivma.core import alert_service
 from pivma.core.notification_preference_service import change_preferences
 from pivma.infra.db.models import NotificationPreference, User

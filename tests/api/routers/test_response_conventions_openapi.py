@@ -9,7 +9,7 @@ e diz qual schema e qual campo. A convenção está em
 
 import pytest
 
-from pivma import app
+from pivma.app import app
 
 OWN = 'identificador do próprio recurso devolvido'
 PARENT = 'o pai já está na URL ou no objeto ao redor'
