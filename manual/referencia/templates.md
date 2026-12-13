@@ -11,11 +11,11 @@ cada YAML, nesta ordem:
 
 | Ordem | `key` | Nome | Versão | Formulário de submissão |
 |---|---|---|---|---|
-| 1 | `pre_validated_method` | Método Novo | 6 | `submission_pre_validated_v1` (56 campos) |
-| 2 | `validated_method_dossier` | Método Novo – Dossiê Completo | 8 | `submission_validated_dossier_v1` (64 campos) |
-| 3 | `scope_extension` | Extensão do Domínio de Aplicação | 6 | `submission_scope_extension_v1` (56 campos) |
-| 4 | `me_too_validation` | Método Similar | 6 | `submission_me_too_v1` (56 campos) |
-| 5 | `test_short_form` | [TESTE] Formulário Curto | 2 | `submission_test_short_v1` (8 campos) |
+| 1 | `pre_validated_method` | Método Novo | 12 | `submission_pre_validated_v1` (56 campos) |
+| 2 | `validated_method_dossier` | Método Novo – Dossiê Completo | 14 | `submission_validated_dossier_v1` (64 campos) |
+| 3 | `scope_extension` | Extensão do Domínio de Aplicação | 12 | `submission_scope_extension_v1` (56 campos) |
+| 4 | `me_too_validation` | Método Similar | 12 | `submission_me_too_v1` (56 campos) |
+| 5 | `test_short_form` | [TESTE] Formulário Curto | 8 | `submission_test_short_v1` (8 campos) |
 
 Cada formulário de submissão se chama "Formulário de Submissão - <nome do
 tipo>". Um template sem `display_order`, criado direto no banco, aparece
@@ -111,8 +111,8 @@ flowchart TD
 
 | Atividade | Fase | Tipo | Edita | Depende de | Prazo |
 |---|---|---|---|---|---|
-| `proposal_submission` | 1 | `form` | `proponent` | — | 168 h |
-| `triage_evaluation` | 1 | `form` (sem formulário; decisão própria) | `bracvam` | `proposal_submission` | 72 h |
+| `proposal_submission` | 1 | `submission` | `proponent` | — | 168 h |
+| `triage_evaluation` | 1 | `triage` (sem formulário; decisão própria) | `bracvam` | `proposal_submission` | 72 h |
 | `submission_return_review` | 1 | `return_review` | `proponent` | aberta pela IA ou pela triagem | 168 h |
 | `assign_sponsor` | 2 | `role_assignment` | `bracvam` | `triage_evaluation` | — |
 | `assign_group_manager` | 2 | `role_assignment` | `bracvam` | `triage_evaluation` | — |

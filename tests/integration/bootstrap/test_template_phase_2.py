@@ -34,10 +34,10 @@ TEMPLATE_FILES = {
 }
 # Versões publicadas pela Spec 057.
 NEW_VERSIONS = {
-    'pre_validated_method': 11,
-    'scope_extension': 11,
-    'me_too_validation': 11,
-    'validated_method_dossier': 13,
+    'pre_validated_method': 12,
+    'scope_extension': 12,
+    'me_too_validation': 12,
+    'validated_method_dossier': 14,
 }
 PHASE_2 = 'phase_2_role_assignment'
 PLAN = 'statistical_plan'

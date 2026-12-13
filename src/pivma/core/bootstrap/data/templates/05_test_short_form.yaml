@@ -6,7 +6,7 @@ process_template:
   name: "[TESTE] Formulário Curto"
   description: "Tipo temporário, só para testes da equipe. Usa um formulário curto e será removido. Não use para propostas reais."
   display_order: 5
-  version: 7
+  version: 8
   is_active: true
 
 phases:
@@ -16,6 +16,7 @@ phases:
     activities:
       - key: "proposal_submission"
         name: "Submissão da Proposta"
+        activity_type: "submission"
         order_index: 1
         assigned_role: "proponent"
         sla_hours: 168  # 7 dias corridos para preencher e submeter (Spec 018)
@@ -24,6 +25,7 @@ phases:
 
       - key: "triage_evaluation"
         name: "Triagem e Decisão BraCVAM"
+        activity_type: "triage"
         order_index: 2
         assigned_role: "bracvam"
         sla_hours: 72  # 3 dias corridos para a triagem decidir (Spec 018)

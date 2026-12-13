@@ -60,8 +60,8 @@ async def test_template_detail_declares_both_phases_with_activity_type(
         for a in phases_by_key['phase_1_submission_triage']['activities']
     }
     assert phase_1_activities == {
-        'proposal_submission': 'form',
-        'triage_evaluation': 'form',
+        'proposal_submission': 'submission',
+        'triage_evaluation': 'triage',
         'submission_return_review': 'return_review',
     }
 
@@ -130,6 +130,10 @@ async def test_template_detail_defaults_activity_type_for_legacy_templates(
                 # padrão `form`.
                 if activity['key'] == 'submission_return_review':
                     expected = 'return_review'
+                elif activity['key'] == 'proposal_submission':
+                    expected = 'submission'  # Spec 059
+                elif activity['key'] == 'triage_evaluation':
+                    expected = 'triage'  # Spec 059
                 elif activity['key'].startswith('assign_'):
                     expected = 'role_assignment'
                 elif activity['key'] in {
@@ -171,8 +175,8 @@ async def test_role_assignment_activities_unlock_on_triage_approval(
     )
     assert resp.status_code == HTTPStatus.CREATED
     process_id = resp.json()['id']
-    # A Spec 057 publicou a versão 13 do template 4.
-    assert resp.json()['template']['version'] == 13
+    # A Spec 059 publicou a versão 14 do template 4 (tipos da fase 1).
+    assert resp.json()['template']['version'] == 14
 
     client.post(
         f'/processes/{process_id}/activities/proposal_submission/form',

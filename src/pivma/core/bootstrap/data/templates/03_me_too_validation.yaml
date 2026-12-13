@@ -3,7 +3,7 @@ process_template:
   name: "Método Similar"
   description: "Método de ensaio estrutural e funcionalmente semelhante a um método de referência já validado e aceito, podendo ser candidato a um processo de validação baseado em padrões de desempenho (performance standards)."
   display_order: 4
-  version: 11
+  version: 12
   is_active: true
 
 phases:
@@ -13,6 +13,7 @@ phases:
     activities:
       - key: "proposal_submission"
         name: "Submissão da Proposta"
+        activity_type: "submission"
         order_index: 1
         assigned_role: "proponent"
         sla_hours: 168  # 7 dias corridos para preencher e submeter (Spec 018)
@@ -21,6 +22,7 @@ phases:
 
       - key: "triage_evaluation"
         name: "Triagem e Decisão BraCVAM"
+        activity_type: "triage"
         order_index: 2
         assigned_role: "bracvam"
         sla_hours: 72  # 3 dias corridos para a triagem decidir (Spec 018)

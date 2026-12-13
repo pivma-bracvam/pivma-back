@@ -3,7 +3,7 @@ process_template:
   name: "Método Novo – Dossiê Completo"
   description: "Método novo já desenvolvido, com protocolo estabelecido e processo de validação concluído, cujo dossiê está disponível para avaliação por pares."
   display_order: 2
-  version: 13
+  version: 14
   is_active: true
 
 phases:
@@ -13,15 +13,16 @@ phases:
     activities:
       - key: "proposal_submission"
         name: "Submissão da Proposta"
+        activity_type: "submission"
         order_index: 1
         assigned_role: "proponent"
-        activity_type: "form"
         sla_hours: 168  # 7 dias corridos para preencher e submeter (Spec 018)
         form_template_key: "submission_validated_dossier_v1"
         dependencies: []
 
       - key: "triage_evaluation"
         name: "Triagem e Decisão BraCVAM"
+        activity_type: "triage"
         order_index: 2
         assigned_role: "bracvam"
         sla_hours: 72  # 3 dias corridos para a triagem decidir (Spec 018)
