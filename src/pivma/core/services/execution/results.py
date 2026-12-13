@@ -652,7 +652,7 @@ def artifact_path(settings: Settings, artifact: Artifact) -> Path:
 # ---------------------------------------------------------------------------
 
 
-async def _process_template(
+async def process_collection_template(
     session: AsyncSession, process_id: UUID
 ) -> CollectionTemplate:
     template_id = await session.scalar(
@@ -672,7 +672,7 @@ async def template_for_process(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> dict[str, Any]:
     await reachable_laboratories(session, process_id, user_id, RESULTS_KEY)
-    template = await _process_template(session, process_id)
+    template = await process_collection_template(session, process_id)
     columns = await active_columns(session, template.id)
     return {
         'collection_template': {'id': template.id, 'name': template.name},
@@ -698,7 +698,7 @@ async def template_file(
 ) -> tuple[bytes, str, CollectionTemplate]:
     """Arquivo-modelo da Spec 041, só com o cabeçalho."""
     await reachable_laboratories(session, process_id, user_id, RESULTS_KEY)
-    template = await _process_template(session, process_id)
+    template = await process_collection_template(session, process_id)
     header = file_header(await active_columns(session, template.id))
     if file_format == 'csv':
         return render_csv(header), CSV_MEDIA_TYPE, template
@@ -808,7 +808,7 @@ async def upload_draft(
     """Cria ou substitui o rascunho da execução vigente (FR-007 a FR-011)."""
     act, run = await own_run(session, process_id, user_id, RESULTS_KEY, 'edit')
     _, run = await lock_open_run(session, process_id, act, run)
-    template = await _process_template(session, process_id)
+    template = await process_collection_template(session, process_id)
     extension = validate_extension(upload.filename, set(RESULTS_MIME))
     artifact, path = await _store_results_file(
         session, settings, process_id, run, user_id, upload, extension

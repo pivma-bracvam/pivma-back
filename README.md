@@ -58,8 +58,7 @@ também funciona.
 | Tarefa | Faz |
 |---|---|
 | `serve` | `fastapi dev src/pivma/app.py` |
-| `lint` | `ruff check` |
-| `lint-imports` | `lint-imports`: contratos de arquitetura, só relatório até o fim da Spec 059 |
+| `lint` | `ruff check` e `lint-imports` (contratos de arquitetura) |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |
 | `test` | `pytest -s -x -vv` e relatório HTML de cobertura em `htmlcov/` |
 | `docs-serve`, `docs-build` | Site da documentação |

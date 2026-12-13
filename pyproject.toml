@@ -70,8 +70,7 @@ quote-style = 'single'
 pythonpath = ['.', 'src']
 addopts = ['-p', 'no:warnings', '--cov=src/pivma']
 
-# Contratos de specs/059-internal-restructure/contracts/architecture.md. Entre
-# parênteses, as camadas que podem ainda não existir durante a migração.
+# Contratos de specs/059-internal-restructure/contracts/architecture.md.
 [tool.importlinter]
 root_package = "pivma"
 include_external_packages = true
@@ -79,12 +78,12 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Camadas api -> core -> infra"
 type = "layers"
-layers = ["(pivma.api)", "pivma.core", "(pivma.infra)"]
+layers = ["pivma.api", "pivma.core", "pivma.infra"]
 
 [[tool.importlinter.contracts]]
 name = "O workflow não conhece os serviços"
 type = "layers"
-layers = ["(pivma.core.services)", "(pivma.core.workflow)"]
+layers = ["pivma.core.services", "pivma.core.workflow"]
 
 [[tool.importlinter.contracts]]
 name = "O core não conhece HTTP"
@@ -96,8 +95,7 @@ forbidden_modules = ["fastapi", "starlette"]
 poetry_command = ""
 
 [tool.poe.tasks]
-lint = { cmd = "ruff check" }
-lint-imports = { cmd = "lint-imports" }
+lint.sequence = [{ cmd = "ruff check" }, { cmd = "lint-imports" }]
 format.sequence = [
   { cmd = "ruff check" },
   { cmd = "ruff check --fix" },

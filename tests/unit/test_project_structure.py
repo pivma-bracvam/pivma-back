@@ -98,3 +98,34 @@ def test_routers_do_not_query_the_database():
     }
 
     assert querying == ROUTERS_WITH_QUERIES
+
+
+MAX_LINES = 1500
+
+
+def test_no_file_passes_the_line_limit():
+    """SC-005: arquivo grande demais esconde a mistura de assuntos."""
+    too_long = {
+        str(path.relative_to(ROOT)): length
+        for path in ROOT.rglob('*.py')
+        if (length := len(path.read_text(encoding='utf-8').splitlines()))
+        > MAX_LINES
+    }
+
+    assert too_long == {}
+
+
+def test_no_module_imports_a_private_name_from_another():
+    """FR-013. O `PLC2701` do ruff ignora imports dentro do mesmo pacote
+    de topo, então não pega `from pivma.x import _nome`."""
+    violations = {
+        f'{path.relative_to(ROOT)} -> {node.module}.{alias.name}'
+        for path in ROOT.rglob('*.py')
+        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8')))
+        if isinstance(node, ast.ImportFrom)
+        and (node.level or (node.module or '').startswith('pivma'))
+        for alias in node.names
+        if alias.name.startswith('_') and not alias.name.startswith('__')
+    }
+
+    assert violations == set()

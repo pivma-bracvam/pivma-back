@@ -51,6 +51,35 @@ da primeira fase abre na criação do processo.
 
 O prazo da tarefa é `sla_hours` somado à abertura da execução.
 
+## Tipo de atividade
+
+Cada atividade do template declara um `activity_type` (`form` quando omitido).
+O tipo escolhe o handler que o motor chama em dois momentos:
+
+- **Abertura**: o handler cria o que a execução precisa. O `form` cria o
+  formulário de `form_template_key`, quando há um. O `submission` faz o
+  mesmo e copia os valores da execução anterior, para o proponente ajustar
+  a proposta devolvida.
+- **Envio do formulário**: o handler registra o envio e diz se as
+  dependentes abrem agora. O `form` grava `FORM_SUBMITTED` e libera as
+  dependentes. O `submission` gera o Dossiê de Submissão e, quando o
+  formulário tem avaliação por IA associada, segura a triagem até a
+  pré-avaliação terminar.
+
+| Tipo | Handler | Abre por |
+|---|---|---|
+| `form`, `triage`, `role_assignment`, `structure_approval` | `form` | dependências |
+| `sample_definition`, `sample_receipt`, `sample_disposal`, `results_upload` | `form` | dependências |
+| `adhoc_evaluation`, `technical_consolidation`, `final_deliberation` | `form` | dependências |
+| `submission` | `submission` | criação do processo; depois, devolução |
+| `return_review` | `form` | evento: a IA ou a triagem devolvem a submissão |
+| `sample_receipt_resolution` | `form` | evento: frasco fora de ordem no recebimento |
+
+A aplicação não sobe se um template declarar um tipo sem handler. A
+mensagem de erro nomeia o template, a atividade e o tipo. As mudanças de
+status que o motor aceita estão em
+[Estados](../referencia/estados.md#transicoes-permitidas).
+
 ## Fase 1: submissão e triagem
 
 ```mermaid

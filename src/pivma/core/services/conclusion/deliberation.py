@@ -27,10 +27,10 @@ from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
 from pivma.core.references import template_refs, user_refs
 from pivma.core.services.conclusion.adhoc_evaluation import (
-    _activity,  # noqa: PLC2701
-    _current_run,  # noqa: PLC2701
-    _event,  # noqa: PLC2701
-    _state_of,  # noqa: PLC2701
+    activity_state,
+    audit_event,
+    current_run,
+    process_activity,
     store_pdf,
 )
 from pivma.core.services.execution.results import (
@@ -80,7 +80,7 @@ CLOSURE_REASON = 'Deliberação final registrada.'
 async def _existing_activity(
     session: AsyncSession, process_id: UUID
 ) -> ActivityInstance:
-    act = await _activity(session, process_id, ACTIVITY_KEY)
+    act = await process_activity(session, process_id, ACTIVITY_KEY)
     if act is None:
         raise NotFoundError(ACTIVITY_NOT_FOUND)
     return act
@@ -142,7 +142,7 @@ async def state(
             'decided_at': deliberation.decided_at,
             'decided_by': (await user_refs(session, [author])).get(author),
         }
-    return {**await _state_of(session, act), 'deliberation': public}
+    return {**await activity_state(session, act), 'deliberation': public}
 
 
 async def _report_file(
@@ -195,7 +195,7 @@ async def deliberate(  # noqa: PLR0913
     process = await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
     act = await _editor(session, process_id, user_id)
-    run = await _current_run(session, act)
+    run = await current_run(session, act)
     if run is None or run.status != 'IN_PROGRESS':
         raise ConflictError(
             'A deliberação final não está aberta.', code='invalid_transition'
@@ -257,7 +257,7 @@ async def _conclude(  # noqa: PLR0913, PLR0917
         actor_id=user_id,
     )
     session.add(
-        _event(
+        audit_event(
             process.id,
             run,
             user_id,
@@ -370,7 +370,7 @@ async def set_publication(
         deliberation.set_update_audit(user_id)
         run = await session.get_one(ActivityRun, deliberation.activity_run_id)
         session.add(
-            _event(
+            audit_event(
                 process_id,
                 run,
                 user_id,

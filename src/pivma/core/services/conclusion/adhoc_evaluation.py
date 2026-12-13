@@ -44,9 +44,9 @@ from pivma.core.services.catalog.collection_templates import (
 from pivma.core.services.execution.results import (
     RESULTS_KEY,
     SUPERSEDED,
-    _process_template,  # noqa: PLC2701
     artifact_filename,
     artifact_path,
+    process_collection_template,
     stored_artifact,
 )
 from pivma.core.services.notifications import alerts
@@ -116,7 +116,7 @@ FILE_NOT_FOUND = 'Arquivo não encontrado.'
 # ---------------------------------------------------------------------------
 
 
-async def _activity(
+async def process_activity(
     session: AsyncSession, process_id: UUID, key: str
 ) -> ActivityInstance | None:
     """Atividade `key` do processo não excluído."""
@@ -140,7 +140,7 @@ async def _viewer(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> tuple[ActivityInstance, set[str]]:
     """Atividade e cargos de quem a vê pela matriz; senão, 404."""
-    act = await _activity(session, process_id, ACTIVITY_KEY)
+    act = await process_activity(session, process_id, ACTIVITY_KEY)
     if act is None:
         raise NotFoundError(ACTIVITY_NOT_FOUND)
     cargos = await user_cargos(session, user_id, process_id)
@@ -278,7 +278,7 @@ async def _manager(
     return act
 
 
-async def _current_run(
+async def current_run(
     session: AsyncSession, act: ActivityInstance
 ) -> ActivityRun | None:
     """Execução vigente: a aberta, com a atividade em andamento, ou a
@@ -309,7 +309,7 @@ async def _current_run(
 async def _require_run(
     session: AsyncSession, act: ActivityInstance
 ) -> ActivityRun:
-    run = await _current_run(session, act)
+    run = await current_run(session, act)
     if run is None:
         raise ConflictError(
             'A avaliação do Comitê ad hoc não está aberta.',
@@ -361,7 +361,7 @@ async def _locked_evaluator_run(
     return process, run
 
 
-def _event(
+def audit_event(
     process_id: UUID,
     run: ActivityRun,
     user_id: UUID,
@@ -387,13 +387,13 @@ async def state(
 ) -> dict[str, Any]:
     """Estado da avaliação para quem vê a atividade, sem contagens."""
     act, _ = await _viewer(session, process_id, user_id)
-    return await _state_of(session, act)
+    return await activity_state(session, act)
 
 
-async def _state_of(
+async def activity_state(
     session: AsyncSession, act: ActivityInstance
 ) -> dict[str, Any]:
-    run = await _current_run(session, act)
+    run = await current_run(session, act)
     if run is None:
         return {
             'status': 'blocked',
@@ -473,7 +473,7 @@ async def _substances_by_code(
     return {code: substance_id for code, substance_id in rows}
 
 
-async def _labels(
+async def blind_labels(
     session: AsyncSession, process_id: UUID
 ) -> dict[tuple[str, UUID], int]:
     rows = await session.execute(
@@ -517,12 +517,12 @@ async def ensure_labels(  # noqa: PLR0913, PLR0917
     imutável não ganha rótulo: a leitura responde como as escritas.
     """
     subjects = {LABORATORY: set(laboratory_ids), SUBSTANCE: set(substance_ids)}
-    labels = await _labels(session, process_id)
+    labels = await blind_labels(session, process_id)
     if not any(_missing(labels, subjects).values()):
         return labels
     await lock_process(session, process_id)
     await ensure_process_mutable(session, process_id)
-    labels = await _labels(session, process_id)
+    labels = await blind_labels(session, process_id)
     missing = _missing(labels, subjects)
     if not any(missing.values()):
         return labels
@@ -543,7 +543,7 @@ async def ensure_labels(  # noqa: PLR0913, PLR0917
             labels[kind, subject_id] = start + offset
     await session.flush()
     session.add(
-        _event(
+        audit_event(
             process_id,
             run,
             user_id,
@@ -632,7 +632,7 @@ async def _columns(
     session: AsyncSession, process_id: UUID
 ) -> list[BlindColumn]:
     """Colunas que o parecerista recebe, sem texto livre nem seleção."""
-    template = await _process_template(session, process_id)
+    template = await process_collection_template(session, process_id)
     shown = sorted(
         (
             c
@@ -910,7 +910,7 @@ async def save_draft(
     opinion.set_update_audit(user_id)
     await session.flush()
     session.add(
-        _event(
+        audit_event(
             process_id,
             run,
             user_id,
@@ -1006,7 +1006,7 @@ async def attach_pdf(
     opinion.set_update_audit(user_id)
     await session.flush()
     session.add(
-        _event(
+        audit_event(
             process_id,
             run,
             user_id,
@@ -1071,7 +1071,7 @@ async def submit_opinion(
     opinion.set_update_audit(user_id)
     await session.flush()
     session.add(
-        _event(
+        audit_event(
             process_id,
             run,
             user_id,
@@ -1088,7 +1088,7 @@ async def submit_opinion(
 # ---------------------------------------------------------------------------
 
 
-async def _submitted(
+async def submitted_opinions(
     session: AsyncSession, run_id: UUID
 ) -> list[AdhocOpinion]:
     return list(
@@ -1105,7 +1105,7 @@ async def _submitted(
     )
 
 
-async def _effective_evaluators(
+async def effective_evaluators(
     session: AsyncSession, process_id: UUID
 ) -> set[UUID]:
     """Designação ativa de `adhoc_evaluator` com conta ativa."""
@@ -1153,7 +1153,9 @@ async def _close(  # noqa: PLR0913, PLR0917
     await advance_from(session, process, act, actor_id=actor_id)
     context = {'reason': reason, 'submitted_count': len(submitted)}
     session.add(
-        _event(process.id, run, actor_id, 'ADHOC_EVALUATION_CLOSED', context)
+        audit_event(
+            process.id, run, actor_id, 'ADHOC_EVALUATION_CLOSED', context
+        )
     )
     await alerts.alert_process(
         session,
@@ -1172,17 +1174,17 @@ async def maybe_close(
     todo parecerista efetivo enviou. Recebe o processo já travado."""
     if process.status in IMMUTABLE_PROCESS_STATUSES:
         return
-    act = await _activity(session, process.id, ACTIVITY_KEY)
+    act = await process_activity(session, process.id, ACTIVITY_KEY)
     if act is None or act.status != 'IN_PROGRESS':
         return
-    run = await _current_run(session, act)
+    run = await current_run(session, act)
     if run is None:
         return
-    submitted = await _submitted(session, run.id)
+    submitted = await submitted_opinions(session, run.id)
     if not submitted:
         return
     senders = {opinion.evaluator_user_id for opinion in submitted}
-    if await _effective_evaluators(session, process.id) <= senders:
+    if await effective_evaluators(session, process.id) <= senders:
         await _close(
             session,
             process,
@@ -1242,7 +1244,7 @@ async def close_by_manager(
     act = await _require_manager(session, process_id, user_id)
     run = await _require_run(session, act)
     _require_open(run)
-    submitted = await _submitted(session, run.id)
+    submitted = await submitted_opinions(session, run.id)
     if not submitted:
         raise ConflictError(
             'Nenhum parecer foi enviado ainda.', code='adhoc_opinion_missing'
@@ -1256,7 +1258,7 @@ async def close_by_manager(
         REASON_CLOSED_BY_MANAGER,
         submitted,
     )
-    return await _state_of(session, act)
+    return await activity_state(session, act)
 
 
 # ---------------------------------------------------------------------------
@@ -1274,7 +1276,7 @@ async def evaluator_progress(
 ) -> list[dict[str, Any]]:
     """Pareceristas efetivos e os que enviaram e saíram, sem conteúdo."""
     _act, run = await _reader_run(session, process_id, user_id)
-    effective = await _effective_evaluators(session, process_id)
+    effective = await effective_evaluators(session, process_id)
     opinions = {
         opinion.evaluator_user_id: opinion
         for opinion in await session.scalars(
@@ -1325,7 +1327,7 @@ async def list_opinions(
     """Pareceres enviados da execução encerrada e se a forma é a do
     parecerista (sem identidade)."""
     run, peer = await _closed_reader(session, process_id, user_id)
-    submitted = await _submitted(session, run.id)
+    submitted = await submitted_opinions(session, run.id)
     people = (
         {}
         if peer
@@ -1364,7 +1366,7 @@ async def opinion_pdf_file(
     opinion = next(
         (
             o
-            for o in await _submitted(session, run.id)
+            for o in await submitted_opinions(session, run.id)
             if o.evaluator_number == evaluator_number
         ),
         None,

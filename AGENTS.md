@@ -77,9 +77,8 @@ registrada como stack.
 
 ## Estrutura do código
 
-A Spec 059 migra `src/pivma/` para a estrutura abaixo, por etapas. Até ela
-terminar, siga a estrutura-alvo no código que a spec já migrou e a estrutura
-atual no restante. O `tasks.md` da Spec 059 mostra o que já foi migrado.
+`src/pivma/` segue a estrutura abaixo (Spec 059). Nenhum arquivo passa de
+1.500 linhas; `tests/unit/test_project_structure.py` confere isso.
 
 ```
 src/pivma/
@@ -110,7 +109,7 @@ decisão na spec que o cria.
 Regras (constituição, "Arquitetura do código"):
 
 - `api` importa `core`; `core` importa `infra`; `infra` não importa nenhuma das
-  duas. O `import-linter` confere isso no CI.
+  duas. O `import-linter`, dentro do `poe lint`, confere isso no CI.
 - `core/workflow` não importa `core/services`. Cada serviço registra o handler
   do seu `activity_type` em `core/services/__init__.py`.
 - Só `core/workflow` muda status de fase, atividade, execução e tarefa.

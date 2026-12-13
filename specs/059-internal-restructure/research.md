@@ -97,6 +97,7 @@ Sinais de que o grafo não expressa o fluxo:
 
 - **Decisão**: o `import-linter` entra em modo relatório na primeira etapa e em modo bloqueante na última. O `ruff` passa a aplicar `PLC2701` sem `noqa` quando o último import privado sair.
 - **Contratos**: ver [contracts/architecture.md](contracts/architecture.md).
+- **Revisão (Etapa 7)**: o `PLC2701` do `ruff` não dispara dentro de `pivma`, porque a regra ignora imports entre módulos do mesmo pacote de topo. Os `noqa: PLC2701` de `src/` nunca foram necessários. A regra FR-013 passa a ser conferida por `test_no_module_imports_a_private_name_from_another`, em `tests/unit/test_project_structure.py`, que o CI roda com a suíte.
 
 ### R11. Grupos
 

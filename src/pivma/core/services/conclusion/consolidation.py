@@ -35,15 +35,15 @@ from pivma.core.services.conclusion.adhoc_evaluation import (
     EVALUATOR_ROLE,
     LABORATORY,
     SUBMITTED,
-    _activity,  # noqa: PLC2701
-    _current_run,  # noqa: PLC2701
-    _effective_evaluators,  # noqa: PLC2701
-    _event,  # noqa: PLC2701
-    _labels,  # noqa: PLC2701
-    _state_of,  # noqa: PLC2701
-    _submitted,  # noqa: PLC2701
+    activity_state,
+    audit_event,
+    blind_labels,
+    current_run,
+    effective_evaluators,
     laboratory_label,
     list_opinions,
+    process_activity,
+    submitted_opinions,
 )
 from pivma.core.services.notifications import alerts
 from pivma.core.services.samples.definition import SampleValidationError
@@ -90,7 +90,7 @@ async def _viewer(
     O parecerista ad hoc com perfil que dá a leitura recebe 403: o painel
     liga o rótulo cego ao laboratório (research R6).
     """
-    act = await _activity(session, process_id, ACTIVITY_KEY)
+    act = await process_activity(session, process_id, ACTIVITY_KEY)
     cargos = await user_cargos(session, user_id, process_id)
     if act is None or not current_access_matrix().allows(
         cargos, ACTIVITY_KEY, 'view'
@@ -113,7 +113,7 @@ async def _editor(
 async def _open_run(
     session: AsyncSession, act: ActivityInstance
 ) -> ActivityRun:
-    run = await _current_run(session, act)
+    run = await current_run(session, act)
     if run is None:
         raise ConflictError(
             'A avaliação do Comitê ad hoc ainda não encerrou.',
@@ -178,15 +178,17 @@ async def panel(
     """Pareceres, votos, laboratórios e a síntese, para quem vê a
     atividade."""
     act, cargos = await _viewer(session, process_id, user_id)
-    evaluation = await _activity(session, process_id, EVALUATION_KEY)
+    evaluation = await process_activity(session, process_id, EVALUATION_KEY)
     evaluation_run = (
-        await _current_run(session, evaluation) if evaluation else None
+        await current_run(session, evaluation) if evaluation else None
     )
     submitted = (
-        await _submitted(session, evaluation_run.id) if evaluation_run else []
+        await submitted_opinions(session, evaluation_run.id)
+        if evaluation_run
+        else []
     )
     senders = {opinion.evaluator_user_id for opinion in submitted}
-    evaluators = await _effective_evaluators(session, process_id) | senders
+    evaluators = await effective_evaluators(session, process_id) | senders
     reached = (
         evaluation_run is not None and evaluation_run.status == 'COMPLETED'
     )
@@ -197,7 +199,7 @@ async def panel(
     )
     votes = Counter(opinion['classification'] for opinion in opinions)
     return {
-        **await _state_of(session, act),
+        **await activity_state(session, act),
         'quorum': {
             'reached': reached,
             'submitted_count': len(submitted),
@@ -220,7 +222,7 @@ async def _blind_laboratories(
     numbers = {
         subject_id: number
         for (kind, subject_id), number in (
-            await _labels(session, process_id)
+            await blind_labels(session, process_id)
         ).items()
         if kind == LABORATORY
     }
@@ -238,7 +240,7 @@ async def _visible_consolidation(
     session: AsyncSession, act: ActivityInstance, cargos: set[str]
 ) -> dict[str, Any] | None:
     """Síntese da execução vigente; o rascunho, só para quem edita."""
-    run = await _current_run(session, act)
+    run = await current_run(session, act)
     item = await _consolidation_of(session, run.id) if run else None
     if item is None or (
         item.status == DRAFT
@@ -272,7 +274,7 @@ async def save_draft(
         setattr(item, field, texts[field])
     item.set_update_audit(user_id)
     session.add(
-        _event(process_id, run, user_id, 'CONSOLIDATION_DRAFT_SAVED', {})
+        audit_event(process_id, run, user_id, 'CONSOLIDATION_DRAFT_SAVED', {})
     )
     return await _consolidation_public(session, item)
 
@@ -311,7 +313,7 @@ async def submit(
     await complete_run(session, run, act, actor_id=user_id)
     await advance_from(session, process, act, actor_id=user_id)
     session.add(
-        _event(process_id, run, user_id, 'CONSOLIDATION_SUBMITTED', {})
+        audit_event(process_id, run, user_id, 'CONSOLIDATION_SUBMITTED', {})
     )
     return await _consolidation_public(session, item)
 
@@ -389,7 +391,7 @@ async def list_clarifications(
     try:
         await _viewer(session, process_id, user_id)
     except NotFoundError, AuthorizationError:
-        if await _activity(
+        if await process_activity(
             session, process_id, ACTIVITY_KEY
         ) is None or not await _participant_cargos(
             session, process_id, user_id
@@ -450,7 +452,7 @@ async def request_clarification(  # noqa: PLR0913
     session.add(item)
     await session.flush()
     session.add(
-        _event(
+        audit_event(
             process_id,
             run,
             user_id,
@@ -538,7 +540,7 @@ async def answer_clarification(
     item.answered_at = utc_now()
     item.set_update_audit(user_id)
     session.add(
-        _event(
+        audit_event(
             process_id,
             run,
             user_id,

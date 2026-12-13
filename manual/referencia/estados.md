@@ -195,6 +195,31 @@ Outro valor em `POST /processes/{id}/triage/reviews` responde
 | `COMPLETED` | Gerado pelo sistema, como o relatório da pré-avaliação |
 | `SUPERSEDED` | Substituído por um arquivo novo |
 
+## Transições permitidas
+
+O motor muda o status de processo, fase, atividade, execução e tarefa só
+pelos pares abaixo. Um par fora da lista devolve `409 invalid_transition` e
+não altera nada. Gravar o mesmo status não conta como transição.
+
+| Entidade | De | Para |
+|---|---|---|
+| Processo | `OPEN` | `CLOSED`, `CANCELLED` |
+| Processo | `CLOSED`, `CANCELLED` | `ARCHIVED` |
+| Fase | `NOT_STARTED` | `IN_PROGRESS`, `COMPLETED`, `CANCELLED` |
+| Fase | `IN_PROGRESS` | `COMPLETED`, `CANCELLED` |
+| Atividade | `BLOCKED` | `IN_PROGRESS`, `CANCELLED` |
+| Atividade | `IN_PROGRESS` | `COMPLETED`, `BLOCKED`, `CANCELLED` |
+| Atividade | `COMPLETED` | `IN_PROGRESS`, `BLOCKED` |
+| Execução | `BLOCKED` | `IN_PROGRESS`, `WAIVED`, `CANCELLED` |
+| Execução | `IN_PROGRESS` | `COMPLETED`, `WAIVED`, `CANCELLED` |
+| Execução | `COMPLETED` | `SUPERSEDED` |
+| Tarefa | `READY` | `COMPLETED`, `CANCELLED` |
+
+Execuções `COMPLETED`, `CANCELLED`, `WAIVED` e `SUPERSEDED` não mudam com a
+exclusão do processo: o histórico de dispensa e substituição fica como está.
+Ao cancelar a execução aberta, o motor também cancela as tarefas `READY`
+dela.
+
 ## Valores aceitos pelo banco
 
 Cada tabela com status tem um `CHECK` com os valores desta página: processo,

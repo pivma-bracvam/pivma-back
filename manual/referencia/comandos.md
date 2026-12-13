@@ -8,8 +8,7 @@ Definidas em `[tool.poe.tasks]` do `pyproject.toml`. Rode com
 | Tarefa | Faz |
 |---|---|
 | `serve` | `fastapi dev src/pivma/app.py` (recarrega ao salvar) |
-| `lint` | `ruff check` |
-| `lint-imports` | `lint-imports`: confere as camadas do código; ainda acusa violações conhecidas |
+| `lint` | `ruff check` e `lint-imports`, que confere as camadas do código. Falha com qualquer violação |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |
 | `test` | `pytest -s -x -vv` e relatório de cobertura em `htmlcov/`. Argumentos extras vão para o pytest |
 | `docs-serve` | Este site em `http://localhost:8008` |
