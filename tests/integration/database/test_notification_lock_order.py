@@ -18,8 +18,9 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.api.routers.governance.participants import revoke_participant
-from pivma.core.process_engine import RETURN_REVIEW_KEY, delete_process
 from pivma.core.services.governance.participants import ASSIGNMENT_SUBJECT
+from pivma.core.services.processes.processes import delete_process
+from pivma.core.services.submission.return_review import RETURN_REVIEW_KEY
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -44,9 +45,7 @@ from tests.api.routers.test_sample_receipt_concurrency import (
 from tests.conftest import email_settings
 from tests.factories.adhoc_evaluation_factory import participants_manager
 from tests.factories.participant_factory import grant_cargo
-from tests.factories.process_retirement_factory import (
-    ProcessRetirementFactory,
-)
+from tests.factories.process_retirement_factory import ProcessRetirementFactory
 from tests.factories.sample_factory import _user
 
 LOCK_WAIT_LIMIT_SECONDS = 5

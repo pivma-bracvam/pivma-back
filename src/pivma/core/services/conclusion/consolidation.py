@@ -19,13 +19,13 @@ from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access.access_matrix import current_access_matrix
-from pivma.core.access.authorization import process_cargos_scope, user_cargos
+from pivma.core.access.authorization import (
+    process_cargos_scope,
+    require_activity_access,
+    user_cargos,
+)
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (
-    ensure_process_mutable,
-    require_activity_access,
-)
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.services.conclusion.adhoc_evaluation import (
     ACTIVITY_KEY as EVALUATION_KEY,
@@ -50,6 +50,7 @@ from pivma.core.services.samples.definition import SampleValidationError
 from pivma.core.workflow.engine import (
     advance_from,
     complete_run,
+    ensure_process_mutable,
     lock_process,
     utc_now,
 )

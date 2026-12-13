@@ -144,3 +144,12 @@ def transition(entity: Entity, new_status: str) -> None:
             code='invalid_transition',
         )
     entity.status = str(new_status)
+
+
+# Ciclo de vida do processo (Spec 030): é tudo o que o processo guarda. A
+# posição no fluxo (submissão, pré-avaliação, triagem...) vem das fases e
+# atividades.
+STATUS_OPEN = 'OPEN'
+STATUS_CLOSED = 'CLOSED'
+STATUS_CANCELLED = 'CANCELLED'
+STATUS_ARCHIVED = 'ARCHIVED'

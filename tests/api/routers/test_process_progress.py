@@ -15,10 +15,8 @@ from typing import get_args
 import pytest
 from sqlalchemy import select
 
-from pivma.core.process_engine import (
-    delete_process,
-)
 from pivma.core.schemas.common import ParticipantRole
+from pivma.core.services.processes.processes import delete_process
 from pivma.core.workflow.handlers import opened_by_event
 from pivma.infra.db.models import (
     ActivityInstance,

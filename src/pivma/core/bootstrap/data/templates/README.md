@@ -107,7 +107,7 @@ Cada campo dentro da lista `fields` suporta as seguintes propriedades:
 
 ## 4. Tipos de Campo Suportados (`field_type`)
 
-O motor de formulários do PIVMA (`pivma.core.process_engine`) e o modelo `FormField` suportam os seguintes tipos:
+O serviço de formulários do PIVMA (`pivma.core.services.processes.forms`) e o modelo `FormField` suportam os seguintes tipos:
 
 | `field_type` | Componente UI Sugerido | Armazenamento no Banco (`FormValue`) | Descrição e Comportamento |
 | :--- | :--- | :--- | :--- |

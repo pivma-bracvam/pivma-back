@@ -5,7 +5,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
-from pivma.core.process_engine import instantiate_process
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

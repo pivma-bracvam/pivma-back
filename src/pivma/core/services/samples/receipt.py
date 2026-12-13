@@ -27,17 +27,10 @@ from pivma.core.access.authorization import (
     PARTICIPATING_LABORATORY_ROLE_KEY,
     effective_assignment_clause,
     effective_laboratory_ids,
+    require_activity_access,
     user_cargos,
 )
-from pivma.core.errors import (
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-)
-from pivma.core.process_engine import (
-    ensure_process_mutable,
-    require_activity_access,
-)
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.services.execution.laboratory_runs import (
     finish_laboratory_run,
@@ -61,7 +54,12 @@ from pivma.core.services.samples.definition import (
     vial_spec,
 )
 from pivma.core.workflow import engine, laboratory
-from pivma.core.workflow.engine import complete_run, lock_process, utc_now
+from pivma.core.workflow.engine import (
+    complete_run,
+    ensure_process_mutable,
+    lock_process,
+    utc_now,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -85,10 +83,7 @@ from pivma.infra.notifications.renderers import (
     SAMPLE_NONCONFORMITY_EMAIL,
 )
 from pivma.infra.settings import Settings
-from pivma.infra.storage import (
-    attachment_abspath,
-    attachment_relpath,
-)
+from pivma.infra.storage import attachment_abspath, attachment_relpath
 
 RECEIPT_KEY = 'sample_receipt'
 RESOLUTION_KEY = 'sample_receipt_resolution'

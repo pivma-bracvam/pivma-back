@@ -9,16 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
 from pivma.core.access.authorization import (
+    can_view_activity,
     laboratory_run_visibility_clause,
     task_can_act_clause,
 )
-from pivma.core.errors import NotFoundError
-from pivma.core.listing import build_pagination
-from pivma.core.process_engine import (
+from pivma.core.access.visibility import (
     activity_view_clause,
-    can_view_activity,
     process_visibility_clause,
 )
+from pivma.core.errors import NotFoundError
+from pivma.core.listing import build_pagination
 from pivma.core.references import laboratory_refs
 from pivma.core.schemas.common import (
     LaboratoryRef,

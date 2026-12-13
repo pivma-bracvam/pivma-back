@@ -23,11 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.errors import ConflictError, NotFoundError, ValidationError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (
-    ensure_process_mutable,
-)
 from pivma.core.schemas.catalog import MAX_INTEGER
-from pivma.core.workflow.engine import lock_process
+from pivma.core.workflow.engine import ensure_process_mutable, lock_process
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

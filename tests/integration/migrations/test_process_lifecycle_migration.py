@@ -9,7 +9,9 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.process_engine import execute_triage_decision
+from pivma.core.services.submission.triage import (
+    execute_triage_decision,
+)
 from tests.integration.migrations.test_secure_user_registration import (
     migration_database as secure_migration_database,
     run_downgrade,

@@ -6,14 +6,14 @@ from fastapi import APIRouter, Depends
 
 from pivma.api.deps import Session, TrustedOrigin, require_permission
 from pivma.core.access.authorization import TRIAGE_REVIEW
-from pivma.core.process_engine import (
-    execute_triage_decision,
-    save_field_reviews,
-)
 from pivma.core.schemas.submission import (
     SaveFieldReviewsRequest,
     TriageDecisionRequest,
     TriageDecisionResponse,
+)
+from pivma.core.services.submission.triage import (
+    execute_triage_decision,
+    save_field_reviews,
 )
 from pivma.infra.db.models import User
 

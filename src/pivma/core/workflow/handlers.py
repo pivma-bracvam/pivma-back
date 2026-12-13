@@ -6,6 +6,7 @@ seu tipo, `core/services/__init__.py` monta o mapa e o entrega com
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -16,16 +17,37 @@ from pivma.core.workflow.definition import DEFAULT_ACTIVITY_TYPE
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
+    Artifact,
+    AuditEvent,
+    EvaluationRun,
+    FormField,
     FormInstance,
     FormTemplate,
+    ProcessInstance,
     Task,
 )
+
+
+@dataclass(frozen=True)
+class SubmittedForm:
+    """Formulário recém-enviado, já validado e gravado."""
+
+    process: ProcessInstance
+    act: ActivityInstance
+    run: ActivityRun
+    instance: FormInstance
+    template: FormTemplate
+    fields: list[FormField]
+    attachments: list[dict[str, Any]]
 
 
 class ActivityHandler(Protocol):
     # Motivo do bloqueio inicial de uma atividade que só abre por evento,
     # nunca pelo grafo de dependências; `None` nas demais.
     initial_blocked_reason: str | None
+    # Títulos das tarefas que o avanço depois do envio abre, por atividade;
+    # sem título, a tarefa leva o nome da atividade.
+    advance_task_titles: Mapping[str, str] | None
 
     async def on_open(
         self,
@@ -36,6 +58,19 @@ class ActivityHandler(Protocol):
         actor_id: UUID | None,
     ) -> None:
         """Cria o que a execução precisa ao abrir: formulário, artefatos."""
+
+    async def on_submit(
+        self,
+        session: AsyncSession,
+        submitted: SubmittedForm,
+        actor_id: UUID,
+    ) -> tuple[Artifact | None, EvaluationRun | None]:
+        """Registra o envio e devolve o dossiê e a avaliação por IA."""
+
+    async def should_advance(
+        self, session: AsyncSession, run: ActivityRun
+    ) -> bool:
+        """Se o envio libera as atividades dependentes agora."""
 
 
 class WorkflowNotifier(Protocol):
@@ -56,6 +91,8 @@ class WorkflowNotifier(Protocol):
 
 class FormHandler:
     """Abre a execução com o formulário declarado em `form_template_key`."""
+
+    advance_task_titles: Mapping[str, str] | None = None
 
     def __init__(self, initial_blocked_reason: str | None = None) -> None:
         self.initial_blocked_reason = initial_blocked_reason
@@ -96,6 +133,33 @@ class FormHandler:
         form_inst.set_creation_audit(actor_id)
         session.add(form_inst)
         return form_inst
+
+    async def on_submit(  # noqa: PLR6301
+        self,
+        session: AsyncSession,
+        submitted: SubmittedForm,
+        actor_id: UUID,
+    ) -> tuple[Artifact | None, EvaluationRun | None]:
+        session.add(
+            AuditEvent(
+                process_instance_id=submitted.process.id,
+                activity_run_id=submitted.run.id,
+                user_id=actor_id,
+                event_type='FORM_SUBMITTED',
+                context_data={
+                    'activity_key': submitted.act.key,
+                    'run_number': submitted.run.run_number,
+                },
+            )
+        )
+        return None, None
+
+    async def should_advance(  # noqa: PLR6301
+        self,
+        session: AsyncSession,  # noqa: ARG002
+        run: ActivityRun,  # noqa: ARG002
+    ) -> bool:
+        return True
 
 
 _handlers: dict[str, ActivityHandler] = {}

@@ -12,12 +12,12 @@ from fastapi import APIRouter, BackgroundTasks
 from pivma.api.deps import AdminUser, CurrentUser, Session, TrustedOrigin
 from pivma.api.errors import http_error
 from pivma.core.access.authorization import TRIAGE_REVIEW, has_permission
-from pivma.core.process_engine import get_current_activity_run
 from pivma.core.schemas.submission import (
     PreEvaluationResponse,
     ReviewerFeedbackRequest,
     ReviewerFeedbackResponse,
 )
+from pivma.core.services.processes.forms import get_current_activity_run
 from pivma.core.services.submission import pre_evaluation as svc
 from pivma.infra.db.models import EvaluationRun
 

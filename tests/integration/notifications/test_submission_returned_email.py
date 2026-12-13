@@ -7,7 +7,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy import func, select, text
 
-from pivma.core.process_engine import open_return_review
+from pivma.core.services.submission.return_review import open_return_review
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

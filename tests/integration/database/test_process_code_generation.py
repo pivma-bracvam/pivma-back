@@ -6,9 +6,9 @@ import pytest
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core import process_engine
 from pivma.core.bootstrap.templates import bootstrap_all_templates
-from pivma.core.process_engine import instantiate_process
+from pivma.core.services.processes import processes
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.core.workflow import engine as workflow_engine
 from pivma.infra.db.models import (
     ActivityRun,
@@ -29,7 +29,9 @@ MID_2026 = datetime(2026, 6, 1, 12, tzinfo=UTC)
 
 
 def _freeze_clock(monkeypatch, moment):
-    monkeypatch.setattr('pivma.core.process_engine.utc_now', lambda: moment)
+    monkeypatch.setattr(
+        'pivma.core.services.processes.processes.utc_now', lambda: moment
+    )
 
 
 async def _version_and_user(session):
@@ -259,9 +261,9 @@ async def test_criacao_que_espera_outra_desfeita_recebe_o_numero_livre(
             AsyncSession(engine) as second,
             AsyncSession(engine) as observer,
         ):
-            await process_engine.generate_process_code(first, user_id)
+            await processes.generate_process_code(first, user_id)
             waiting = asyncio.create_task(
-                process_engine.generate_process_code(second, user_id)
+                processes.generate_process_code(second, user_id)
             )
             # Confirma que a segunda conexão está parada na trava da
             # primeira antes de desfazer a primeira.

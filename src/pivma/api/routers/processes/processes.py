@@ -17,12 +17,6 @@ from pivma.core.access.authorization import (
     has_permission,
 )
 from pivma.core.listing import build_pagination
-from pivma.core.process_engine import (
-    archive_process,
-    delete_process,
-    instantiate_process,
-    update_process_submission,
-)
 from pivma.core.schemas.common import (
     CollectionTemplateRef,
     NoFilters,
@@ -48,6 +42,12 @@ from pivma.core.schemas.processes import (
 )
 from pivma.core.services.catalog.collection_templates import link_to_process
 from pivma.core.services.processes import processes
+from pivma.core.services.processes.processes import (
+    archive_process,
+    delete_process,
+    instantiate_process,
+)
+from pivma.core.services.submission.submission import update_process_submission
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/processes', tags=['Processes'])

@@ -7,14 +7,14 @@ from fastapi import APIRouter, Path
 
 from pivma.api.deps import CurrentUser, PageQuery, PerPageQuery, Session
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.core.process_engine import (
-    get_returned_submission_version,
-    list_returned_submission_versions,
-)
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.schemas.submission import (
     SubmissionVersionListResponse,
     SubmissionVersionResponse,
+)
+from pivma.core.services.processes.forms import (
+    get_returned_submission_version,
+    list_returned_submission_versions,
 )
 
 router = APIRouter(prefix='/processes', tags=['Processes'])

@@ -26,10 +26,6 @@ from pivma.core.access.authorization import (
 )
 from pivma.core.errors import ConflictError, NotFoundError
 from pivma.core.listing import paginate_items
-from pivma.core.process_engine import (  # noqa: PLC2701
-    _find_role_assignment_activity,
-    _maybe_close_role_assignment_activity,
-)
 from pivma.core.references import audit_user_refs, laboratory_refs, user_refs
 from pivma.core.schemas.common import ProcessRef
 from pivma.core.schemas.governance import (
@@ -45,6 +41,10 @@ from pivma.core.services.governance.participants import (
     process_not_found,
     process_open_for_new_members,
     queue_assignment_email,
+)
+from pivma.core.services.governance.role_assignment import (
+    find_role_assignment_activity,
+    maybe_close_role_assignment_activity,
 )
 from pivma.infra.db.models import (
     AuditEvent,
@@ -376,7 +376,7 @@ async def _role_assignment_activity_is_completed(
     process = await session.get(ProcessInstance, invite.process_instance_id)
     if process is None:
         return False
-    act = await _find_role_assignment_activity(
+    act = await find_role_assignment_activity(
         session, process, invite.role_key
     )
     return act is not None and act.status == 'COMPLETED'
@@ -549,11 +549,11 @@ async def accept_invite(
         reason='cancelled_accepted',
         actor_id=current_user.id,
     )
-    # `create_assignment` já chama `_maybe_close_role_assignment_activity`,
+    # `create_assignment` já chama `maybe_close_role_assignment_activity`,
     # mas naquele momento este convite ainda estava `pending` (FR-017) — se
     # ele era o último pendente do papel, é preciso reavaliar agora que
     # acabou de virar `accepted`.
-    await _maybe_close_role_assignment_activity(
+    await maybe_close_role_assignment_activity(
         session, process, invite.role_key, current_user.id
     )
     return invite, assignment.id
@@ -667,7 +667,7 @@ async def revoke_and_close(
     invite = await revoke_invite(session, invite, actor_id=actor_id)
     process = await session.get(ProcessInstance, invite.process_instance_id)
     if process is not None:
-        await _maybe_close_role_assignment_activity(
+        await maybe_close_role_assignment_activity(
             session, process, invite.role_key, actor_id
         )
     return invite

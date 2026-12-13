@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from pivma.core.process_engine import delete_process
+from pivma.core.services.processes.processes import delete_process
 from tests.factories.collection_template_factory import (
     ORIGIN,
     add_column,

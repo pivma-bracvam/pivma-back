@@ -12,10 +12,8 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
-from pivma.core.process_engine import (
-    instantiate_process,
-)
 from pivma.core.services.governance.participants import create_assignment
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.core.workflow.engine import advance_from, complete_run
 from pivma.infra.db.models import (
     ActivityInstance,

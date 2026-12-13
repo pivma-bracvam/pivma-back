@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import sync_template_from_dict
-from pivma.core.process_engine import instantiate_process
 from pivma.core.services import ACTIVITY_HANDLERS, register_workflow
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.core.workflow.handlers import FormHandler
 from pivma.infra.db.models import ActivityInstance
 from tests.factories.user_factory import UserFactory

@@ -9,13 +9,15 @@ from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.errors import NotFoundError
-from pivma.core.process_engine import (
-    execute_triage_decision,
+from pivma.core.services.processes.forms import (
     get_current_activity_run,
     get_current_form_instance,
-    instantiate_process,
-    save_field_reviews,
     submit_activity_form,
+)
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.services.submission.triage import (
+    execute_triage_decision,
+    save_field_reviews,
 )
 from pivma.infra.db.models import FormInstance, ProcessTemplateVersion
 from tests.conftest import _make_rbac_user

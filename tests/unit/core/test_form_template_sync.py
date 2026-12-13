@@ -2,7 +2,9 @@ import pytest
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.errors import NotFoundError, ValidationError
-from pivma.core.process_engine import update_form_template_definition
+from pivma.core.services.catalog.process_templates import (
+    update_form_template_definition,
+)
 from tests.factories.user_factory import UserFactory
 
 

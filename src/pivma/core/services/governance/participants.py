@@ -29,11 +29,6 @@ from pivma.core.access.authorization import (
 )
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (  # noqa: PLC2701
-    _find_role_assignment_activity,
-    _maybe_close_role_assignment_activity,
-    _role_closing_blocker,
-)
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.schemas.common import ProcessRef
 from pivma.core.schemas.governance import (
@@ -42,6 +37,11 @@ from pivma.core.schemas.governance import (
     ParticipantHistoryItem,
 )
 from pivma.core.services.conclusion import adhoc_evaluation
+from pivma.core.services.governance.role_assignment import (
+    find_role_assignment_activity,
+    maybe_close_role_assignment_activity,
+    role_closing_blocker,
+)
 from pivma.core.services.notifications import alerts
 from pivma.core.workflow.engine import (
     advance_from,
@@ -152,7 +152,7 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
 
     Não comita — quem chama decide o limite da transação, igual ao padrão
     já usado pelo restante do motor de processos. Levanta ``NotFoundError``/
-    ``ConflictError`` (já usadas pelo resto do projeto, ``process_engine``)
+    ``ConflictError`` (as mesmas do resto dos serviços)
     em vez de ``HTTPException`` porque este módulo é chamado por dois
     routers diferentes (``process_participants`` e ``invites``).
     """
@@ -224,7 +224,7 @@ async def create_assignment(  # noqa: PLR0913, PLR0917
     await alerts.alert_assignment(
         session, alerts.ASSIGNMENT_CREATED, assignment, actor_id
     )
-    await _maybe_close_role_assignment_activity(
+    await maybe_close_role_assignment_activity(
         session, process, role_key, actor_id
     )
     return assignment
@@ -292,7 +292,7 @@ async def complete_role_assignment(
     segunda declaração simultânea encontra a execução já concluída. Não
     comita.
     """
-    act = await _find_role_assignment_activity(session, process, role_key)
+    act = await find_role_assignment_activity(session, process, role_key)
     if act is None:
         raise NotFoundError('Cargo sem atribuição neste processo.')
     act = await session.scalar(
@@ -318,7 +318,7 @@ async def complete_role_assignment(
         )
     if await has_current_conflict(session, actor_id, process.id):
         raise AuthorizationError('Sem permissão para esta ação.')
-    blocker = await _role_closing_blocker(session, process.id, role_key)
+    blocker = await role_closing_blocker(session, process.id, role_key)
     if blocker is not None:
         raise ConflictError(ROLE_CLOSING_MESSAGES[blocker], code=blocker)
 
@@ -722,7 +722,7 @@ async def revoke_assignment(
     )
     # Na primeira execução, a atribuição fecha na revogação se o cargo
     # continua com alguém designado (Spec 042, research R8 e R14).
-    await _maybe_close_role_assignment_activity(
+    await maybe_close_role_assignment_activity(
         session, process, assignment.role_key, user_id
     )
     if evaluator:

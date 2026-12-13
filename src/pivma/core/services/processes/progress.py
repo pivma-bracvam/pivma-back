@@ -26,7 +26,6 @@ from pivma.core.access.authorization import (
     effective_assignment_clause,
     process_cargos_scope,
 )
-from pivma.core.process_engine import STATUS_OPEN
 from pivma.core.references import laboratory_refs
 from pivma.core.schemas.common import LaboratoryRef, ParticipantRole, UserRef
 from pivma.core.schemas.processes import (
@@ -40,6 +39,7 @@ from pivma.core.schemas.processes import (
     ViewerRole,
 )
 from pivma.core.workflow.handlers import opened_by_event
+from pivma.core.workflow.states import STATUS_OPEN
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

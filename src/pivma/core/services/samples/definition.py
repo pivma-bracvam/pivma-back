@@ -21,16 +21,15 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.access.authorization import effective_laboratory_ids
+from pivma.core.access.authorization import (
+    effective_laboratory_ids,
+    require_activity_access,
+)
 from pivma.core.errors import (
     AuthorizationError,
     ConflictError,
     NotFoundError,
     ValidationError,
-)
-from pivma.core.process_engine import (
-    ensure_process_mutable,
-    require_activity_access,
 )
 from pivma.core.references import laboratory_refs
 from pivma.core.services.processes.attachments import (
@@ -38,7 +37,11 @@ from pivma.core.services.processes.attachments import (
     store_upload,
     validate_extension,
 )
-from pivma.core.workflow.engine import advance_from, complete_run
+from pivma.core.workflow.engine import (
+    advance_from,
+    complete_run,
+    ensure_process_mutable,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

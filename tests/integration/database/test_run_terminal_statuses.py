@@ -8,9 +8,7 @@ o processo é cancelado ou excluído; só as em andamento ou bloqueadas viram
 import pytest
 from sqlalchemy import select
 
-from pivma.core.process_engine import (
-    delete_process,
-)
+from pivma.core.services.processes.processes import delete_process
 from pivma.core.workflow.engine import cancel_open_work
 from pivma.infra.db.models import (
     ActivityInstance,

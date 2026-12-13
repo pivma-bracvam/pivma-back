@@ -36,9 +36,6 @@ from pivma.core.access.authorization import (
     user_cargos,
 )
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
-from pivma.core.process_engine import (
-    ensure_process_mutable,
-)
 from pivma.core.references import user_refs
 from pivma.core.services.catalog.collection_templates import (
     RESERVED_COLUMN_KEYS,
@@ -63,6 +60,7 @@ from pivma.core.services.samples.definition import SampleValidationError
 from pivma.core.workflow.engine import (
     advance_from,
     complete_run,
+    ensure_process_mutable,
     lock_process,
     utc_now,
 )

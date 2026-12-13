@@ -14,7 +14,6 @@ from pivma.api.deps import (
 from pivma.api.errors import http_error
 from pivma.core.access.authorization import can_manage_process_templates
 from pivma.core.listing import build_pagination
-from pivma.core.process_engine import update_form_template_definition
 from pivma.core.schemas.catalog import (
     FormFieldUpdateDefinition,
     FormTemplateDetailResponse,
@@ -25,6 +24,9 @@ from pivma.core.schemas.catalog import (
 )
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.services.catalog import process_templates as svc
+from pivma.core.services.catalog.process_templates import (
+    update_form_template_definition,
+)
 
 router = APIRouter(prefix='/processes', tags=['Processes'])
 

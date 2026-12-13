@@ -11,7 +11,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import func, select
 
-from pivma.core.process_engine import LABORATORY_RUN_NOT_FOUND
+from pivma.core.access.authorization import LABORATORY_RUN_NOT_FOUND
 from pivma.core.services.samples import disposal as sample_disposal_service
 from pivma.core.services.samples.disposal import (
     DISPOSAL_TERM_TEXT,

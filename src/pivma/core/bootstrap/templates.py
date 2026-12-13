@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.errors import ValidationError
-from pivma.core.process_engine import (
-    _prune_evaluation_assignments,
+from pivma.core.services.catalog.process_templates import (
+    prune_evaluation_assignments,
 )
 from pivma.core.workflow.definition import validate_execution_scopes
 from pivma.infra.db.models import (
@@ -86,7 +86,7 @@ async def _sync_form_fields(
     for field in extra_fields:
         field.deleted_at = datetime.now(UTC)
     if extra_fields:
-        await _prune_evaluation_assignments(
+        await prune_evaluation_assignments(
             session,
             form_template_id,
             {field.field_key for field in extra_fields},

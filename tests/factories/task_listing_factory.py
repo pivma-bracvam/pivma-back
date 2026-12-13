@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.bootstrap.templates import sync_template_from_dict
-from pivma.core.process_engine import instantiate_process
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

@@ -346,7 +346,10 @@ def verified_email_ownership(monkeypatch):
 def return_email_settings(monkeypatch):
     """Devolução com canal falso e a mesma chave do worker (Spec 046, R3)."""
     settings = email_settings()
-    monkeypatch.setattr('pivma.core.process_engine.Settings', lambda: settings)
+    monkeypatch.setattr(
+        'pivma.core.services.submission.return_review.Settings',
+        lambda: settings,
+    )
     return settings
 
 
@@ -354,7 +357,10 @@ def return_email_settings(monkeypatch):
 def no_email_channel(monkeypatch):
     """Devolução sem canal, independente do `.env` local (Spec 046, R3)."""
     settings = email_settings(NOTIFICATION_EMAIL_BACKEND=None)
-    monkeypatch.setattr('pivma.core.process_engine.Settings', lambda: settings)
+    monkeypatch.setattr(
+        'pivma.core.services.submission.return_review.Settings',
+        lambda: settings,
+    )
     return settings
 
 

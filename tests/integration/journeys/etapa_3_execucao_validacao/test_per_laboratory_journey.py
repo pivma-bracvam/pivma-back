@@ -6,10 +6,10 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.errors import NotFoundError
-from pivma.core.process_engine import delete_process
 from pivma.core.services.execution.laboratory_runs import (
     complete_laboratory_run,
 )
+from pivma.core.services.processes.processes import delete_process
 from pivma.infra.db.models import ActivityRun
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (

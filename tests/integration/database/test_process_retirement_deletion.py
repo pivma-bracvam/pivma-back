@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.process_engine import delete_process
+from pivma.core.services.processes.processes import delete_process
 from pivma.infra.db.models import (
     ActivityDependency,
     ActivityInstance,

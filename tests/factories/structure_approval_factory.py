@@ -18,14 +18,14 @@ from pivma.core.bootstrap.templates import (
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core.process_engine import (
-    execute_triage_decision,
+from pivma.core.services.governance import participants
+from pivma.core.services.processes.forms import (
     get_current_form_instance,
-    instantiate_process,
     submit_activity_form,
 )
-from pivma.core.services.governance import participants
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.core.services.samples import definition
+from pivma.core.services.submission.triage import execute_triage_decision
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

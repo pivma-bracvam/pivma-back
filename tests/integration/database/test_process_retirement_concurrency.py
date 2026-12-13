@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.core.errors import ConflictError
-from pivma.core.process_engine import delete_process
+from pivma.core.services.processes.processes import delete_process
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

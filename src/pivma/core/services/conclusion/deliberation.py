@@ -19,13 +19,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import ColumnElement
 
 from pivma.core.access.access_matrix import current_access_matrix
-from pivma.core.access.authorization import user_cargos
+from pivma.core.access.authorization import (
+    require_activity_access,
+    user_cargos,
+)
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import (
-    ensure_process_mutable,
-    require_activity_access,
-)
 from pivma.core.references import template_refs, user_refs
 from pivma.core.services.conclusion.adhoc_evaluation import (
     _activity,  # noqa: PLC2701
@@ -44,7 +43,12 @@ from pivma.core.services.processes.attachments import (
     validate_extension,
 )
 from pivma.core.workflow import engine
-from pivma.core.workflow.engine import complete_run, lock_process, utc_now
+from pivma.core.workflow.engine import (
+    complete_run,
+    ensure_process_mutable,
+    lock_process,
+    utc_now,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

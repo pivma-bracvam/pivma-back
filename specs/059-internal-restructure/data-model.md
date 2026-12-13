@@ -98,9 +98,17 @@ A mecânica das execuções por laboratório fica em `core/workflow/laboratory.p
 class ActivityHandler(Protocol):
     # Motivo do bloqueio inicial da atividade que só abre por evento; None nas demais.
     initial_blocked_reason: str | None
+    # Títulos das tarefas que o avanço depois do envio abre; None usa o nome da atividade.
+    advance_task_titles: Mapping[str, str] | None
 
     async def on_open(self, session, act, run, a_data, actor_id) -> None:
         """Cria o que a execução precisa: formulário, artefatos."""
+
+    async def on_submit(self, session, submitted: SubmittedForm, actor_id) -> tuple[Artifact | None, EvaluationRun | None]:
+        """Registra o envio do formulário; devolve o dossiê e a avaliação por IA."""
+
+    async def should_advance(self, session, run) -> bool:
+        """Se o envio libera as dependentes agora."""
 
 
 class WorkflowNotifier(Protocol):
@@ -123,7 +131,12 @@ class WorkflowNotifier(Protocol):
 
 `EVENT_OPENED_ACTIVITY_TYPES` saiu do motor: `handlers.opened_by_event(activity_type)` responde pelo `initial_blocked_reason` do handler.
 
-`should_advance` ainda não existe. A espera pela pré-avaliação por IA continua no envio da submissão, que só chama `advance_from` quando não há avaliação associada. Ele entra com T059, quando o envio da submissão sair do envio genérico de formulário.
+`forms.submit_activity_form` valida e grava o formulário, conclui a execução e chama o handler do `activity_type`: `on_submit` e, se `should_advance`, `advance_from` com `advance_task_titles`. `SubmittedForm` (em `handlers.py`) leva processo, atividade, execução, formulário, template, campos e o manifesto de anexos.
+
+| Handler | `on_submit` | `should_advance` |
+|---|---|---|
+| `FormHandler` | evento `FORM_SUBMITTED` | sempre |
+| `SubmissionHandler` | Dossiê de Submissão, `SUBMISSION_SUBMITTED` e, com avaliação por IA associada ao formulário, a `EvaluationRun` pendente, o motivo de bloqueio da triagem e `AI_PRE_EVALUATION_STARTED` | sem `EvaluationRun` na execução; a triagem abre com o título `Realizar Triagem da Proposta` |
 
 ## Migrações
 

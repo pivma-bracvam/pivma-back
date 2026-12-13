@@ -10,11 +10,11 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
-from pivma.core.process_engine import (
+from pivma.core.access.authorization import (
     LABORATORY_RUN_NOT_FOUND,
     require_laboratory_run_access,
 )
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.services.execution.laboratory_runs import (
     complete_laboratory_run,
 )

@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
-from pivma.core.process_engine import get_current_form_instance
+from pivma.core.services.processes.forms import get_current_form_instance
 from pivma.core.services.submission import pre_evaluation as svc
 from pivma.infra.db.models import (
     ActivityInstance,

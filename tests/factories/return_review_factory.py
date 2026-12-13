@@ -15,13 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from pivma.core.bootstrap.templates import sync_template_from_dict
 from pivma.core.errors import ConflictError
-from pivma.core.process_engine import (
-    RETURN_SOURCE_TRIAGE,
-    instantiate_process,
-    open_return_review,
-    submit_activity_form,
-)
+from pivma.core.services.processes.forms import submit_activity_form
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.core.services.submission import pre_evaluation
+from pivma.core.services.submission.return_review import (
+    RETURN_SOURCE_TRIAGE,
+    open_return_review,
+)
 from pivma.infra.db.models import EvaluationAssignment, ProcessInstance
 from tests.ai_eval_helpers import NON_COMPLIANT_STATEMENT
 from tests.factories.evaluation_factory import (
@@ -50,6 +50,7 @@ PROBE_TEMPLATE = {
                     'name': 'Submissão da Proposta',
                     'order_index': 1,
                     'assigned_role': 'proponent',
+                    'activity_type': 'submission',
                     'form_template_key': FORM_KEY,
                     'dependencies': [],
                 },

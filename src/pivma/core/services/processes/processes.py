@@ -5,10 +5,14 @@ acesso, cegamento e regras de participantes e convites (Spec 049, 051,
 053, 056). Sem commit.
 """
 
+from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import exists, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import ColumnElement
 
 from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.access.authorization import (
@@ -16,22 +20,22 @@ from pivma.core.access.authorization import (
     can_manage_participants,
     effective_laboratory_ids,
     global_cargos,
+    has_current_conflict,
     has_permission,
+    has_platform_wide_access,
     has_process_review_access,
+    is_active_effective_proponent,
     is_process_manager,
     user_cargos,
 )
-from pivma.core.errors import AuthorizationError, NotFoundError
-from pivma.core.listing import paginate_items, paginate_query
-from pivma.core.process_engine import (
-    STATUS_ARCHIVED,
-    available_lifecycle_actions,
+from pivma.core.access.visibility import (
     process_visibility_clause,
     proponent_process_clause,
     role_process_clause,
-    submission_state_clause,
     visible_process,
 )
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
+from pivma.core.listing import paginate_items, paginate_query
 from pivma.core.references import laboratory_refs, template_refs, user_refs
 from pivma.core.schemas.common import (
     ParticipantRole,
@@ -64,16 +68,29 @@ from pivma.core.services.processes.progress import (
     viewer_assignments,
     viewer_roles,
 )
+from pivma.core.services.submission.return_review import cancel_return_emails
+from pivma.core.workflow import engine
+from pivma.core.workflow.engine import cancel_open_work, utc_now
+from pivma.core.workflow.states import (
+    STATUS_ARCHIVED,
+    STATUS_CANCELLED,
+    STATUS_CLOSED,
+    STATUS_OPEN,
+    TERMINAL_PROCESS_STATUSES,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
     AuditEvent,
     CollectionTemplate,
+    FormInstance,
+    ProcessCodeSequence,
     ProcessInstance,
     ProcessTemplate,
     ProcessTemplateVersion,
 )
+from pivma.infra.notifications.outbox import cancel_process_notifications
 
 PARTICIPANT_EVENT_TYPES = frozenset({
     'PARTICIPANT_ASSIGNED',
@@ -505,3 +522,293 @@ async def timeline(
         )
         for e in events
     ], total
+
+
+LIFECYCLE_DELETE = 'DELETE'
+LIFECYCLE_ARCHIVE = 'ARCHIVE'
+
+
+def lifecycle_available_actions(
+    *,
+    status: str,
+    can_delete: bool,
+    can_review: bool,
+) -> list[str]:
+    """Calcula as operações que o ator pode tentar no processo."""
+    actions: list[str] = []
+    if status not in TERMINAL_PROCESS_STATUSES and can_delete:
+        actions.append(LIFECYCLE_DELETE)
+    if status in {STATUS_CLOSED, STATUS_CANCELLED} and can_review:
+        actions.append(LIFECYCLE_ARCHIVE)
+    return actions
+
+
+def submission_state_clause(state: str) -> ColumnElement:
+    """`submitted`: a proposta foi enviada ao menos uma vez.
+
+    A revisão abre outra execução com formulário novo, mas a submissão
+    devolvida segue `submitted`. `draft` é o que nunca foi enviado.
+    """
+    was_submitted = exists(
+        select(FormInstance.id)
+        .join(ActivityRun, FormInstance.activity_run_id == ActivityRun.id)
+        .join(
+            ActivityInstance,
+            ActivityRun.activity_instance_id == ActivityInstance.id,
+        )
+        .where(
+            ActivityInstance.process_instance_id == ProcessInstance.id,
+            ActivityInstance.key == 'proposal_submission',
+            ActivityInstance.deleted_at.is_(None),
+            ActivityRun.deleted_at.is_(None),
+            FormInstance.deleted_at.is_(None),
+            FormInstance.is_submitted.is_(True),
+        )
+    )
+    return was_submitted if state == 'submitted' else ~was_submitted
+
+
+async def available_lifecycle_actions(
+    session: AsyncSession, process: ProcessInstance, user_id: UUID
+) -> list[str]:
+    """Projeta ações aplicáveis sem substituir a autorização do comando."""
+    can_delete = await is_active_effective_proponent(
+        session, user_id, process.id
+    ) or await has_platform_wide_access(session, user_id)
+    review_access = await has_process_review_access(session, user_id)
+    if review_access and await has_current_conflict(
+        session, user_id, process.id
+    ):
+        review_access = False
+    return lifecycle_available_actions(
+        status=process.status,
+        can_delete=can_delete,
+        can_review=review_access,
+    )
+
+
+async def _locked_lifecycle_process(
+    session: AsyncSession, process_id: UUID, user_id: UUID
+) -> ProcessInstance:
+    """Carrega e trava o processo alvo de `DELETE`/`ARCHIVE`.
+
+    Ignora o filtro global de soft-delete: `ARCHIVE` precisa alcançar um
+    processo já excluído (seu `CANCELLED` satisfaz a pré-condição de
+    arquivamento), e uma segunda tentativa de `DELETE` sobre ele deve cair
+    na checagem de status terminal em `delete_process` (409), não em um
+    `404` de visibilidade.
+    """
+    visibility = await process_visibility_clause(session, user_id)
+    process_stmt = (
+        select(ProcessInstance)
+        .where(ProcessInstance.id == process_id)
+        .execution_options(skip_soft_delete_filter=True)
+    )
+    if visibility is not None:
+        process_stmt = process_stmt.where(visibility)
+    process = await session.scalar(process_stmt.with_for_update())
+    if process is None:
+        raise NotFoundError('Processo não encontrado.')
+    return process
+
+
+async def _flush_lifecycle_change(
+    session: AsyncSession,
+    process: ProcessInstance,
+    user_id: UUID,
+) -> dict[str, Any]:
+    await session.flush()
+    return {
+        'id': process.id,
+        'status': process.status,
+        'available_actions': await available_lifecycle_actions(
+            session, process, user_id
+        ),
+    }
+
+
+async def delete_process(
+    session: AsyncSession, process_id: UUID, user_id: UUID
+) -> dict[str, Any]:
+    """Exclui logicamente (soft-delete) um processo não-terminal.
+
+    Aceito para o proponente efetivo do processo ou para um usuário com
+    perfil global Admin/BraCVAM, em qualquer estado não-terminal,
+    independentemente de já ter sido formalmente submetido (Spec 022,
+    revisão 2026-09-13). Documentos armazenados nunca são removidos.
+    """
+    process = await _locked_lifecycle_process(session, process_id, user_id)
+    is_proponent = await is_active_effective_proponent(
+        session, user_id, process_id
+    )
+    if not is_proponent and not await has_platform_wide_access(
+        session, user_id
+    ):
+        raise AuthorizationError(
+            'Somente o proponente efetivo ou um usuário com perfil global '
+            'Admin/BraCVAM pode excluir este processo.'
+        )
+    if process.status in TERMINAL_PROCESS_STATUSES:
+        raise ConflictError(
+            f'Processo em status {process.status!r} não pode ser excluído.'
+        )
+    previous_status = process.status
+    counts = await cancel_open_work(session, process, actor_id=user_id)
+    await cancel_return_emails(session, process.id, user_id)
+    await cancel_process_notifications(
+        session,
+        process_id=process.id,
+        reason='process_deleted',
+        actor_id=user_id,
+    )
+    process.status = STATUS_CANCELLED
+    process.closed_at = utc_now()
+    process.set_update_audit(user_id)
+    process.set_deletion_audit(user_id)
+    session.add(
+        AuditEvent(
+            process_instance_id=process.id,
+            user_id=user_id,
+            event_type='PROCESS_DELETED',
+            context_data={
+                'previous_status': previous_status,
+                'result_status': STATUS_CANCELLED,
+                'cancelled_counts': counts,
+            },
+        )
+    )
+    return await _flush_lifecycle_change(session, process, user_id)
+
+
+async def archive_process(
+    session: AsyncSession, process_id: UUID, user_id: UUID
+) -> dict[str, Any]:
+    """Move um processo terminal para o arquivo histórico."""
+    process = await _locked_lifecycle_process(session, process_id, user_id)
+    if not await has_process_review_access(session, user_id):
+        raise AuthorizationError(
+            'Apenas usuários com permissão de revisão podem '
+            'arquivar processos.'
+        )
+    if await has_current_conflict(session, user_id, process_id):
+        raise AuthorizationError(
+            'Usuário com conflito de interesse vigente neste processo.'
+        )
+    if process.status not in {STATUS_CLOSED, STATUS_CANCELLED}:
+        raise ConflictError(
+            f'Processo em status {process.status!r} não pode ser arquivado.'
+        )
+    previous_status = process.status
+    process.status = STATUS_ARCHIVED
+    process.set_update_audit(user_id)
+    session.add(
+        AuditEvent(
+            process_instance_id=process.id,
+            user_id=user_id,
+            event_type='PROCESS_ARCHIVED',
+            context_data={
+                'previous_status': previous_status,
+                'result_status': STATUS_ARCHIVED,
+            },
+        )
+    )
+    return await _flush_lifecycle_change(session, process, user_id)
+
+
+BRASILIA = ZoneInfo('America/Sao_Paulo')
+
+
+async def generate_process_code(
+    session: AsyncSession, creator_user_id: UUID
+) -> str:
+    """Próximo código do ano no horário de Brasília (Spec 043).
+
+    O upsert trava a linha do ano até o fim da transação da criação: uma
+    criação simultânea espera e recebe o número seguinte, e o rollback de
+    uma criação que falha devolve o número.
+    """
+    year = utc_now().astimezone(BRASILIA).year
+    number = await session.scalar(
+        insert(ProcessCodeSequence)
+        .values(year=year, last_value=1, created_by=creator_user_id)
+        .on_conflict_do_update(
+            index_elements=[ProcessCodeSequence.year],
+            set_={
+                'last_value': ProcessCodeSequence.last_value + 1,
+                'updated_at': func.now(),
+                'updated_by': creator_user_id,
+            },
+        )
+        .returning(ProcessCodeSequence.last_value)
+    )
+    return f'VAL-{year}-{number:04d}'
+
+
+async def instantiate_process(
+    session: AsyncSession,
+    template_version: ProcessTemplateVersion,
+    title: str,
+    creator_user_id: UUID,
+    collection_template_id: UUID | None = None,
+) -> ProcessInstance:
+    code = await generate_process_code(session, creator_user_id)
+    payload = template_version.definition_payload
+
+    process = ProcessInstance(
+        template_version_id=template_version.id,
+        code=code,
+        title=title,
+        status=STATUS_OPEN,
+        started_at=utc_now(),
+        collection_template_id=collection_template_id,
+    )
+    process.set_creation_audit(creator_user_id)
+    session.add(process)
+    try:
+        await session.flush()
+    except Exception:
+        await session.rollback()
+        raise
+
+    assignment = Assignment(
+        process_instance_id=process.id,
+        user_id=creator_user_id,
+        role_key='proponent',
+        assigned_by=creator_user_id,
+    )
+    assignment.set_creation_audit(creator_user_id)
+    session.add(assignment)
+
+    created_context = {'code': code, 'title': title}
+    if collection_template_id is not None:
+        created_context['collection_template_id'] = str(collection_template_id)
+    session.add(
+        AuditEvent(
+            process_instance_id=process.id,
+            user_id=creator_user_id,
+            event_type='PROCESS_CREATED',
+            context_data=created_context,
+        )
+    )
+    session.add(
+        AuditEvent(
+            process_instance_id=process.id,
+            user_id=creator_user_id,
+            event_type='PARTICIPANT_ASSIGNED',
+            context_data={
+                'assignment_id': str(assignment.id),
+                'participant_user_id': str(creator_user_id),
+                'role_key': 'proponent',
+                'laboratory_id': None,
+                'result': 'success',
+                'source': 'process_creation',
+            },
+        )
+    )
+
+    try:
+        await engine.instantiate(session, process, payload, creator_user_id)
+    except Exception:
+        await session.rollback()
+        raise
+    return process

@@ -10,8 +10,8 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
+from pivma.core.access.authorization import require_activity_access
 from pivma.core.errors import AuthorizationError, NotFoundError
-from pivma.core.process_engine import require_activity_access
 from pivma.infra.db.models import ActivityInstance, ActivityRun, Task
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import (

@@ -1,4 +1,5 @@
 from collections.abc import Collection, Iterable, Sequence
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select, tuple_
@@ -6,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from pivma.core.access.access_matrix import Level, current_access_matrix
-from pivma.core.errors import ConflictError
+from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
@@ -681,7 +682,7 @@ async def _role_assignment_editors(
     """Cargo designado por atribuição do processo → cargos que a editam.
 
     A atribuição de cada cargo vem da versão do template do processo, como em
-    `process_engine._find_role_assignment_activity`; quem a edita vem da
+    `role_assignment.find_role_assignment_activity`; quem a edita vem da
     matriz de acesso (Spec 051, FR-012).
     """
     payload = await session.scalar(
@@ -949,3 +950,96 @@ async def task_can_act_clause(
         matrix_laboratory_clause(user_id, cargos, 'edit'),
         ~current_conflict_clause(user_id),
     )
+
+
+AccessLevel = Literal['view', 'edit']
+
+
+async def require_activity_access(
+    session: AsyncSession,
+    user_id: UUID,
+    activity: ActivityInstance,
+    level: AccessLevel,
+) -> None:
+    """Exige a concessão da matriz de acesso na atividade (Spec 051).
+
+    Sem ver → "não encontrado", sem revelar a atividade (FR-017). Vê mas não
+    edita → proibido (FR-018). Conflito de interesse vigente bloqueia a
+    edição acima de qualquer concessão (FR-022). O escopo de laboratório
+    fica em `require_laboratory_run_access`.
+    """
+    cargos = await user_cargos(session, user_id, activity.process_instance_id)
+    await _check_activity_access(session, user_id, activity, level, cargos)
+
+
+async def can_view_activity(
+    session: AsyncSession, user_id: UUID, activity: ActivityInstance
+) -> bool:
+    cargos = await user_cargos(session, user_id, activity.process_instance_id)
+    return current_access_matrix().allows(cargos, activity.key, 'view')
+
+
+async def _check_activity_access(
+    session: AsyncSession,
+    user_id: UUID,
+    activity: ActivityInstance,
+    level: AccessLevel,
+    cargos: set[str],
+) -> None:
+    """`require_activity_access` com os cargos já lidos."""
+    matrix = current_access_matrix()
+    if not matrix.allows(cargos, activity.key, 'view'):
+        raise NotFoundError(f'Atividade {activity.key!r} não encontrada.')
+    if level == 'view':
+        return
+    if await has_current_conflict(
+        session, user_id, activity.process_instance_id
+    ):
+        raise AuthorizationError(
+            'Usuário com conflito de interesse vigente neste processo.'
+        )
+    if not matrix.allows(cargos, activity.key, 'edit'):
+        raise AuthorizationError(
+            f'Sem permissão para editar a atividade {activity.key!r}.'
+        )
+
+
+# Spec 037 (R2): mesma resposta para a execução de outro laboratório e para
+# a execução que não existe.
+LABORATORY_RUN_NOT_FOUND = 'Execução do laboratório não encontrada.'
+
+
+async def require_laboratory_run_access(
+    session: AsyncSession,
+    user_id: UUID,
+    act: ActivityInstance,
+    run: ActivityRun,
+    level: AccessLevel = 'edit',
+) -> None:
+    """Acesso à execução de um laboratório (Spec 036 R8; Spec 051 R3).
+
+    Primeiro a concessão da atividade. Depois o escopo de laboratório da
+    matriz: quem é do laboratório da execução, ou tem o nível em todos os
+    laboratórios, passa. Quem não vê a execução recebe a mesma resposta de
+    um laboratório sem execução (FR-001); quem vê e não age nela, proibido.
+    """
+    cargos = await user_cargos(session, user_id, act.process_instance_id)
+    await _check_activity_access(session, user_id, act, level, cargos)
+    if run.laboratory_id is None:
+        return
+    matrix = current_access_matrix()
+    laboratories = await effective_laboratory_ids(
+        session, user_id, act.process_instance_id
+    )
+
+    def reaches(scope: AccessLevel) -> bool:
+        return matrix.allows(
+            cargos, act.key, scope, run.laboratory_id, laboratories
+        )
+
+    if not reaches('view'):
+        raise NotFoundError(LABORATORY_RUN_NOT_FOUND)
+    if not reaches(level):
+        raise AuthorizationError(
+            'Só o próprio laboratório age na execução dele.'
+        )

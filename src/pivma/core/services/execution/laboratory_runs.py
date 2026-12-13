@@ -9,19 +9,18 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.access.authorization import is_process_manager
+from pivma.core.access.authorization import (
+    LABORATORY_RUN_NOT_FOUND,
+    is_process_manager,
+    require_activity_access,
+    require_laboratory_run_access,
+)
+from pivma.core.access.visibility import process_visibility_clause
 from pivma.core.errors import (
     AuthorizationError,
     ConflictError,
     NotFoundError,
     ValidationError,
-)
-from pivma.core.process_engine import (
-    LABORATORY_RUN_NOT_FOUND,
-    ensure_process_mutable,
-    process_visibility_clause,
-    require_activity_access,
-    require_laboratory_run_access,
 )
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.schemas.common import PhaseRef
@@ -36,7 +35,7 @@ from pivma.core.workflow.definition import (
     SAMPLE_DEFINITION_ACTIVITY_TYPE,
     template_activity_data,
 )
-from pivma.core.workflow.engine import lock_process
+from pivma.core.workflow.engine import ensure_process_mutable, lock_process
 from pivma.core.workflow.states import ActivityStatus, RunStatus
 from pivma.infra.db.models import (
     ActivityInstance,

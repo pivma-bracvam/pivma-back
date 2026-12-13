@@ -21,7 +21,9 @@ from pivma.core.errors import (
     ValidationError,
 )
 from pivma.core.listing import paginate_query
-from pivma.core.process_engine import FIELD_TARGET_TYPES as _FIELD_TARGET_TYPES
+from pivma.core.services.catalog.process_templates import (
+    FIELD_TARGET_TYPES as _FIELD_TARGET_TYPES,
+)
 from pivma.infra.ai.pipeline import (
     PipelineCriterion,
     PipelineRequest,

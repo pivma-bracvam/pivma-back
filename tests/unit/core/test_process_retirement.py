@@ -1,10 +1,7 @@
 import pytest
 
-from pivma.core.process_engine import (
-    STATUS_ARCHIVED,
-    STATUS_CANCELLED,
-    lifecycle_available_actions,
-)
+from pivma.core.services.processes.processes import lifecycle_available_actions
+from pivma.core.workflow.states import STATUS_ARCHIVED, STATUS_CANCELLED
 
 
 @pytest.mark.parametrize('status', ['OPEN'])

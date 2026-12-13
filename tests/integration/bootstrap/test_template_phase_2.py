@@ -13,7 +13,7 @@ from pivma.core.bootstrap.templates import (
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core.process_engine import instantiate_process
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

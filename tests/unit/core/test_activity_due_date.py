@@ -18,12 +18,10 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.bootstrap.templates import bootstrap_all_templates
-from pivma.core.process_engine import (
-    execute_triage_decision,
-    instantiate_process,
-    submit_activity_form,
-)
+from pivma.core.services.processes.forms import submit_activity_form
+from pivma.core.services.processes.processes import instantiate_process
 from pivma.core.services.submission.return_review import decide_return_review
+from pivma.core.services.submission.triage import execute_triage_decision
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

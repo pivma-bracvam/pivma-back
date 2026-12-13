@@ -5,6 +5,7 @@ Toda função recebe a sessão e o autor (`actor_id`) e grava os mesmos
 `states.transition`.
 """
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
@@ -27,6 +28,7 @@ from pivma.core.workflow.definition import (
 from pivma.core.workflow.dependencies import dependency_satisfied
 from pivma.core.workflow.handlers import handler_for, notifier
 from pivma.core.workflow.states import (
+    IMMUTABLE_PROCESS_STATUSES,
     IMMUTABLE_RUN_STATUSES,
     ActivityStatus,
     PhaseStatus,
@@ -446,7 +448,7 @@ async def advance_from(  # noqa: PLR0913
     completed_act: ActivityInstance,
     *,
     actor_id: UUID | None,
-    task_titles: dict[str, str] | None = None,
+    task_titles: Mapping[str, str] | None = None,
     automatic: bool = False,
 ) -> None:
     """Abre as atividades cuja dependência acabou de ser satisfeita.
@@ -717,3 +719,29 @@ async def close_process(
     process.closure_reason = reason
     process.set_update_audit(actor_id)
     return counts
+
+
+async def ensure_process_mutable(
+    session: AsyncSession, process_id: UUID, *, code: str | None = None
+) -> ProcessInstance:
+    """Bloqueia mutações sobre processo terminal, excluído ou inexistente.
+
+    Ignora o filtro global de soft-delete (Spec 022) e checa o status
+    diretamente: um processo excluído tem `status=CANCELLED`, já coberto por
+    `IMMUTABLE_PROCESS_STATUSES`, então a tentativa é rejeitada com o mesmo
+    `409 invalid_transition` de qualquer outro processo terminal, em vez de
+    um `404` que quebraria o contrato de erro já coberto por testes.
+    """
+    process = await session.scalar(
+        select(ProcessInstance)
+        .where(ProcessInstance.id == process_id)
+        .execution_options(skip_soft_delete_filter=True)
+    )
+    if process is None:
+        raise NotFoundError('Processo não encontrado.')
+    if process.status in IMMUTABLE_PROCESS_STATUSES:
+        raise ConflictError(
+            f'Processo em status {process.status!r} não permite mutações.',
+            code=code,
+        )
+    return process

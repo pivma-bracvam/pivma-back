@@ -164,10 +164,11 @@ src/pivma/
 |---|---|
 | exceções (`ProcessEngineError` e subclasses) | `core/errors.py` |
 | constantes de status, `IMMUTABLE_*`, `TERMINAL_*` | `core/workflow/states.py` |
-| `process_visibility_clause`, `proponent_process_clause`, `role_process_clause`, `activity_view_clause` | `core/access/visibility.py` |
+| `process_visibility_clause`, `proponent_process_clause`, `role_process_clause`, `activity_view_clause`, `visible_process` | `core/access/visibility.py` |
 | `submission_state_clause` | `core/services/processes/processes.py` |
 | `require_activity_access`, `require_laboratory_run_access` | `core/access/authorization.py` |
-| `delete_process`, `archive_process`, `ensure_process_mutable`, ações de ciclo de vida | `core/services/processes/processes.py` (usa `engine.cancel_open_work`) |
+| `delete_process`, `archive_process`, ações de ciclo de vida | `core/services/processes/processes.py` (usa `engine.cancel_open_work`) |
+| `ensure_process_mutable` | `core/workflow/engine.py`. Em `processes.py` criaria um ciclo: `processes.py` importa a deliberação e a consolidação, que usam a função |
 | `generate_process_code`, assinatura do proponente e auditoria de criação | `core/services/processes/processes.py` |
 | `_create_phases_and_activities`, `_init_first_activity`, parte de `instantiate_process` | `core/workflow/engine.py` (`instantiate`) |
 | `_compute_activity_due_date`, `_resolve_activity_cargo`, `validate_execution_scopes`, `_template_activity_data` | `core/workflow/definition.py` |
@@ -175,11 +176,12 @@ src/pivma/
 | `_activate_activity`, `_complete_activity_run` | `core/workflow/engine.py` (`open_activity`, `complete_run`) |
 | execução por laboratório (`_frozen_laboratory_ids` até `_finish_laboratory_run`) | `core/workflow/laboratory.py` |
 | `waive_laboratory`, `reopen_laboratory_run`, `complete_laboratory_run` como casos de uso com permissão | `core/services/execution/laboratory_runs.py` |
-| formulários: rascunho, validação, anexos, versões devolvidas, `update_process_submission` | `core/services/processes/forms.py` |
+| formulários: rascunho, validação, anexos, versões devolvidas | `core/services/processes/forms.py` |
+| `update_process_submission` e o Dossiê de Submissão | `core/services/submission/submission.py`, para `forms.py` ficar abaixo de 1.500 linhas |
 | `submit_activity_form` | parte genérica → `forms.py` (handler `form`); dossiê e IA → `core/services/submission/submission.py` (handler `submission`) |
 | `_find_role_assignment_activity`, `_role_closing_blocker`, `_maybe_close_role_assignment_activity` | `core/services/governance/role_assignment.py` |
 | `_open_triage_run`, `save_field_reviews`, `execute_triage_decision`, `_handle_*` | `core/services/submission/triage.py` |
-| `open_return_review`, `cancel_open_return_review`, e-mails de retorno, `_open_new_submission_run` | `core/services/submission/return_review.py` |
+| `open_return_review`, `cancel_open_return_review`, e-mails de retorno, `_open_new_submission_run` | `core/services/submission/return_review.py`. `pre_evaluation.py` importa o módulo (`return_review.open_return_review`), porque `return_review.py` também importa `pre_evaluation` |
 | `update_form_template_definition`, `_prune_evaluation_assignments` | `core/services/catalog/process_templates.py` |
 
 ### Routers

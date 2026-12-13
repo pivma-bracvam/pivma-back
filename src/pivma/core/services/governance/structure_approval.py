@@ -17,12 +17,11 @@ from uuid import UUID
 from sqlalchemy import distinct, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.access.authorization import compute_effectiveness_map
-from pivma.core.errors import ConflictError, NotFoundError, ValidationError
-from pivma.core.process_engine import (
-    ensure_process_mutable,
+from pivma.core.access.authorization import (
+    compute_effectiveness_map,
     require_activity_access,
 )
+from pivma.core.errors import ConflictError, NotFoundError, ValidationError
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.services.catalog.collection_templates import lock_template_row
 from pivma.core.services.execution.results import MAX_RESULT_ROWS
@@ -35,6 +34,7 @@ from pivma.core.workflow.engine import (
     block_activity,
     complete_phase,
     complete_run,
+    ensure_process_mutable,
     lock_process,
     reopen_activity,
 )

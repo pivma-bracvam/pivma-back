@@ -17,19 +17,22 @@ from sqlalchemy.orm import selectinload
 
 from pivma.core.access.authorization import has_current_conflict
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
-from pivma.core.process_engine import (  # noqa: PLC2701
-    RETURN_SOURCE_AI,
+from pivma.core.services.notifications import alerts
+from pivma.core.services.submission import return_review
+from pivma.core.services.submission.submission import (
+    TRIAGE_TASK_TITLE,
+    latest_submission_run_number,
+)
+from pivma.core.workflow.engine import (
+    advance_from,
+    cancel_run,
+    ensure_process_mutable,
+)
+from pivma.core.workflow.states import (
     STATUS_ARCHIVED,
     STATUS_CANCELLED,
     STATUS_OPEN,
-    TRIAGE_TASK_TITLE,
-    _latest_submission_run_number,
-    cancel_open_return_review,
-    ensure_process_mutable,
-    open_return_review,
 )
-from pivma.core.services.notifications import alerts
-from pivma.core.workflow.engine import advance_from, cancel_run
 from pivma.infra.ai.consolidation import EvaluatedCriterion, consolidate
 from pivma.infra.ai.pipeline import (
     PipelineCriterion,
@@ -286,13 +289,13 @@ async def _return_to_proponent(
     # reabre se o proponente escolher revisar. `new_run_number` é a execução
     # da submissão que abrirá nesse caso (projeção de versões devolvidas).
     next_run_number = (
-        await _latest_submission_run_number(session, run.process_instance_id)
+        await latest_submission_run_number(session, run.process_instance_id)
         + 1
     )
-    await open_return_review(
+    await return_review.open_return_review(
         session,
         run.process_instance_id,
-        source=RETURN_SOURCE_AI,
+        source=return_review.RETURN_SOURCE_AI,
         user_id=run.created_by,
     )
     triage_act = await _triage_activity(session, run.process_instance_id)
@@ -456,7 +459,7 @@ async def retry_run(
     await ensure_process_mutable(
         session, old.process_instance_id, code='conflict'
     )
-    return_cancelled = await cancel_open_return_review(
+    return_cancelled = await return_review.cancel_open_return_review(
         session, old.process_instance_id, actor_id
     )
     failed_run = await session.scalar(

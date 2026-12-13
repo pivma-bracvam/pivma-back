@@ -28,17 +28,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access.access_matrix import current_access_matrix
 from pivma.core.access.authorization import (
+    LABORATORY_RUN_NOT_FOUND,
+    AccessLevel,
     effective_laboratory_ids,
+    require_activity_access,
+    require_laboratory_run_access,
     user_cargos,
 )
 from pivma.core.errors import ConflictError, NotFoundError, ValidationError
-from pivma.core.process_engine import (
-    LABORATORY_RUN_NOT_FOUND,
-    AccessLevel,
-    ensure_process_mutable,
-    require_activity_access,
-    require_laboratory_run_access,
-)
 from pivma.core.references import laboratory_refs, user_refs
 from pivma.core.schemas.catalog import MAX_INTEGER
 from pivma.core.schemas.common import UserRef
@@ -62,7 +59,11 @@ from pivma.core.services.processes.attachments import (
     validate_extension,
 )
 from pivma.core.workflow import laboratory
-from pivma.core.workflow.engine import lock_process, utc_now
+from pivma.core.workflow.engine import (
+    ensure_process_mutable,
+    lock_process,
+    utc_now,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
