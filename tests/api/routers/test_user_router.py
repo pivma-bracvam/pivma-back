@@ -18,6 +18,7 @@ from pivma.core.authorization import (
     USERS_MANAGE,
     USERS_READ,
 )
+from pivma.core.schemas.accounts import UserSchema
 from pivma.core.security import create_access_token, verify_password
 from pivma.infra.db.models import (
     AccessProfile,
@@ -28,7 +29,6 @@ from pivma.infra.db.models import (
 )
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
-from pivma.schemas import UserSchema
 from tests.factories.user_factory import UserFactory
 
 VALID_PASSWORD = 'Unique-Passphrase-2026'

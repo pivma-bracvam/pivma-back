@@ -21,18 +21,13 @@ from pivma.core.process_engine import (
     require_activity_access,
 )
 from pivma.core.references import laboratory_refs
-from pivma.infra.db.models import (
-    ActivityInstance,
-    ActivityRun,
-    EvaluationRun,
-    Phase,
-    Task,
-)
-from pivma.schemas import (
+from pivma.core.schemas.common import (
     LaboratoryRef,
     PhaseRef,
     ProcessRef,
     SortApplied,
+)
+from pivma.core.schemas.processes import (
     TaskDetail,
     TaskFacets,
     TaskFiltersApplied,
@@ -40,6 +35,13 @@ from pivma.schemas import (
     TaskListSummary,
     TaskStatus,
     TaskSummary,
+)
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    EvaluationRun,
+    Phase,
+    Task,
 )
 
 router = APIRouter(prefix='/tasks', tags=['Tasks'])

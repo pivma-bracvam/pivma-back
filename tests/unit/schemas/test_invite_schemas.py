@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from pivma.schemas import InviteCreate
+from pivma.core.schemas.governance import InviteCreate
 
 LABORATORY_ROLES = ('lead_laboratory', 'participating_laboratory')
 NON_LABORATORY_ROLES = (

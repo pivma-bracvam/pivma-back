@@ -11,13 +11,13 @@ import pytest
 from sqlalchemy import select
 
 from pivma.core.results_service import MAX_RESULT_ROWS
+from pivma.core.schemas.catalog import MAX_INTEGER
 from pivma.infra.db.models import (
     Assignment,
     CollectionTemplate,
     Laboratory,
     ProcessInstance,
 )
-from pivma.schemas import MAX_INTEGER
 from tests.api.routers.test_invites_router import create_invite, list_invites
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import _user, lab_user, new_laboratory

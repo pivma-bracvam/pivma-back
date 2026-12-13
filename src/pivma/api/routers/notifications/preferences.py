@@ -16,7 +16,7 @@ from pivma.api.deps import (
     not_authenticated,
 )
 from pivma.core import notification_preference_service as service
-from pivma.schemas import (
+from pivma.core.schemas.notifications import (
     NotificationCategory,
     NotificationPreferencesPublic,
     NotificationPreferencesUpdate,

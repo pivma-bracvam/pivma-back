@@ -28,6 +28,17 @@ from pivma.core.authorization import (
 )
 from pivma.core.process_engine import EVENT_OPENED_ACTIVITY_TYPES, STATUS_OPEN
 from pivma.core.references import laboratory_refs
+from pivma.core.schemas.common import LaboratoryRef, ParticipantRole, UserRef
+from pivma.core.schemas.processes import (
+    ProcessProgress,
+    ProgressActivity,
+    ProgressPerson,
+    ProgressPhase,
+    ProgressPhaseStatus,
+    ProgressRole,
+    ProgressRun,
+    ViewerRole,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -36,19 +47,6 @@ from pivma.infra.db.models import (
     Phase,
     ProcessInstance,
     User,
-)
-from pivma.schemas import (
-    LaboratoryRef,
-    ParticipantRole,
-    ProcessProgress,
-    ProgressActivity,
-    ProgressPerson,
-    ProgressPhase,
-    ProgressPhaseStatus,
-    ProgressRole,
-    ProgressRun,
-    UserRef,
-    ViewerRole,
 )
 
 RUN_IN_PROGRESS = 'IN_PROGRESS'

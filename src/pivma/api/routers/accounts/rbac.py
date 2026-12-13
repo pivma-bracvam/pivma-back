@@ -32,15 +32,7 @@ from pivma.core.authorization import (
 from pivma.core.listing import build_pagination, paginate_query
 from pivma.core.process_engine import ConflictError
 from pivma.core.references import audit_detail, audit_user_refs, user_refs
-from pivma.infra.db.models import (
-    AccessProfile,
-    Permission,
-    RbacChange,
-    User,
-    UserAccessProfile,
-)
-from pivma.schemas import (
-    NoFilters,
+from pivma.core.schemas.accounts import (
     PermissionListResponse,
     PermissionPublic,
     ProfileAssignmentPublic,
@@ -48,12 +40,18 @@ from pivma.schemas import (
     ProfileDetail,
     ProfileListResponse,
     ProfilePublic,
-    ProfileRef,
     ProfileUpdate,
     RbacChangeListResponse,
     RbacChangePublic,
-    SortApplied,
     UserAccess,
+)
+from pivma.core.schemas.common import NoFilters, ProfileRef, SortApplied
+from pivma.infra.db.models import (
+    AccessProfile,
+    Permission,
+    RbacChange,
+    User,
+    UserAccessProfile,
 )
 
 router = APIRouter(prefix='/rbac', tags=['rbac'])

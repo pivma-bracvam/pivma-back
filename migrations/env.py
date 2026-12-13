@@ -8,7 +8,8 @@ from sqlalchemy import pool
 
 from alembic import context
 
-from pivma.infra.db.models import table_registry
+from pivma.infra.db import models  # noqa: F401 - preenche a metadata
+from pivma.infra.db.base import table_registry
 from pivma.infra.settings import Settings
 
 config = context.config

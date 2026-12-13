@@ -28,20 +28,9 @@ from pivma.core.authorization import (
 )
 from pivma.core.listing import build_pagination, paginate_query
 from pivma.core.references import laboratory_refs
-from pivma.core.security import hash_password
-from pivma.infra.db.models import (
-    AccessProfile,
-    Assignment,
-    ProcessInstance,
-    User,
-    UserAccessProfile,
-)
-from pivma.infra.db.session import get_session
-from pivma.schemas import (
+from pivma.core.schemas.accounts import (
     AdminUser,
     GlobalProfileAssignment,
-    ProfileRef,
-    SortApplied,
     UserListFilters,
     UserListResponse,
     UserProcessRef,
@@ -54,6 +43,16 @@ from pivma.schemas import (
     UserSchema,
     UserUpdate,
 )
+from pivma.core.schemas.common import ProfileRef, SortApplied
+from pivma.core.security import hash_password
+from pivma.infra.db.models import (
+    AccessProfile,
+    Assignment,
+    ProcessInstance,
+    User,
+    UserAccessProfile,
+)
+from pivma.infra.db.session import get_session
 
 router = APIRouter(prefix='/users', tags=['users'])
 Session = Annotated[AsyncSession, Depends(get_session)]

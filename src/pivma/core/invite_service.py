@@ -33,6 +33,8 @@ from pivma.core.process_engine import (
     _maybe_close_role_assignment_activity,  # noqa: PLC2701
 )
 from pivma.core.references import audit_user_refs, laboratory_refs, user_refs
+from pivma.core.schemas.common import ProcessRef
+from pivma.core.schemas.governance import InviteDeliveryPublic, InvitePublic
 from pivma.infra.db.models import (
     AuditEvent,
     Laboratory,
@@ -49,7 +51,6 @@ from pivma.infra.notifications.outbox import (
 )
 from pivma.infra.notifications.renderers import INVITE_EMAIL
 from pivma.infra.settings import Settings
-from pivma.schemas import InviteDeliveryPublic, InvitePublic, ProcessRef
 
 PENDING = 'pending'
 ACCEPTED = 'accepted'

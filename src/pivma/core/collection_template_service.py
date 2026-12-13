@@ -28,6 +28,7 @@ from pivma.core.process_engine import (
     _lock_process,  # noqa: PLC2701
     ensure_process_mutable,
 )
+from pivma.core.schemas.catalog import MAX_INTEGER
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -37,7 +38,6 @@ from pivma.infra.db.models import (
     Phase,
     ProcessInstance,
 )
-from pivma.schemas import MAX_INTEGER
 
 # Colunas fixas do arquivo, na ordem do cabeçalho.
 RESERVED_COLUMN_KEYS = ('codigo_amostra', 'experimento', 'replica')

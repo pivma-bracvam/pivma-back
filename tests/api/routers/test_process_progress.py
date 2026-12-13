@@ -19,13 +19,13 @@ from pivma.core.process_engine import (
     EVENT_OPENED_ACTIVITY_TYPES,
     delete_process,
 )
+from pivma.core.schemas.common import ParticipantRole
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Phase,
     ProcessInstance,
 )
-from pivma.schemas import ParticipantRole
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.invite_factory import InviteFactory
 from tests.factories.laboratory_run_factory import (

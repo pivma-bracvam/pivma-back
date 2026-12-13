@@ -23,17 +23,16 @@ from pivma.core.process_engine import (
     ValidationError,
     update_form_template_definition,
 )
-from pivma.infra.db.models import FormTemplate, ProcessTemplate
-from pivma.schemas import (
+from pivma.core.schemas.catalog import (
     FormFieldUpdateDefinition,
     FormTemplateDetailResponse,
-    NoFilters,
     ProcessTemplateDetail,
     ProcessTemplateListResponse,
     ProcessTemplateSummary,
-    SortApplied,
     UpdateFormTemplateRequest,
 )
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.infra.db.models import FormTemplate, ProcessTemplate
 
 router = APIRouter(prefix='/processes', tags=['Processes'])
 

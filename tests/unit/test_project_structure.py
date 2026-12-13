@@ -13,7 +13,6 @@ NOT_MIGRATED_YET = {
     'bootstrap_rbac.py',
     'bootstrap_system.py',
     'demo_accounts.yaml',
-    'schemas.py',
     'templates_data',
 }
 

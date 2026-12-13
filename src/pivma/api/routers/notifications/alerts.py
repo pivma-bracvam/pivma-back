@@ -19,15 +19,15 @@ from pivma.api.deps import (
 from pivma.api.errors import http_error
 from pivma.core import alert_service
 from pivma.core.listing import build_pagination
-from pivma.infra.db.models import Alert
-from pivma.schemas import (
+from pivma.core.schemas.common import SortApplied
+from pivma.core.schemas.notifications import (
     AlertFilters,
     AlertItem,
     AlertListResponse,
     AlertReadAllResponse,
     AlertTarget,
-    SortApplied,
 )
+from pivma.infra.db.models import Alert
 
 router = APIRouter(prefix='/alerts', tags=['Alerts'])
 

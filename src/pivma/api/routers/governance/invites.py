@@ -21,8 +21,12 @@ from pivma.core.invite_service import (
     mask_email,
 )
 from pivma.core.process_engine import ConflictError, NotFoundError
+from pivma.core.schemas.governance import (
+    InviteAcceptResponse,
+    InvitePreview,
+    InvitePublic,
+)
 from pivma.infra.db.models import ProcessInstance
-from pivma.schemas import InviteAcceptResponse, InvitePreview, InvitePublic
 
 router = APIRouter(prefix='/invites', tags=['Role Assignment Invites'])
 

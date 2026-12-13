@@ -15,12 +15,12 @@ from pivma.core.process_engine import (
     execute_triage_decision,
     save_field_reviews,
 )
-from pivma.infra.db.models import User
-from pivma.schemas import (
+from pivma.core.schemas.submission import (
     SaveFieldReviewsRequest,
     TriageDecisionRequest,
     TriageDecisionResponse,
 )
+from pivma.infra.db.models import User
 
 router = APIRouter(prefix='/processes', tags=['Triage'])
 

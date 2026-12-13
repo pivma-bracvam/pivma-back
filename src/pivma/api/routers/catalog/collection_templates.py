@@ -28,12 +28,7 @@ from pivma.core.process_engine import (
     ValidationError,
 )
 from pivma.core.references import audit_user_refs, user_refs
-from pivma.infra.db.models import (
-    CollectionTemplate,
-    CollectionTemplateColumn,
-    User,
-)
-from pivma.schemas import (
+from pivma.core.schemas.catalog import (
     CollectionTemplateColumnCreate,
     CollectionTemplateColumnPublic,
     CollectionTemplateColumnUpdate,
@@ -42,8 +37,12 @@ from pivma.schemas import (
     CollectionTemplatePublic,
     CollectionTemplateSummary,
     CollectionTemplateUpdate,
-    NoFilters,
-    SortApplied,
+)
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.infra.db.models import (
+    CollectionTemplate,
+    CollectionTemplateColumn,
+    User,
 )
 
 router = APIRouter(

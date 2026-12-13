@@ -23,7 +23,8 @@ from pivma.api.deps import (
 from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import sample_receipt_service as svc
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.schemas import (
+from pivma.core.schemas.common import SortApplied
+from pivma.core.schemas.samples import (
     NonconformityDecisionRequest,
     NonconformityFilters,
     NonconformityListResponse,
@@ -34,7 +35,6 @@ from pivma.schemas import (
     SampleReceiptCheck,
     SampleReceiptCreate,
     SampleReceiptResult,
-    SortApplied,
 )
 
 router = APIRouter(prefix='/processes', tags=['Sample Receipt'])

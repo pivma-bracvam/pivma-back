@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from pivma.schemas import MAX_INTEGER
+from pivma.core.schemas.catalog import MAX_INTEGER
 from tests.factories.collection_template_factory import (
     ORIGIN,
     add_column,

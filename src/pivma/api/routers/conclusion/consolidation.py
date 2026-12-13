@@ -19,7 +19,8 @@ from pivma.api.deps import (
 from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import consolidation_service as svc
 from pivma.core.listing import build_pagination
-from pivma.schemas import (
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.conclusion import (
     ClarificationAnswer,
     ClarificationCreate,
     ClarificationPage,
@@ -27,8 +28,6 @@ from pivma.schemas import (
     ConsolidationPanel,
     ConsolidationPublic,
     ConsolidationUpdate,
-    NoFilters,
-    SortApplied,
 )
 
 router = APIRouter(prefix='/processes', tags=['Technical Consolidation'])

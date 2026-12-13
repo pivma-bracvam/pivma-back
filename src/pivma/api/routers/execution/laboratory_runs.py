@@ -22,14 +22,14 @@ from pivma.core.process_engine import (
     waive_laboratory,
 )
 from pivma.core.references import laboratory_refs, user_refs
-from pivma.infra.db.models import ActivityInstance, Phase, ProcessInstance
-from pivma.schemas import (
+from pivma.core.schemas.common import PhaseRef
+from pivma.core.schemas.execution import (
     LaboratoryRunReopened,
     LaboratoryRunReopenRequest,
     LaboratoryWaiverCreate,
     LaboratoryWaiverPublic,
-    PhaseRef,
 )
+from pivma.infra.db.models import ActivityInstance, Phase, ProcessInstance
 
 router = APIRouter(prefix='/processes', tags=['Laboratory Runs'])
 

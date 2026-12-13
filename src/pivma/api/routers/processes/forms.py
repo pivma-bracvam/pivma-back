@@ -47,6 +47,17 @@ from pivma.core.process_engine import (
     submission_run_reviews,
     submit_activity_form,
 )
+from pivma.core.schemas.common import FieldReviewSummary
+from pivma.core.schemas.processes import (
+    ActivityCompletionResponse,
+    AttachmentMetadata,
+    AttachmentRemovedResponse,
+    AttachmentUploadResponse,
+    FormFieldDefinition,
+    FormInstanceResponse,
+    SaveFormValuesRequest,
+    SubmitFormRequest,
+)
 from pivma.infra.db.models import (
     ActivityRun,
     Artifact,
@@ -58,17 +69,6 @@ from pivma.infra.storage import (
     attachment_abspath,
     attachment_relpath,
     remove_file_best_effort,
-)
-from pivma.schemas import (
-    ActivityCompletionResponse,
-    AttachmentMetadata,
-    AttachmentRemovedResponse,
-    AttachmentUploadResponse,
-    FieldReviewSummary,
-    FormFieldDefinition,
-    FormInstanceResponse,
-    SaveFormValuesRequest,
-    SubmitFormRequest,
 )
 
 router = APIRouter(prefix='/processes', tags=['Forms'])

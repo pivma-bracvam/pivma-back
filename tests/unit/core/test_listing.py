@@ -3,7 +3,12 @@
 from pydantic import BaseModel
 
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.schemas import ListEnvelope, ListPage, NoFilters, SortApplied
+from pivma.core.schemas.common import (
+    ListEnvelope,
+    ListPage,
+    NoFilters,
+    SortApplied,
+)
 
 
 def test_pagination_middle_page():

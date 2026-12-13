@@ -14,7 +14,7 @@ from pivma.core.process_engine import (
     NotFoundError,
     ValidationError,
 )
-from pivma.schemas import (
+from pivma.core.schemas.submission import (
     ReturnReviewDecisionRequest,
     ReturnReviewDecisionResponse,
     ReturnReviewResponse,

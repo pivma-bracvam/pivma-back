@@ -59,6 +59,8 @@ from pivma.core.process_engine import (
     utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
+from pivma.core.schemas.catalog import MAX_INTEGER
+from pivma.core.schemas.common import UserRef
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -76,7 +78,6 @@ from pivma.infra.storage import (
     attachment_relpath,
     remove_file_best_effort,
 )
-from pivma.schemas import MAX_INTEGER, UserRef
 
 RESULTS_KEY = 'results_upload'
 RESULTS_FILE_KEY = 'results_file'

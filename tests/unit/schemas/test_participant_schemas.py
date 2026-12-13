@@ -3,7 +3,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from pivma.schemas import (
+from pivma.core.schemas.governance import (
     ConflictDeclarationCreate,
     ParticipantAssignmentCreate,
 )

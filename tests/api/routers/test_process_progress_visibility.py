@@ -10,7 +10,7 @@ from typing import get_args
 
 import pytest
 
-from pivma.schemas import ParticipantRole
+from pivma.core.schemas.common import ParticipantRole
 from tests.api.routers.test_process_progress import open_runs_of
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import grant_cargo

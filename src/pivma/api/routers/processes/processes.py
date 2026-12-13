@@ -65,6 +65,32 @@ from pivma.core.process_progress import (
     viewer_roles,
 )
 from pivma.core.references import laboratory_refs, template_refs, user_refs
+from pivma.core.schemas.common import (
+    CollectionTemplateRef,
+    NoFilters,
+    ParticipantRole,
+    ProcessLifecycle,
+    SortApplied,
+    TemplateRef,
+    Verdict,
+)
+from pivma.core.schemas.processes import (
+    CreateProcessRequest,
+    PatchSubmissionRequest,
+    ProcessCollectionTemplatePublic,
+    ProcessCollectionTemplateUpdate,
+    ProcessInstanceDetail,
+    ProcessLifecycleResponse,
+    ProcessListFilters,
+    ProcessListItem,
+    ProcessListResponse,
+    ProcessProgress,
+    ProcessSubmissionResponse,
+    ReplaceSubmissionRequest,
+    SubmissionState,
+    TimelineEvent,
+    TimelineListResponse,
+)
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -76,30 +102,6 @@ from pivma.infra.db.models import (
     ProcessTemplateVersion,
 )
 from pivma.infra.db.models import User as UserModel
-from pivma.schemas import (
-    CollectionTemplateRef,
-    CreateProcessRequest,
-    NoFilters,
-    ParticipantRole,
-    PatchSubmissionRequest,
-    ProcessCollectionTemplatePublic,
-    ProcessCollectionTemplateUpdate,
-    ProcessInstanceDetail,
-    ProcessLifecycle,
-    ProcessLifecycleResponse,
-    ProcessListFilters,
-    ProcessListItem,
-    ProcessListResponse,
-    ProcessProgress,
-    ProcessSubmissionResponse,
-    ReplaceSubmissionRequest,
-    SortApplied,
-    SubmissionState,
-    TemplateRef,
-    TimelineEvent,
-    TimelineListResponse,
-    Verdict,
-)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/processes', tags=['Processes'])

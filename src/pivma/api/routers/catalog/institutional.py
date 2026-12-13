@@ -32,14 +32,7 @@ from pivma.core.references import (
     laboratory_ref,
     user_refs,
 )
-from pivma.infra.db.models import (
-    Institution,
-    InstitutionalChange,
-    Laboratory,
-    User,
-    UserInstitutionalAffiliation,
-)
-from pivma.schemas import (
+from pivma.core.schemas.catalog import (
     AffiliationCreate,
     AffiliationDetail,
     AffiliationListResponse,
@@ -56,10 +49,16 @@ from pivma.schemas import (
     LaboratoryListResponse,
     LaboratoryPublic,
     LaboratoryUpdate,
-    NoFilters,
     SelfAffiliationListResponse,
     SelfAffiliationPublic,
-    SortApplied,
+)
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.infra.db.models import (
+    Institution,
+    InstitutionalChange,
+    Laboratory,
+    User,
+    UserInstitutionalAffiliation,
 )
 
 router = APIRouter(prefix='/institutional', tags=['institutional'])

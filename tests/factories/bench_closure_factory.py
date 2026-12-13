@@ -17,11 +17,9 @@ from openpyxl import Workbook
 from sqlalchemy import func, select
 
 from pivma.core import results_service, sample_receipt_service
-from pivma.core.collection_template_service import (
-    active_columns,
-    file_header,
-)
+from pivma.core.collection_template_service import active_columns, file_header
 from pivma.core.sample_disposal_service import DISPOSAL_TERM_VERSION
+from pivma.core.schemas.samples import SampleReceiptCreate
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -33,7 +31,6 @@ from pivma.infra.db.models import (
     SampleReceiptNonconformity,
 )
 from pivma.infra.settings import Settings
-from pivma.schemas import SampleReceiptCreate
 from tests.factories.collection_template_factory import (
     ORIGIN,
     catalog_manager,

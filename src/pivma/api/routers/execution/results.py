@@ -26,15 +26,14 @@ from pivma.core.collection_template_service import (
     XLSX_MEDIA_TYPE,
 )
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.schemas import (
-    NoFilters,
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.execution import (
     ResultRowListResponse,
     ResultsDraftPublic,
     ResultsDraftSubmit,
     ResultsTemplatePublic,
     ResultSubmissionListResponse,
     ResultSubmissionPublic,
-    SortApplied,
 )
 
 router = APIRouter(prefix='/processes', tags=['Results'])

@@ -14,11 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
 from pivma.core.security import create_access_token
-from pivma.infra.db.models import (
-    AuditEvent,
-    SampleReceiptNonconformity,
-    table_registry,
-)
+from pivma.infra.db.base import table_registry
+from pivma.infra.db.models import AuditEvent, SampleReceiptNonconformity
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
 from tests.api.routers.test_participant_concurrency import run_concurrently

@@ -46,6 +46,7 @@ from pivma.core.results_service import (
     stored_artifact,
 )
 from pivma.core.sample_service import SampleValidationError
+from pivma.core.schemas.samples import SampleDisposalSubmit
 from pivma.infra.db.models import (
     ActivityRun,
     Artifact,
@@ -62,7 +63,6 @@ from pivma.infra.storage import (
     attachment_relpath,
     remove_file_best_effort,
 )
-from pivma.schemas import SampleDisposalSubmit
 
 DISPOSAL_KEY = 'sample_disposal'
 MTR_KEY = 'sample_disposal_mtr'

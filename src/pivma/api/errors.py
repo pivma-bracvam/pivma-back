@@ -165,7 +165,9 @@ def install_openapi(app: FastAPI) -> None:
     com parâmetros; aqui essas respostas passam a apontar para
     `ErrorResponse`. O resultado fica em `app.openapi_schema` (gerado uma vez).
     """
-    from pivma.schemas import ErrorResponse  # noqa: PLC0415
+    from pivma.core.schemas.common import (  # noqa: PLC0415
+        ErrorResponse,
+    )
 
     original = app.openapi
 

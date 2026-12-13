@@ -12,6 +12,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pivma.core.schemas.common import (
+    InstitutionRef,
+    LaboratoryRef,
+    TemplateRef,
+    UserRef,
+)
 from pivma.infra.db.models import (
     Institution,
     Laboratory,
@@ -19,7 +25,6 @@ from pivma.infra.db.models import (
     ProcessTemplateVersion,
     User,
 )
-from pivma.schemas import InstitutionRef, LaboratoryRef, TemplateRef, UserRef
 
 
 async def user_refs(

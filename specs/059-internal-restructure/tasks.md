@@ -86,13 +86,13 @@
 
 ### Testes
 
-- [ ] T022 [US2] Teste de metadata em `tests/integration/database/test_models_metadata.py`: `alembic upgrade head` seguido de comparação da metadata com o banco não encontra diferença (equivalente ao `--autogenerate` vazio). **Atenção**: em `aa034d2`, antes desta spec, a comparação já aponta 117 chaves estrangeiras de auditoria (`created_by`, `updated_by`, `deleted_by`) ausentes no banco e 13 tipos de coluna diferentes. A correção está na issue #112. Até lá, o teste compara com essa linha de base, e a divisão dos modelos não pode acrescentar diferença.
+- [X] T022 [US2] Teste de metadata em `tests/integration/database/test_models_metadata.py`: `alembic upgrade head` seguido de comparação da metadata com o banco não encontra diferença (equivalente ao `--autogenerate` vazio). **Atenção**: em `aa034d2`, antes desta spec, a comparação já aponta 117 chaves estrangeiras de auditoria (`created_by`, `updated_by`, `deleted_by`) ausentes no banco e 13 tipos de coluna diferentes. A correção está na issue #112. Até lá, o teste compara com essa linha de base, e a divisão dos modelos não pode acrescentar diferença.
 
 ### Implementação
 
-- [ ] T023 [US2] Dividir `infra/db/models/__init__.py` em `base.py` e nos arquivos de [data-model.md](data-model.md#divisão-dos-modelos); o `__init__` importa todos; atualizar os imports.
-- [ ] T024 [US2] Dividir `schemas.py` em `core/schemas/common.py` e um arquivo por grupo, sem renomear nenhuma classe; atualizar os imports.
-- [ ] T025 [US2] Conferir que nenhum arquivo novo de schema ou modelo passa de 1.500 linhas (SC-005) e registrar o maior na mensagem do commit.
+- [X] T023 [US2] Dividir `infra/db/models/__init__.py` em `base.py` e nos arquivos de [data-model.md](data-model.md#divisão-dos-modelos); o `__init__` importa todos; atualizar os imports.
+- [X] T024 [US2] Dividir `schemas.py` em `core/schemas/common.py` e um arquivo por grupo, sem renomear nenhuma classe; atualizar os imports.
+- [X] T025 [US2] Conferir que nenhum arquivo novo de schema ou modelo passa de 1.500 linhas (SC-005) e registrar o maior na mensagem do commit.
 
 **Checkpoint**: T022 verde; snapshot igual (os nomes de schema não mudaram).
 

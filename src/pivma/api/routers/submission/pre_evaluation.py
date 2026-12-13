@@ -19,12 +19,12 @@ from pivma.core.process_engine import (
     NotFoundError,
     get_current_activity_run,
 )
-from pivma.infra.db.models import EvaluationRun
-from pivma.schemas import (
+from pivma.core.schemas.submission import (
     PreEvaluationResponse,
     ReviewerFeedbackRequest,
     ReviewerFeedbackResponse,
 )
+from pivma.infra.db.models import EvaluationRun
 
 router = APIRouter(prefix='/processes', tags=['AI Pre-Evaluation'])
 admin_router = APIRouter(

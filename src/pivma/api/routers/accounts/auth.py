@@ -25,6 +25,20 @@ from pivma.core.password_reset_service import (
     request_password_reset,
     reset_password,
 )
+from pivma.core.schemas.accounts import (
+    AccessScope,
+    CurrentUserAccess,
+    CurrentUserResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
+    LoginCredentials,
+    LoginResponse,
+    ResetPasswordRequest,
+    SelfUserUpdate,
+    UserIdentity,
+    UserPublic,
+)
+from pivma.core.schemas.common import ProfileRef
 from pivma.core.security import (
     ACCESS_TOKEN_TTL,
     DUMMY_PASSWORD_HASH,
@@ -33,20 +47,6 @@ from pivma.core.security import (
     verify_password,
 )
 from pivma.infra.db.models import Assignment, Laboratory, ProcessInstance, User
-from pivma.schemas import (
-    AccessScope,
-    CurrentUserAccess,
-    CurrentUserResponse,
-    ForgotPasswordRequest,
-    ForgotPasswordResponse,
-    LoginCredentials,
-    LoginResponse,
-    ProfileRef,
-    ResetPasswordRequest,
-    SelfUserUpdate,
-    UserIdentity,
-    UserPublic,
-)
 
 router = APIRouter(prefix='/auth', tags=['auth'])
 

@@ -13,9 +13,8 @@ from pivma.core.process_engine import (
     get_returned_submission_version,
     list_returned_submission_versions,
 )
-from pivma.schemas import (
-    NoFilters,
-    SortApplied,
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.submission import (
     SubmissionVersionListResponse,
     SubmissionVersionResponse,
 )

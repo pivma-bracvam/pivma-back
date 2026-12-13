@@ -47,6 +47,21 @@ from pivma.core.process_engine import (
     utc_now,
 )
 from pivma.core.references import laboratory_refs, user_refs
+from pivma.core.schemas.common import NoFilters, ProcessRef, SortApplied
+from pivma.core.schemas.governance import (
+    ConflictDeclarationCreate,
+    ConflictDeclarationPublic,
+    InviteCreate,
+    InviteCreatedResponse,
+    InviteListResponse,
+    InvitePublic,
+    ParticipantAssignmentCreate,
+    ParticipantAssignmentPublic,
+    ParticipantHistoryItem,
+    ParticipantHistoryListResponse,
+    ParticipantListResponse,
+    RoleAssignmentCompletionResponse,
+)
 from pivma.infra.db.models import (
     Assignment,
     AuditEvent,
@@ -57,23 +72,6 @@ from pivma.infra.db.models import (
 from pivma.infra.notifications import (
     ChannelUnavailableError,
     cancel_pending_notifications,
-)
-from pivma.schemas import (
-    ConflictDeclarationCreate,
-    ConflictDeclarationPublic,
-    InviteCreate,
-    InviteCreatedResponse,
-    InviteListResponse,
-    InvitePublic,
-    NoFilters,
-    ParticipantAssignmentCreate,
-    ParticipantAssignmentPublic,
-    ParticipantHistoryItem,
-    ParticipantHistoryListResponse,
-    ParticipantListResponse,
-    ProcessRef,
-    RoleAssignmentCompletionResponse,
-    SortApplied,
 )
 
 router = APIRouter(prefix='/processes', tags=['Process Participants'])

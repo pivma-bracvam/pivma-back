@@ -5,7 +5,7 @@ from math import ceil
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.schemas import Pagination
+from pivma.core.schemas.common import Pagination
 
 
 def build_pagination(page: int, per_page: int, total: int) -> Pagination:

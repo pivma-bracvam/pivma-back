@@ -12,7 +12,7 @@ from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy.exc import IntegrityError
 
-from pivma.infra.db.models import table_registry
+from pivma.infra.db.base import table_registry
 
 from tests.integration.migrations.test_sample_receipt_migration import (
     _tables,

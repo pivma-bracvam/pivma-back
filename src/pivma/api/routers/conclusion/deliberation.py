@@ -23,14 +23,13 @@ from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.api.routers.conclusion.adhoc_evaluation import pdf_response
 from pivma.core import deliberation_service as svc
 from pivma.core.listing import build_pagination
-from pivma.schemas import (
+from pivma.core.schemas.common import SortApplied, Verdict
+from pivma.core.schemas.conclusion import (
     ConclusionText,
     FinalDeliberationState,
     PublicationUpdate,
     PublicMethodFilters,
     PublicMethodPage,
-    SortApplied,
-    Verdict,
 )
 
 router = APIRouter(prefix='/processes', tags=['Final Deliberation'])

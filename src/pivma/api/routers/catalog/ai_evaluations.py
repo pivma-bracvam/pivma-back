@@ -23,8 +23,7 @@ from pivma.core.process_engine import (
     NotFoundError,
     ValidationError,
 )
-from pivma.infra.db.models import EvaluationVersion, User
-from pivma.schemas import (
+from pivma.core.schemas.catalog import (
     AgreementMetricsResponse,
     AssignmentsResponse,
     CreateEvaluationRequest,
@@ -36,7 +35,6 @@ from pivma.schemas import (
     EvaluationTestResponse,
     EvaluationVersionResponse,
     EvaluationVersionSummary,
-    NoFilters,
     PatchEvaluationVersionRequest,
     PublishResponse,
     ReferenceCreateRequest,
@@ -44,10 +42,11 @@ from pivma.schemas import (
     ReferenceListResponse,
     ReferencePublic,
     ReplaceAssignmentsRequest,
-    SortApplied,
     SuggestCriteriaRequest,
     SuggestCriteriaResponse,
 )
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.infra.db.models import EvaluationVersion, User
 
 router = APIRouter(prefix='/ai-evaluations', tags=['AI Evaluations'])
 templates_router = APIRouter(prefix='/form-templates', tags=['AI Evaluations'])

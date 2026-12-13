@@ -29,11 +29,9 @@ from pivma.api.deps import (
 from pivma.api.errors import DOMAIN_ERRORS, api_error, domain_http_error
 from pivma.core import sample_service as svc
 from pivma.core.listing import build_pagination
-from pivma.infra import pubchem
-from pivma.infra.storage import attachment_abspath, remove_file_best_effort
-from pivma.schemas import (
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.samples import (
     BlindVial,
-    NoFilters,
     SampleCompletionResponse,
     SampleLabelListResponse,
     SampleLookupResponse,
@@ -41,8 +39,9 @@ from pivma.schemas import (
     SampleSubstanceCreate,
     SampleSubstanceList,
     SampleSubstanceUpdate,
-    SortApplied,
 )
+from pivma.infra import pubchem
+from pivma.infra.storage import attachment_abspath, remove_file_best_effort
 
 router = APIRouter(prefix='/processes', tags=['Samples'])
 

@@ -11,7 +11,7 @@ from fastapi import APIRouter
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
 from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import structure_approval_service as svc
-from pivma.schemas import (
+from pivma.core.schemas.governance import (
     StructureApprovalPanel,
     StructureDecisionRequest,
     StructureDecisionResponse,

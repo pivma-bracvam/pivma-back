@@ -22,7 +22,7 @@ os.environ.setdefault('AI_PROVIDER', 'fake')
 
 from pivma.app import app
 from pivma.core.security import create_access_token
-from pivma.infra.db.models import table_registry
+from pivma.infra.db.base import table_registry
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
 from tests.factories.user_factory import UserFactory

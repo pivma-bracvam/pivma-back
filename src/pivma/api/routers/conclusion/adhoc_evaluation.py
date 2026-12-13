@@ -23,7 +23,8 @@ from pivma.api.deps import (
 from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import adhoc_evaluation_service as svc
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.schemas import (
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.conclusion import (
     AdhocDatasetPage,
     AdhocEvaluationStatePublic,
     AdhocEvaluatorProgressPage,
@@ -33,8 +34,6 @@ from pivma.schemas import (
     AdhocOpinionPublic,
     AdhocOpinionUpdate,
     AdhocStructurePublic,
-    NoFilters,
-    SortApplied,
 )
 
 router = APIRouter(prefix='/processes', tags=['Adhoc Evaluation'])

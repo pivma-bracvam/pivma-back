@@ -22,14 +22,13 @@ from pivma.api.deps import (
 from pivma.api.errors import DOMAIN_ERRORS, domain_http_error
 from pivma.core import sample_disposal_service as svc
 from pivma.core.listing import build_pagination, paginate_items
-from pivma.schemas import (
+from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.samples import (
     DisposalAttachment,
     DisposalInventory,
-    NoFilters,
     SampleDisposalListResponse,
     SampleDisposalPublic,
     SampleDisposalSubmit,
-    SortApplied,
 )
 
 router = APIRouter(prefix='/processes', tags=['Sample Disposal'])
