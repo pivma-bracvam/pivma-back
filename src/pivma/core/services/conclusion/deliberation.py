@@ -23,8 +23,6 @@ from pivma.core.access.authorization import user_cargos
 from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
 from pivma.core.listing import paginate_query
 from pivma.core.process_engine import (
-    STATUS_CANCELLED,
-    STATUS_CLOSED,
     ensure_process_mutable,
     require_activity_access,
 )
@@ -45,14 +43,13 @@ from pivma.core.services.processes.attachments import (
     Upload,
     validate_extension,
 )
-from pivma.core.workflow import laboratory
+from pivma.core.workflow import engine
 from pivma.core.workflow.engine import complete_run, lock_process, utc_now
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
     FinalDeliberation,
-    Phase,
     ProcessInstance,
     User,
 )
@@ -248,7 +245,13 @@ async def _conclude(  # noqa: PLR0913, PLR0917
     deliberation.set_creation_audit(user_id)
     session.add(deliberation)
     await complete_run(session, run, act, actor_id=user_id)
-    await _close_process(session, process, user_id)
+    await engine.close_process(
+        session,
+        process,
+        closure=engine.Closure.DELIBERATED,
+        reason=CLOSURE_REASON,
+        actor_id=user_id,
+    )
     session.add(
         _event(
             process.id,
@@ -260,46 +263,6 @@ async def _conclude(  # noqa: PLR0913, PLR0917
     )
     await session.flush()
     await _notify(session, settings, process, deliberation)
-
-
-async def _close_process(
-    session: AsyncSession, process: ProcessInstance, user_id: UUID
-) -> None:
-    """Conclui as fases e encerra o processo.
-
-    Pode sobrar aberta a resolução de um problema de recebimento de
-    laboratório dispensado: ela é cancelada.
-    """
-    open_runs = await session.execute(
-        select(ActivityRun, ActivityInstance)
-        .join(
-            ActivityInstance,
-            ActivityInstance.id == ActivityRun.activity_instance_id,
-        )
-        .where(
-            ActivityInstance.process_instance_id == process.id,
-            ActivityRun.status == 'IN_PROGRESS',
-            ActivityRun.deleted_at.is_(None),
-        )
-    )
-    for run, act in open_runs.all():
-        await laboratory.close_open_run(
-            session, run, STATUS_CANCELLED, user_id
-        )
-        act.status = STATUS_CANCELLED
-        act.set_update_audit(user_id)
-    for phase in await session.scalars(
-        select(Phase).where(
-            Phase.process_instance_id == process.id,
-            Phase.deleted_at.is_(None),
-        )
-    ):
-        phase.status = 'COMPLETED'
-        phase.set_update_audit(user_id)
-    process.status = STATUS_CLOSED
-    process.closed_at = utc_now()
-    process.closure_reason = CLOSURE_REASON
-    process.set_update_audit(user_id)
 
 
 async def _notify(

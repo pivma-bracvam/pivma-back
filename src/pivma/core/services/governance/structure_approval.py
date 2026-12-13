@@ -32,9 +32,11 @@ from pivma.core.workflow import laboratory
 from pivma.core.workflow.definition import SAMPLE_DEFINITION_ACTIVITY_TYPE
 from pivma.core.workflow.engine import (
     advance_from,
+    block_activity,
+    complete_phase,
     complete_run,
     lock_process,
-    open_activity,
+    reopen_activity,
 )
 from pivma.infra.db.models import (
     ActivityDependency,
@@ -480,9 +482,7 @@ async def _approve(
     user_id: UUID,
 ) -> None:
     """Fecha a fase 2 e abre a Etapa 3 (FR-010)."""
-    phase = await session.get(Phase, act.phase_id)
-    phase.status = 'COMPLETED'
-    phase.set_update_audit(user_id)
+    await complete_phase(session, act, actor_id=user_id)
     await advance_from(session, process, act, actor_id=user_id)
 
 
@@ -495,9 +495,7 @@ async def _reject(  # noqa: PLR0913, PLR0917
     user_id: UUID,
 ) -> list[dict[str, Any]]:
     """Bloqueia a homologação e reabre cada ponto reprovado (R4)."""
-    act.status = 'BLOCKED'
-    act.blocked_reason = REJECTED_REASON
-    act.set_update_audit(user_id)
+    block_activity(act, reason=REJECTED_REASON, actor_id=user_id)
 
     by_key = {p.key: p for p in points}
     templates = await _template_activities(session, process_id)
@@ -505,7 +503,7 @@ async def _reject(  # noqa: PLR0913, PLR0917
     reopened = []
     for item in rejected_points:
         point = by_key[item['activity_key']]
-        run = await open_activity(
+        run = await reopen_activity(
             session,
             point,
             reason=item['reason'],
@@ -587,7 +585,14 @@ async def execute_structure_decision(  # noqa: PLR0913, PLR0917
     )
     decision.set_creation_audit(user_id)
     session.add(decision)
-    await complete_run(session, run, act, actor_id=user_id)
+    # Reprovada, a homologação vai de em andamento a bloqueada (R4).
+    await complete_run(
+        session,
+        run,
+        act,
+        actor_id=user_id,
+        complete_activity=outcome != 'REJECTED',
+    )
     process.set_update_audit(user_id)
 
     context = {'decision_id': str(decision.id), 'justification': justification}

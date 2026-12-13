@@ -42,8 +42,6 @@ from pivma.core.services.notifications.preferences import (
 from pivma.core.workflow import engine
 from pivma.core.workflow.definition import (
     PER_LABORATORY,
-    compute_activity_due_date,
-    template_activity_data,
 )
 from pivma.core.workflow.engine import (
     advance_from,
@@ -69,7 +67,6 @@ from pivma.infra.db.models import (
     FormInstance,
     FormTemplate,
     FormValue,
-    Phase,
     ProcessCodeSequence,
     ProcessInstance,
     ProcessTemplate,
@@ -2046,80 +2043,27 @@ async def _open_new_submission_run(
     """Abre nova execução da submissão para o proponente ajustar.
 
     Reutilizado pela diligência de triagem e pelo retorno automático da
-    pré-avaliação por IA. Copia os valores da execução anterior e cria a
-    tarefa do proponente. Não altera o estado da triagem nem do processo.
+    pré-avaliação por IA. O handler da submissão copia os valores da
+    execução anterior. Não altera o estado da triagem nem do processo.
     """
     await ensure_process_mutable(session, process_id)
-    (
-        sub_act,
-        prev_sub_run,
-        prev_sub_form,
-        form_tmpl,
-        _,
-    ) = await get_current_form_instance(
-        session, process_id, 'proposal_submission'
-    )
-
-    next_run_number = prev_sub_run.run_number + 1
-
-    new_sub_run = ActivityRun(
-        activity_instance_id=sub_act.id,
-        run_number=next_run_number,
-        status='IN_PROGRESS',
-        execution_reason=reason,
-    )
-    new_sub_run.set_creation_audit(user_id)
-    session.add(new_sub_run)
-    await session.flush()
-
-    new_form_inst = FormInstance(
-        form_template_id=form_tmpl.id,
-        activity_run_id=new_sub_run.id,
-        is_submitted=False,
-    )
-    new_form_inst.set_creation_audit(user_id)
-    session.add(new_form_inst)
-    await session.flush()
-
-    prev_vals_stmt = select(FormValue).where(
-        FormValue.form_instance_id == prev_sub_form.id,
-        FormValue.deleted_at.is_(None),
-    )
-    for pv in (await session.execute(prev_vals_stmt)).scalars().all():
-        nv = FormValue(
-            form_instance_id=new_form_inst.id,
-            form_field_id=pv.form_field_id,
-            text_value=pv.text_value,
-            numeric_value=pv.numeric_value,
-            boolean_value=pv.boolean_value,
-            date_value=pv.date_value,
-            json_value=pv.json_value,
-            file_attachment_id=pv.file_attachment_id,
+    sub_act = await session.scalar(
+        select(ActivityInstance).where(
+            ActivityInstance.process_instance_id == process_id,
+            ActivityInstance.key == 'proposal_submission',
+            ActivityInstance.deleted_at.is_(None),
         )
-        nv.set_creation_audit(user_id)
-        session.add(nv)
-
-    submission_a_data = await template_activity_data(
-        session, process_id, 'proposal_submission'
     )
-    prop_task = Task(
-        activity_run_id=new_sub_run.id,
-        title=task_title,
-        assigned_role='proponent',
-        status='READY',
-        due_date=compute_activity_due_date(
-            run_started_at=new_sub_run.started_at,
-            sla_hours=submission_a_data.get('sla_hours'),
-        ),
+    if sub_act is None:
+        raise NotFoundError('Atividade de submissão não encontrada.')
+    run = await engine.reopen_activity(
+        session,
+        sub_act,
+        reason=reason,
+        actor_id=user_id,
+        task_title=task_title,
     )
-    prop_task.set_creation_audit(user_id)
-    session.add(prop_task)
-    await alerts.alert_task_opened(session, prop_task, user_id)
-
-    sub_act.status = 'IN_PROGRESS'
-    sub_act.set_update_audit(user_id)
-
-    return next_run_number
+    return run.run_number
 
 
 async def _latest_submission_run_number(
@@ -2217,45 +2161,21 @@ async def open_return_review(
     )
     if act is None:
         raise NotFoundError('Atividade de revisão do retorno não encontrada.')
-    last_run = await session.scalar(
-        select(func.max(ActivityRun.run_number)).where(
-            ActivityRun.activity_instance_id == act.id,
-            ActivityRun.deleted_at.is_(None),
-        )
-    )
-    run = ActivityRun(
-        activity_instance_id=act.id,
-        run_number=(last_run or 0) + 1,
-        status='IN_PROGRESS',
-        execution_reason=source,
-    )
-    run.set_creation_audit(user_id)
-    session.add(run)
-    await session.flush()
-
-    a_data = await template_activity_data(
-        session, process_id, RETURN_REVIEW_KEY
-    )
-    task = Task(
-        activity_run_id=run.id,
-        title='Revisar o retorno da submissão',
-        assigned_role='proponent',
-        status='READY',
-        due_date=compute_activity_due_date(
-            run_started_at=run.started_at,
-            sla_hours=a_data.get('sla_hours'),
-        ),
-    )
-    task.set_creation_audit(user_id)
-    session.add(task)
-    # Sem autor: os destinatários são proponentes, e a IA grava o proponente
-    # como autor de auditoria (Spec 047, research R5).
+    # Sem autor no alerta: os destinatários são proponentes, e a IA grava o
+    # proponente como autor de auditoria (Spec 047, research R5).
     emails, wants = await _return_email_recipients(session, process_id)
-    await alerts.alert_task_opened(session, task, None, wants=wants)
-
-    act.status = 'IN_PROGRESS'
-    act.blocked_reason = None
-    act.set_update_audit(user_id)
+    run = await engine.open_activity(
+        session,
+        act,
+        reason=source,
+        actor_id=user_id,
+        task_title='Revisar o retorno da submissão',
+        automatic=True,
+        recipients_filter=wants,
+    )
+    task = await session.scalar(
+        select(Task).where(Task.activity_run_id == run.id)
+    )
     session.add(
         AuditEvent(
             process_instance_id=process_id,
@@ -2297,7 +2217,6 @@ async def cancel_open_return_review(
                 ActivityRun.execution_reason == RETURN_SOURCE_AI,
                 ActivityRun.deleted_at.is_(None),
             )
-            .options(selectinload(ActivityRun.tasks))
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -2305,12 +2224,7 @@ async def cancel_open_return_review(
     if not runs:
         return False
     for run in runs:
-        run.status = STATUS_CANCELLED
-        run.set_update_audit(user_id)
-        for task in run.tasks:
-            if task.status not in {'COMPLETED', STATUS_CANCELLED}:
-                task.status = STATUS_CANCELLED
-                task.set_update_audit(user_id)
+        await engine.cancel_run(session, run, act, actor_id=user_id)
         await cancel_pending_notifications(
             session,
             subject=(RETURN_REVIEW_KEY, run.id),
@@ -2329,9 +2243,6 @@ async def cancel_open_return_review(
                 },
             )
         )
-    act.status = 'BLOCKED'
-    act.blocked_reason = 'Sem retorno pendente.'
-    act.set_update_audit(user_id)
     return True
 
 
@@ -2350,9 +2261,11 @@ async def _handle_needs_revision(
         user_id=ctx.user_id,
     )
 
-    ctx.triage_act.status = 'BLOCKED'
-    ctx.triage_act.blocked_reason = 'Aguardando o retorno do proponente.'
-    ctx.triage_act.set_update_audit(ctx.user_id)
+    engine.block_activity(
+        ctx.triage_act,
+        reason='Aguardando o retorno do proponente.',
+        actor_id=ctx.user_id,
+    )
 
     ctx.process.set_update_audit(ctx.user_id)
 
@@ -2374,11 +2287,7 @@ async def _handle_needs_revision(
 async def _handle_approved_decision(
     session: AsyncSession, ctx: TriageContext
 ) -> None:
-    phase_stmt = select(Phase).where(Phase.id == ctx.triage_act.phase_id)
-    phase = (await session.execute(phase_stmt)).scalar_one_or_none()
-    if phase:
-        phase.status = 'COMPLETED'
-        phase.set_update_audit(ctx.user_id)
+    await engine.complete_phase(session, ctx.triage_act, actor_id=ctx.user_id)
 
     ctx.process.set_update_audit(ctx.user_id)
 
@@ -2401,10 +2310,13 @@ async def _handle_approved_decision(
 async def _handle_rejected_decision(
     session: AsyncSession, ctx: TriageContext
 ) -> None:
-    ctx.process.status = STATUS_CLOSED
-    ctx.process.closed_at = utc_now()
-    ctx.process.closure_reason = f'Rejeitado na triagem: {ctx.justification}'
-    ctx.process.set_update_audit(ctx.user_id)
+    await engine.close_process(
+        session,
+        ctx.process,
+        closure=engine.Closure.TRIAGE_REJECTED,
+        reason=f'Rejeitado na triagem: {ctx.justification}',
+        actor_id=ctx.user_id,
+    )
 
     session.add(
         AuditEvent(
@@ -2469,7 +2381,14 @@ async def execute_triage_decision(
     decision.set_creation_audit(user_id)
     session.add(decision)
 
-    await complete_run(session, triage_run, triage_act, actor_id=user_id)
+    # O pedido de revisão bloqueia a triagem em vez de concluí-la (R5).
+    await complete_run(
+        session,
+        triage_run,
+        triage_act,
+        actor_id=user_id,
+        complete_activity=outcome != 'NEEDS_REVISION',
+    )
 
     ctx = TriageContext(
         process=process,

@@ -8,9 +8,11 @@ app e nos testes (Spec 059, research R2 e Clarifications).
 
 from uuid import UUID
 
+from sqlalchemy import ColumnElement
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.services.notifications import alerts
+from pivma.core.services.submission.submission import SubmissionHandler
 from pivma.core.workflow import handlers
 from pivma.core.workflow.handlers import FormHandler
 from pivma.infra.db.models import Task
@@ -18,9 +20,16 @@ from pivma.infra.db.models import Task
 
 class AlertNotifier:
     async def task_opened(  # noqa: PLR6301
-        self, session: AsyncSession, task: Task, actor_id: UUID | None
+        self,
+        session: AsyncSession,
+        task: Task,
+        actor_id: UUID | None,
+        *,
+        recipients_filter: ColumnElement[bool] | None = None,
     ) -> None:
-        await alerts.alert_task_opened(session, task, actor_id)
+        await alerts.alert_task_opened(
+            session, task, actor_id, wants=recipients_filter
+        )
 
 
 # Os tipos sem comportamento próprio na abertura usam o handler de
@@ -29,7 +38,7 @@ class AlertNotifier:
 # problemas no recebimento (Spec 040) só abrem por evento.
 ACTIVITY_HANDLERS: dict[str, handlers.ActivityHandler] = {
     'form': FormHandler(),
-    'submission': FormHandler(),
+    'submission': SubmissionHandler(),
     'triage': FormHandler(),
     'return_review': FormHandler(
         initial_blocked_reason='Sem retorno pendente.'

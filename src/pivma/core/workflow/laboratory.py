@@ -399,26 +399,6 @@ async def unblock_laboratory(
         await refresh_activity(session, process, dependent, actor_id)
 
 
-async def close_open_run(
-    session: AsyncSession, run: ActivityRun, status: str, actor_id: UUID
-) -> None:
-    """Encerra a execução e cancela as tarefas abertas, sem tocar dados."""
-    now = engine.utc_now()
-    transition(run, status)
-    run.completed_at = run.completed_at or now
-    run.set_update_audit(actor_id)
-    for task in await session.scalars(
-        select(Task).where(
-            Task.activity_run_id == run.id,
-            Task.deleted_at.is_(None),
-            Task.status == TaskStatus.READY,
-        )
-    ):
-        transition(task, TaskStatus.CANCELLED)
-        task.completed_at = now
-        task.set_update_audit(actor_id)
-
-
 async def reblock_dependents(  # noqa: PLR0913, PLR0917
     session: AsyncSession,
     process: ProcessInstance,
@@ -451,7 +431,7 @@ async def reblock_dependents(  # noqa: PLR0913, PLR0917
                     RunStatus.COMPLETED,
                 }:
                     continue
-                await close_open_run(
+                await engine.close_run(
                     session,
                     run,
                     RunStatus.SUPERSEDED
@@ -484,7 +464,7 @@ async def reblock_dependents(  # noqa: PLR0913, PLR0917
                     ActivityRun.status == RunStatus.IN_PROGRESS,
                 )
             ):
-                await close_open_run(
+                await engine.close_run(
                     session, run, RunStatus.CANCELLED, actor_id
                 )
             if dependent.key not in reblocked:

@@ -29,7 +29,7 @@ from pivma.core.process_engine import (  # noqa: PLC2701
     open_return_review,
 )
 from pivma.core.services.notifications import alerts
-from pivma.core.workflow.engine import advance_from
+from pivma.core.workflow.engine import advance_from, cancel_run
 from pivma.infra.ai.consolidation import EvaluatedCriterion, consolidate
 from pivma.infra.ai.pipeline import (
     PipelineCriterion,
@@ -956,6 +956,11 @@ async def _ensure_process_open(
 async def _close_open_submission_run(
     session: AsyncSession, process_id: UUID, user_id: UUID
 ) -> None:
+    """Cancela a execução aberta da submissão (revisão direta, R4).
+
+    Sem a execução aberta, a submissão volta a concluída, e a triagem abre
+    pelo grafo de dependências em `advance_from`.
+    """
     from pivma.infra.db.models import ActivityRun  # noqa: PLC0415
 
     open_run = await session.scalar(
@@ -974,18 +979,8 @@ async def _close_open_submission_run(
         .limit(1)
     )
     if open_run is not None:
-        open_run.status = 'CANCELLED'
-        open_run.set_update_audit(user_id)
-
-        # A revisão direta (Issue #22) força a submissão a ser tratada como
-        # satisfeita mesmo com uma rodada aberta cancelada — sem isto, o
-        # motor genérico de dependências (`_advance_dependent_activities`)
-        # nunca destravaria a triagem, porque `proposal_submission`
-        # continuaria `IN_PROGRESS`.
         submission_act = await _submission_activity(session, process_id)
-        if submission_act is not None:
-            submission_act.status = 'COMPLETED'
-            submission_act.set_update_audit(user_id)
+        await cancel_run(session, open_run, submission_act, actor_id=user_id)
 
 
 def _audit(

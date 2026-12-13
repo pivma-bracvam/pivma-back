@@ -171,16 +171,16 @@
 
 ### Testes
 
-- [ ] T052 [US3] Confirmar que `tests/api/routers/test_direct_review.py` e as jornadas `test_return_review_via_ai.py`, `test_return_review_via_triage.py` e `test_structure_approval_journey.py` passam sem mudança depois de cada migração abaixo.
+- [X] T052 [US3] Confirmar que `tests/api/routers/test_direct_review.py` e as jornadas `test_return_review_via_ai.py`, `test_return_review_via_triage.py` e `test_structure_approval_journey.py` passam sem mudança depois de cada migração abaixo.
 - [ ] T053 [US5] Verificar localmente, sem commit, que `poe lint` falha com uma violação de cada contrato (import de `core` em `infra`, de `core.services` em `core.workflow`, nome privado de outro módulo) e registrar a saída na mensagem do commit.
 
 ### Implementação
 
-- [ ] T054 [US3] Revisão direta pela API do workflow: `cancel_run` + `advance_from` (research R4), sem escrever status em `core/services/submission/pre_evaluation.py`.
-- [ ] T055 [US3] Triagem `NEEDS_REVISION` e fim da revisão do retorno com `complete_run(advance=False)` + `block_activity` (research R5).
-- [ ] T056 [US3] Reprovação da homologação com `block_activity` e `reopen_activity` em `core/services/governance/structure_approval.py`.
-- [ ] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`, cada um com o seu `outcome`. T039a a T039c passam sem mudança.
-- [ ] T058 [US3] Abertura da resolução de recebimento com `open_activity` em `core/services/samples/receipt.py`.
+- [X] T054 [US3] Revisão direta pela API do workflow: `cancel_run` + `advance_from` (research R4), sem escrever status em `core/services/submission/pre_evaluation.py`.
+- [X] T055 [US3] Triagem `NEEDS_REVISION` e fim da revisão do retorno com `complete_run(advance=False)` + `block_activity` (research R5).
+- [X] T056 [US3] Reprovação da homologação com `block_activity` e `reopen_activity` em `core/services/governance/structure_approval.py`.
+- [X] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`, cada um com o seu `outcome`. T039a a T039c passam sem mudança.
+- [X] T058 [US3] Abertura da resolução de recebimento com `open_activity` em `core/services/samples/receipt.py`.
 - [ ] T059 [US3] Distribuir o restante de `process_engine.py` conforme o [plano](plan.md#desmonte-de-coreprocess_enginepy) e apagar o arquivo.
 - [ ] T060 [US5] Remover os `noqa: PLC2701` restantes trocando cada import privado por uma função pública; ligar `PLC2701` sem exceção e o `import-linter` em modo bloqueante no `poe lint`, sem os parênteses das camadas opcionais; no workflow do CI, instalar o projeto (tirar `--no-root`) para o `import-linter` achar o pacote `pivma`.
 - [ ] T061 [US2] Esvaziar a lista de pacotes não migrados em `tests/unit/test_project_structure.py` e adicionar o limite de 1.500 linhas por arquivo (SC-005).

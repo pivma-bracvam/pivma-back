@@ -69,16 +69,18 @@ Estado inicial: `IN_PROGRESS`, ou `BLOCKED` para execução por laboratório que
 | Função | Faz | Substitui |
 |---|---|---|
 | `instantiate(session, process, payload, actor_id)` | cria fases, atividades e dependências; abre as sem dependência | parte de `instantiate_process`, `_create_phases_and_activities`, `_init_first_activity` |
-| `open_activity(session, act, *, reason, actor_id, task_title=None)` | `BLOCKED` → `IN_PROGRESS`, nova execução com `run_number` seguinte, tarefa e alerta; chama `handler.on_open` | `_activate_activity`, `_init_first_activity`, `_open_new_submission_run`, `open_return_review` (parte), `_open_resolution_run` |
-| `complete_run(session, run, *, actor_id, advance=True)` | conclui execução e tarefas; se `advance` e `handler.should_advance`, conclui a atividade e libera os dependentes | `_complete_activity_run` + `_advance_dependent_activities` |
-| `advance_from(session, act, *, actor_id)` | libera os dependentes de uma atividade já concluída | chamadas soltas de `_advance_dependent_activities` |
-| `block_activity(session, act, *, reason, actor_id)` | `IN_PROGRESS` → `BLOCKED` | escritas diretas em triagem, retorno e homologação |
-| `reopen_activity(session, act, *, reason, actor_id)` | `COMPLETED` → `IN_PROGRESS` com execução nova | reabertura de pontos na homologação |
-| `cancel_run(session, run, *, actor_id)` | cancela a execução e as tarefas; a atividade volta ao status da última execução não cancelada | revisão direta (research R4), `_close_open_run` |
+| `open_activity(session, act, *, reason, actor_id, task_title=None, automatic=False, a_data=None, recipients_filter=None)` | `BLOCKED` ou `COMPLETED` → `IN_PROGRESS`, nova execução com `run_number` seguinte, tarefa e alerta; chama `handler.on_open`. `recipients_filter` restringe os destinatários do alerta | `_activate_activity`, `_init_first_activity`, `open_return_review` (parte), `_open_resolution_run` |
+| `complete_run(session, run, act, *, actor_id, complete_activity=True)` | conclui a execução e as tarefas `READY`; com `complete_activity`, conclui a atividade. Não libera os dependentes | `_complete_activity_run` |
+| `advance_from(session, process, act, *, actor_id, task_titles=None, automatic=False)` | libera os dependentes de uma atividade já concluída | `_advance_dependent_activities` |
+| `block_activity(act, *, reason, actor_id)` | `IN_PROGRESS` → `BLOCKED`, sem consulta ao banco | escritas diretas em triagem, retorno e homologação |
+| `reopen_activity(session, act, *, reason, actor_id, a_data=None, task_title=None)` | exige `COMPLETED`; abre com `open_activity` | reabertura de pontos na homologação, `_open_new_submission_run` |
+| `complete_phase(session, act, *, actor_id)` | conclui a fase da atividade | triagem e homologação aprovadas |
+| `close_run(session, run, status, actor_id)` | encerra a execução no status dado e cancela as tarefas `READY` | `laboratory.close_open_run` |
+| `cancel_run(session, run, act, *, actor_id)` | cancela a execução e as tarefas `READY`. Sem outra execução aberta, a atividade aberta por evento volta a `BLOCKED` com o `initial_blocked_reason` do handler, e as demais vão a `COMPLETED` se já tiveram execução concluída | revisão direta (research R4), cancelamento do retorno da IA |
 | `cancel_open_work(session, process, *, actor_id)` | cancela fases, atividades, execuções e tarefas não finais | `_cancel_pending_children` |
-| `close_process(session, process, *, reason, actor_id, outcome)` | fecha o processo e aplica às fases e atividades o resultado de hoje para cada encerramento (tabela abaixo) | `deliberation_service._close_process`, `_handle_rejected_decision` (parte), desistência em `decide_return_review` |
+| `close_process(session, process, *, closure, reason, actor_id)` | fecha o processo e aplica às fases e atividades o efeito de cada encerramento (tabela abaixo); na desistência, devolve as contagens de `cancel_open_work` | `deliberation_service._close_process`, `_handle_rejected_decision` (parte), desistência em `decide_return_review` |
 
-`outcome` preserva o que cada encerramento faz hoje (Clarifications):
+`closure` (`Closure.TRIAGE_REJECTED`, `WITHDRAWN`, `DELIBERATED`) preserva o que cada encerramento faz hoje (Clarifications):
 
 | Encerramento | Fases | Atividades |
 |---|---|---|
@@ -102,10 +104,12 @@ class ActivityHandler(Protocol):
 
 
 class WorkflowNotifier(Protocol):
-    async def task_opened(self, session, task, actor_id) -> None: ...
+    async def task_opened(
+        self, session, task, actor_id, *, recipients_filter=None
+    ) -> None: ...
 ```
 
-`FormHandler`, no mesmo módulo, cria o `FormInstance` quando a atividade declara `form_template_key`, que é o que o motor fazia para todo tipo. `core/services/__init__.py` monta `ACTIVITY_HANDLERS` com os 14 tipos abaixo, todos com `FormHandler`, e `NOTIFIER`, que chama `alerts.alert_task_opened`. Quando um tipo precisar de comportamento próprio na abertura, o serviço do grupo declara o handler dele e o mapa passa a apontar para lá.
+`FormHandler`, no mesmo módulo, cria o `FormInstance` quando a atividade declara `form_template_key`, que é o que o motor fazia para todo tipo; `FormHandler.create_form` expõe esse passo. `core/services/__init__.py` monta `ACTIVITY_HANDLERS` com os 14 tipos abaixo e `NOTIFIER`, que chama `alerts.alert_task_opened`. Todos usam `FormHandler`, menos `submission`: o `SubmissionHandler` de `core/services/submission/submission.py` cria o formulário e copia os valores da execução anterior. Quando um tipo precisar de comportamento próprio na abertura, o serviço do grupo declara o handler dele e o mapa passa a apontar para lá.
 
 | `activity_type` | Abre por |
 |---|---|
@@ -119,7 +123,7 @@ class WorkflowNotifier(Protocol):
 
 `EVENT_OPENED_ACTIVITY_TYPES` saiu do motor: `handlers.opened_by_event(activity_type)` responde pelo `initial_blocked_reason` do handler.
 
-`should_advance` ainda não existe. A espera pela pré-avaliação por IA continua no envio da submissão, que só chama `advance_from` quando não há avaliação associada. Até a etapa 7, `complete_run(session, run, act, *, actor_id)` conclui execução, atividade e tarefas, e quem avança chama `advance_from(session, process, act, *, actor_id, task_titles=None, automatic=False)`.
+`should_advance` ainda não existe. A espera pela pré-avaliação por IA continua no envio da submissão, que só chama `advance_from` quando não há avaliação associada. Ele entra com T059, quando o envio da submissão sair do envio genérico de formulário.
 
 ## Migrações
 

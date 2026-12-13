@@ -60,11 +60,7 @@ from pivma.core.services.samples.definition import (
     unique_code,
     vial_spec,
 )
-from pivma.core.workflow import laboratory
-from pivma.core.workflow.definition import (
-    compute_activity_due_date,
-    template_activity_data,
-)
+from pivma.core.workflow import engine, laboratory
 from pivma.core.workflow.engine import complete_run, lock_process, utc_now
 from pivma.infra.db.models import (
     ActivityInstance,
@@ -79,7 +75,6 @@ from pivma.infra.db.models import (
     SampleReceipt,
     SampleReceiptNonconformity,
     StudySubstance,
-    Task,
     User,
 )
 from pivma.infra.notifications import enqueue_notification
@@ -670,40 +665,13 @@ async def _open_resolution_run(
     )
     if run is not None:
         return run
-    last = await session.scalar(
-        select(func.max(ActivityRun.run_number)).where(
-            ActivityRun.activity_instance_id == act.id
-        )
+    run = await engine.open_activity(
+        session,
+        act,
+        reason='Problema registrado no recebimento de amostras.',
+        actor_id=user_id,
+        recipients_filter=wants,
     )
-    run = ActivityRun(
-        activity_instance_id=act.id,
-        run_number=(last or 0) + 1,
-        status='IN_PROGRESS',
-        execution_reason='Problema registrado no recebimento de amostras.',
-    )
-    run.set_creation_audit(user_id)
-    session.add(run)
-    await session.flush()
-    a_data = await template_activity_data(session, process.id, act.key)
-    task = Task(
-        activity_run_id=run.id,
-        title=act.name,
-        assigned_role=SAMPLE_SELECTION_GROUP,
-        status='READY',
-        due_date=compute_activity_due_date(
-            run_started_at=run.started_at, sla_hours=a_data.get('sla_hours')
-        ),
-    )
-    task.set_creation_audit(user_id)
-    session.add(task)
-    await alerts.alert_task_opened(session, task, user_id, wants=wants)
-    act.status = 'IN_PROGRESS'
-    act.blocked_reason = None
-    act.set_update_audit(user_id)
-    phase = await session.get(Phase, act.phase_id)
-    if phase is not None and phase.status == 'NOT_STARTED':
-        phase.status = 'IN_PROGRESS'
-        phase.set_update_audit(user_id)
     session.add(
         AuditEvent(
             process_instance_id=process.id,

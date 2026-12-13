@@ -27,7 +27,7 @@ from pivma.core.process_engine import (  # noqa: PLC2701
 )
 from pivma.core.services.notifications import alerts
 from pivma.core.services.submission import pre_evaluation
-from pivma.core.workflow.engine import cancel_open_work, utc_now
+from pivma.core.workflow import engine
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -137,23 +137,6 @@ async def get_open_return_review(
     }
 
 
-def _complete_review_run(
-    act: ActivityInstance, run: ActivityRun, user_id: UUID
-) -> None:
-    now = utc_now()
-    run.status = 'COMPLETED'
-    run.completed_at = now
-    run.set_update_audit(user_id)
-    for task in run.tasks:
-        if task.status not in {'COMPLETED', 'CANCELLED'}:
-            task.status = 'COMPLETED'
-            task.completed_at = now
-            task.set_update_audit(user_id)
-    act.status = 'BLOCKED'
-    act.blocked_reason = 'Sem retorno pendente.'
-    act.set_update_audit(user_id)
-
-
 async def decide_return_review(
     session: AsyncSession,
     process_id: UUID,
@@ -174,7 +157,12 @@ async def decide_return_review(
             f'Escolha {choice!r} não se aplica a um retorno de {source}.'
         )
 
-    _complete_review_run(act, run, user_id)
+    await engine.complete_run(
+        session, run, act, actor_id=user_id, complete_activity=False
+    )
+    engine.block_activity(
+        act, reason='Sem retorno pendente.', actor_id=user_id
+    )
     session.add(
         AuditEvent(
             process_instance_id=process_id,
@@ -208,14 +196,16 @@ async def decide_return_review(
             await session.rollback()
             raise
     else:
-        process.status = STATUS_CLOSED
-        process.closed_at = utc_now()
-        process.closure_reason = (
-            'Desistência do proponente na revisão do retorno'
-            + (f': {justification}' if justification else '.')
+        counts = await engine.close_process(
+            session,
+            process,
+            closure=engine.Closure.WITHDRAWN,
+            reason=(
+                'Desistência do proponente na revisão do retorno'
+                + (f': {justification}' if justification else '.')
+            ),
+            actor_id=user_id,
         )
-        process.set_update_audit(user_id)
-        counts = await cancel_open_work(session, process, actor_id=user_id)
         session.add(
             AuditEvent(
                 process_instance_id=process_id,

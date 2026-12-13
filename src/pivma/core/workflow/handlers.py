@@ -40,9 +40,18 @@ class ActivityHandler(Protocol):
 
 class WorkflowNotifier(Protocol):
     async def task_opened(
-        self, session: AsyncSession, task: Task, actor_id: UUID | None
+        self,
+        session: AsyncSession,
+        task: Task,
+        actor_id: UUID | None,
+        *,
+        recipients_filter: Any = None,
     ) -> None:
-        """Avisa quem pode agir na tarefa recém-aberta."""
+        """Avisa quem pode agir na tarefa recém-aberta.
+
+        `recipients_filter` vem de quem abriu a atividade e restringe os
+        destinatários; o workflow não o lê.
+        """
 
 
 class FormHandler:
@@ -51,7 +60,7 @@ class FormHandler:
     def __init__(self, initial_blocked_reason: str | None = None) -> None:
         self.initial_blocked_reason = initial_blocked_reason
 
-    async def on_open(  # noqa: PLR6301
+    async def on_open(
         self,
         session: AsyncSession,
         act: ActivityInstance,  # noqa: ARG002
@@ -59,22 +68,34 @@ class FormHandler:
         a_data: dict[str, Any],
         actor_id: UUID | None,
     ) -> None:
+        await self.create_form(session, run, a_data, actor_id)
+
+    @staticmethod
+    async def create_form(
+        session: AsyncSession,
+        run: ActivityRun,
+        a_data: dict[str, Any],
+        actor_id: UUID | None,
+    ) -> FormInstance | None:
+        """Formulário vazio da execução, se a atividade declara um."""
         f_key = a_data.get('form_template_key')
         if not f_key:
-            return
+            return None
         f_template = await session.scalar(
             select(FormTemplate).where(
                 FormTemplate.key == f_key, FormTemplate.deleted_at.is_(None)
             )
         )
-        if f_template:
-            form_inst = FormInstance(
-                form_template_id=f_template.id,
-                activity_run_id=run.id,
-                is_submitted=False,
-            )
-            form_inst.set_creation_audit(actor_id)
-            session.add(form_inst)
+        if f_template is None:
+            return None
+        form_inst = FormInstance(
+            form_template_id=f_template.id,
+            activity_run_id=run.id,
+            is_submitted=False,
+        )
+        form_inst.set_creation_audit(actor_id)
+        session.add(form_inst)
+        return form_inst
 
 
 _handlers: dict[str, ActivityHandler] = {}

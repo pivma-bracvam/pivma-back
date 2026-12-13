@@ -6,13 +6,14 @@ Toda função recebe a sessão e o autor (`actor_id`) e grava os mesmos
 """
 
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.errors import NotFoundError
+from pivma.core.errors import ConflictError, NotFoundError
 from pivma.core.workflow import laboratory
 from pivma.core.workflow.definition import (
     DEFAULT_ACTIVITY_TYPE,
@@ -29,6 +30,7 @@ from pivma.core.workflow.states import (
     IMMUTABLE_RUN_STATUSES,
     ActivityStatus,
     PhaseStatus,
+    ProcessStatus,
     RunStatus,
     TaskStatus,
     transition,
@@ -128,6 +130,7 @@ async def _open_task(  # noqa: PLR0913, PLR0917
     title: str,
     actor_id: UUID | None,
     alert_actor_id: UUID | None,
+    recipients_filter: Any = None,
 ) -> Task:
     """Tarefa da execução, sempre por cargo, e o alerta de tarefa aberta.
 
@@ -146,7 +149,9 @@ async def _open_task(  # noqa: PLR0913, PLR0917
     )
     task.set_creation_audit(actor_id)
     session.add(task)
-    await notifier().task_opened(session, task, alert_actor_id)
+    await notifier().task_opened(
+        session, task, alert_actor_id, recipients_filter=recipients_filter
+    )
     await handler_for(act.activity_type).on_open(
         session, act, run, a_data, actor_id
     )
@@ -241,6 +246,7 @@ async def open_activity(  # noqa: PLR0913
     task_title: str | None = None,
     automatic: bool = False,
     a_data: dict[str, Any] | None = None,
+    recipients_filter: Any = None,
 ) -> ActivityRun:
     """Abre uma atividade: execução nova, tarefa e alerta.
 
@@ -249,7 +255,8 @@ async def open_activity(  # noqa: PLR0913
     #22), e cada ciclo tem a sua execução. `task_title` preserva um título
     de tarefa já em uso em vez de `act.name`. `automatic` marca a liberação
     feita pela pré-avaliação por IA: o alerta sai sem autor (Spec 047,
-    research R5).
+    research R5). `recipients_filter` vai sem leitura para a porta de
+    alertas, que restringe os destinatários do aviso de tarefa aberta.
     """
     if a_data is None:
         a_data = await template_activity_data(
@@ -285,6 +292,7 @@ async def open_activity(  # noqa: PLR0913
         task_title or act.name,
         actor_id,
         None if automatic else actor_id,
+        recipients_filter,
     )
     return run
 
@@ -295,27 +303,141 @@ async def complete_run(
     act: ActivityInstance,
     *,
     actor_id: UUID,
+    complete_activity: bool = True,
 ) -> None:
-    """Conclui a execução, a atividade e as tarefas da execução.
+    """Conclui a execução, as tarefas abertas dela e, por padrão, a
+    atividade.
 
     Não libera os dependentes: nem toda conclusão avança no mesmo instante
-    (ex. triagem rejeitada). Quem avança chama `advance_from`.
+    (ex. triagem rejeitada). Quem avança chama `advance_from`. Com
+    `complete_activity=False`, a atividade fica como está, para quem a
+    bloqueia em seguida com `block_activity` (research R5).
     """
     transition(run, RunStatus.COMPLETED)
     run.completed_at = utc_now()
     run.set_update_audit(actor_id)
 
-    transition(act, ActivityStatus.COMPLETED)
-    act.set_update_audit(actor_id)
+    if complete_activity:
+        transition(act, ActivityStatus.COMPLETED)
+        act.set_update_audit(actor_id)
 
     for task in await session.scalars(
         select(Task).where(
-            Task.activity_run_id == run.id, Task.deleted_at.is_(None)
+            Task.activity_run_id == run.id,
+            Task.deleted_at.is_(None),
+            Task.status == TaskStatus.READY,
         )
     ):
         transition(task, TaskStatus.COMPLETED)
         task.completed_at = utc_now()
         task.set_update_audit(actor_id)
+
+
+def block_activity(
+    act: ActivityInstance, *, reason: str, actor_id: UUID | None
+) -> None:
+    """Bloqueia uma atividade em andamento até um evento a reabrir."""
+    transition(act, ActivityStatus.BLOCKED)
+    act.blocked_reason = reason
+    act.set_update_audit(actor_id)
+
+
+async def reopen_activity(  # noqa: PLR0913
+    session: AsyncSession,
+    act: ActivityInstance,
+    *,
+    reason: str,
+    actor_id: UUID,
+    a_data: dict[str, Any] | None = None,
+    task_title: str | None = None,
+) -> ActivityRun:
+    """Reabre uma atividade concluída com uma execução nova."""
+    if act.status != ActivityStatus.COMPLETED:
+        raise ConflictError(
+            f'Atividade {act.key!r} em {act.status!r} não pode ser reaberta.',
+            code='invalid_transition',
+        )
+    return await open_activity(
+        session,
+        act,
+        reason=reason,
+        actor_id=actor_id,
+        a_data=a_data,
+        task_title=task_title,
+    )
+
+
+async def complete_phase(
+    session: AsyncSession, act: ActivityInstance, *, actor_id: UUID
+) -> None:
+    """Conclui a fase de `act` (ex. triagem e homologação aprovadas)."""
+    phase = await session.get(Phase, act.phase_id)
+    if phase is not None:
+        transition(phase, PhaseStatus.COMPLETED)
+        phase.set_update_audit(actor_id)
+
+
+async def close_run(
+    session: AsyncSession,
+    run: ActivityRun,
+    status: RunStatus,
+    actor_id: UUID | None,
+) -> None:
+    """Encerra a execução e cancela as tarefas abertas, sem tocar dados."""
+    now = utc_now()
+    transition(run, status)
+    run.completed_at = run.completed_at or now
+    run.set_update_audit(actor_id)
+    for task in await session.scalars(
+        select(Task).where(
+            Task.activity_run_id == run.id,
+            Task.deleted_at.is_(None),
+            Task.status == TaskStatus.READY,
+        )
+    ):
+        transition(task, TaskStatus.CANCELLED)
+        task.completed_at = now
+        task.set_update_audit(actor_id)
+
+
+async def cancel_run(
+    session: AsyncSession,
+    run: ActivityRun,
+    act: ActivityInstance,
+    *,
+    actor_id: UUID,
+) -> None:
+    """Cancela a execução aberta e as tarefas dela (research R4).
+
+    Sem outra execução aberta, a atividade volta ao repouso: a que só abre
+    por evento fica bloqueada com o motivo inicial; as demais ficam
+    concluídas se já tiveram uma execução concluída.
+    """
+    await close_run(session, run, RunStatus.CANCELLED, actor_id)
+    still_open = await session.scalar(
+        select(ActivityRun.id).where(
+            ActivityRun.activity_instance_id == act.id,
+            ActivityRun.id != run.id,
+            ActivityRun.status == RunStatus.IN_PROGRESS,
+            ActivityRun.deleted_at.is_(None),
+        )
+    )
+    if still_open is not None:
+        return
+    rest = handler_for(act.activity_type).initial_blocked_reason
+    if rest is not None:
+        block_activity(act, reason=rest, actor_id=actor_id)
+        return
+    completed = await session.scalar(
+        select(ActivityRun.id).where(
+            ActivityRun.activity_instance_id == act.id,
+            ActivityRun.status == RunStatus.COMPLETED,
+            ActivityRun.deleted_at.is_(None),
+        )
+    )
+    if completed is not None:
+        transition(act, ActivityStatus.COMPLETED)
+        act.set_update_audit(actor_id)
 
 
 async def advance_from(  # noqa: PLR0913
@@ -523,4 +645,75 @@ async def cancel_open_work(
             )
             evaluation_run.set_update_audit(actor_id)
             counts['evaluation_runs'] += 1
+    return counts
+
+
+class Closure(StrEnum):
+    """Como o processo se encerra; cada forma preserva o efeito de antes da
+    Spec 059 nas fases e atividades (data-model, `close_process`)."""
+
+    TRIAGE_REJECTED = 'TRIAGE_REJECTED'
+    WITHDRAWN = 'WITHDRAWN'
+    DELIBERATED = 'DELIBERATED'
+
+
+async def _close_for_deliberation(
+    session: AsyncSession, process: ProcessInstance, actor_id: UUID
+) -> None:
+    """Conclui as fases e cancela o que ainda estiver aberto.
+
+    Pode sobrar aberta a resolução de um problema de recebimento de
+    laboratório dispensado: ela é cancelada. As atividades bloqueadas
+    ficam como estão.
+    """
+    open_runs = await session.execute(
+        select(ActivityRun, ActivityInstance)
+        .join(
+            ActivityInstance,
+            ActivityInstance.id == ActivityRun.activity_instance_id,
+        )
+        .where(
+            ActivityInstance.process_instance_id == process.id,
+            ActivityRun.status == RunStatus.IN_PROGRESS,
+            ActivityRun.deleted_at.is_(None),
+        )
+    )
+    for run, act in open_runs.all():
+        await close_run(session, run, RunStatus.CANCELLED, actor_id)
+        transition(act, ActivityStatus.CANCELLED)
+        act.set_update_audit(actor_id)
+    for phase in await session.scalars(
+        select(Phase).where(
+            Phase.process_instance_id == process.id,
+            Phase.deleted_at.is_(None),
+        )
+    ):
+        transition(phase, PhaseStatus.COMPLETED)
+        phase.set_update_audit(actor_id)
+
+
+async def close_process(
+    session: AsyncSession,
+    process: ProcessInstance,
+    *,
+    closure: Closure,
+    reason: str,
+    actor_id: UUID,
+) -> dict[str, int] | None:
+    """Encerra o processo (`CLOSED`) com o efeito de cada encerramento.
+
+    - Rejeição na triagem: fases e atividades não mudam (issue #111).
+    - Desistência: o trabalho aberto é cancelado; devolve as contagens.
+    - Deliberação final: as fases concluem e o que estiver aberto é
+      cancelado.
+    """
+    counts = None
+    if closure == Closure.WITHDRAWN:
+        counts = await cancel_open_work(session, process, actor_id=actor_id)
+    elif closure == Closure.DELIBERATED:
+        await _close_for_deliberation(session, process, actor_id)
+    transition(process, ProcessStatus.CLOSED)
+    process.closed_at = utc_now()
+    process.closure_reason = reason
+    process.set_update_audit(actor_id)
     return counts
