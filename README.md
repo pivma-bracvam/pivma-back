@@ -1,7 +1,7 @@
 # pi\*VMA — API
 
 Backend da pi\*VMA. Python 3.14, FastAPI, SQLAlchemy 2 assíncrono, Pydantic v2,
-Alembic, PostgreSQL 17 com pgvector, Argon2id.
+Alembic, PostgreSQL 18 com pgvector, Argon2id.
 
 | Onde | O quê |
 |---|---|
@@ -83,7 +83,7 @@ docker compose up --build -d
 
 | Serviço | Função | Porta |
 |---|---|---|
-| `db` | PostgreSQL 17 + pgvector | `5432` |
+| `db` | PostgreSQL 18 + pgvector | `5432` |
 | `api` | API; o `entrypoint.sh` roda `alembic upgrade head` e `bootstrap_system` antes do Uvicorn | `8000` |
 | `worker` | Envio de notificações (`python -m pivma.infra.notifications.worker`), mesma imagem | — |
 | `mailpit` | SMTP falso de desenvolvimento; caixa em `http://localhost:8025` | `1025`, `8025` |

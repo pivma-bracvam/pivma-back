@@ -30,7 +30,7 @@ from tests.factories.user_factory import UserFactory
 
 @pytest.fixture(scope='session')
 def engine():
-    image = 'pgvector/pgvector:pg17'
+    image = 'pgvector/pgvector:pg18'
     with PostgresContainer(image, driver='psycopg') as postgres:
         _engine = create_async_engine(postgres.get_connection_url())
         yield _engine

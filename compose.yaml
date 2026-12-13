@@ -1,8 +1,9 @@
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg18
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # A partir do 18, a imagem guarda os dados em um subdiretório por versão.
+      - pgdata:/var/lib/postgresql
     environment:
       # Jogar isso pro .env depois
       POSTGRES_USER: db_user
