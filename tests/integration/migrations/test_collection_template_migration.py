@@ -6,7 +6,7 @@ import pytest_asyncio
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.bootstrap_system import (
+from pivma.core.bootstrap.system import (
     sync_canonical_permissions,
     sync_canonical_profiles,
     sync_profile_permissions,

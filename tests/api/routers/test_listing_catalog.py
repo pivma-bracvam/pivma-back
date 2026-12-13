@@ -5,7 +5,11 @@ from http import HTTPStatus
 import pytest
 import pytest_asyncio
 
-from pivma.core.authorization import INSTITUTIONAL_READ, RBAC_READ, USERS_READ
+from pivma.core.access.authorization import (
+    INSTITUTIONAL_READ,
+    RBAC_READ,
+    USERS_READ,
+)
 from pivma.infra.db.models import InstitutionalChange, RbacChange
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user

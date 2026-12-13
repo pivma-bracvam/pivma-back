@@ -2,7 +2,7 @@
 
 Cada teste parte de um processo na Fase 3 do template 1, com os cargos
 designados e um recebimento aberto por laboratório, e olha o detalhe com os
-olhos de um cargo. As regras estão em `pivma.core.process_progress`.
+olhos de um cargo. As regras estão em `pivma.core.services.processes.progress`.
 """
 
 from http import HTTPStatus

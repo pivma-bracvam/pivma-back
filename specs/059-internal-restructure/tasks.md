@@ -120,16 +120,16 @@
 
 ### Testes
 
-- [ ] T032 [US2] Estender `tests/unit/test_project_structure.py`: cada grupo existe em `api/routers/`, `core/services/` e `core/schemas/`, e nenhum router tem `select(` nem `session.execute`.
+- [X] T032 [US2] Estender `tests/unit/test_project_structure.py`: cada grupo existe em `api/routers/`, `core/services/` e `core/schemas/`, e só os routers listados em `ROUTERS_WITH_QUERIES` têm `select(` ou `session.execute` (Clarifications de 2026-12-13).
 
 ### Implementação
 
-- [ ] T033 [US2] Mover `core/access_matrix.py`, `core/authorization.py`, `core/security.py` e `access_matrix.yaml` para `core/access/`.
-- [ ] T034 [US2] Mover os serviços para `core/services/<grupo>/` conforme o [plano](plan.md#núcleo), sem o sufixo `_service`.
-- [ ] T035 [US2] Levar as consultas de `api/routers/accounts/{users,rbac,auth}.py`, `catalog/institutional.py` e `processes/tasks.py` para os serviços do grupo.
-- [ ] T036 [US2] Mover os `bootstrap_*.py`, `templates_data/` e `demo_accounts.yaml` para `core/bootstrap/`; atualizar `entrypoint.sh`, `poe` e os avisos de remoção das issues #100 e #101 com os caminhos novos.
-- [ ] T036a [US5] Trocar `fastapi.UploadFile` por um `Protocol` mínimo em `core/` nos sete módulos que o importam ([architecture.md](contracts/architecture.md), Decisões da Etapa 0). O contrato "O core não conhece HTTP" passa a valer.
-- [ ] T037 [US2] Atualizar `AGENTS.md`, `README.md`, `manual/referencia/templates-yaml.md` e `src/pivma/core/bootstrap/data/templates/README.md`.
+- [X] T033 [US2] Mover `core/access_matrix.py`, `core/authorization.py`, `core/security.py` e `access_matrix.yaml` para `core/access/`.
+- [X] T034 [US2] Mover os serviços para `core/services/<grupo>/` conforme o [plano](plan.md#núcleo), sem o sufixo `_service`.
+- [X] T035 [US2] Levar as consultas de `api/routers/accounts/{users,rbac,auth}.py`, `catalog/institutional.py` e `processes/tasks.py` para os serviços do grupo.
+- [X] T036 [US2] Mover os `bootstrap_*.py`, `templates_data/` e `demo_accounts.yaml` para `core/bootstrap/`; atualizar `entrypoint.sh`, `poe` e os avisos de remoção das issues #100 e #101 com os caminhos novos. Os textos das issues mudam quando a PR final subir, para não apontar caminhos que ainda não existem no GitHub.
+- [X] T036a [US5] Trocar `fastapi.UploadFile` por um `Protocol` mínimo em `core/` nos sete módulos que o importam ([architecture.md](contracts/architecture.md), Decisões da Etapa 0). O contrato "O core não conhece HTTP" passa a valer.
+- [X] T037 [US2] Atualizar `AGENTS.md`, `README.md`, `manual/referencia/templates-yaml.md` e `src/pivma/core/bootstrap/data/templates/README.md`.
 
 **Checkpoint**: T032 verde; só `process_engine.py` continua fora da estrutura.
 
@@ -181,6 +181,7 @@
 - [ ] T057 [US3] Encerramento pela deliberação com `close_process` em `core/services/conclusion/deliberation.py`; rejeição na triagem e desistência no retorno também por `close_process`, cada um com o seu `outcome`. T039a a T039c passam sem mudança.
 - [ ] T058 [US3] Abertura da resolução de recebimento com `open_activity` em `core/services/samples/receipt.py`.
 - [ ] T059 [US3] Distribuir o restante de `process_engine.py` conforme o [plano](plan.md#desmonte-de-coreprocess_enginepy) e apagar o arquivo.
+- [ ] T059a [US2] Levar as consultas de `api/routers/processes/{processes,forms}.py`, `catalog/{process_templates,collection_templates}.py`, `execution/laboratory_runs.py` e `governance/participants.py` para os serviços do grupo e esvaziar `ROUTERS_WITH_QUERIES` em `tests/unit/test_project_structure.py` (Clarifications de 2026-12-13).
 - [ ] T060 [US5] Remover os `noqa: PLC2701` restantes trocando cada import privado por uma função pública; ligar `PLC2701` sem exceção e o `import-linter` em modo bloqueante no `poe lint`, sem os parênteses das camadas opcionais; no workflow do CI, instalar o projeto (tirar `--no-root`) para o `import-linter` achar o pacote `pivma`.
 - [ ] T061 [US2] Esvaziar a lista de pacotes não migrados em `tests/unit/test_project_structure.py` e adicionar o limite de 1.500 linhas por arquivo (SC-005).
 - [ ] T062 [US3] Atualizar `manual/explicacao/modelo-de-processo.md` e `manual/referencia/estados.md` com a tabela de transições e a regra de handler por `activity_type`.

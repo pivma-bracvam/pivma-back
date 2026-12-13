@@ -8,7 +8,7 @@ Fase 2 dos templates reais.
 import itertools
 from types import SimpleNamespace
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
+from pivma.core.bootstrap.templates import sync_template_from_dict
 from pivma.core.process_engine import instantiate_process
 from pivma.infra.db.models import Assignment, Laboratory, User
 from tests.factories.institutional_factory import (

@@ -1,6 +1,6 @@
 """Consolidação técnica e pedidos de esclarecimento (Spec 057; issue #33).
 
-As regras de acesso vivem em ``consolidation_service``; o router comita.
+As regras de acesso vivem em ``conclusion.consolidation``; o router comita.
 """
 
 from http import HTTPStatus
@@ -16,7 +16,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.core import consolidation_service as svc
 from pivma.core.listing import build_pagination
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.schemas.conclusion import (
@@ -28,6 +27,7 @@ from pivma.core.schemas.conclusion import (
     ConsolidationPublic,
     ConsolidationUpdate,
 )
+from pivma.core.services.conclusion import consolidation as svc
 
 router = APIRouter(prefix='/processes', tags=['Technical Consolidation'])
 BASE = '/{id}/technical-consolidation'

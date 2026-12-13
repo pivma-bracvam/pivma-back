@@ -25,7 +25,7 @@ docker compose up db -d
 |---|---|---|
 | Instalar | `poetry install` | `uv sync` |
 | Migrar | `poetry run alembic upgrade head` | `uv run alembic upgrade head` |
-| Provisionar perfis, permissões e templates | `poetry run python -m pivma.bootstrap_system` | `uv run python -m pivma.bootstrap_system` |
+| Provisionar perfis, permissões e templates | `poetry run python -m pivma.core.bootstrap.system` | `uv run python -m pivma.core.bootstrap.system` |
 | Subir a API | `poetry run poe serve` | `uv run poe serve` |
 
 Variáveis obrigatórias: `DATABASE_URL`, `JWT_SECRET_KEY` (32 bytes ou mais) e
@@ -84,7 +84,7 @@ docker compose up --build -d
 | Serviço | Função | Porta |
 |---|---|---|
 | `db` | PostgreSQL 18 + pgvector | `5432` |
-| `api` | API; o `entrypoint.sh` roda `alembic upgrade head` e `bootstrap_system` antes do Uvicorn | `8000` |
+| `api` | API; o `entrypoint.sh` roda `alembic upgrade head` e `pivma.core.bootstrap.system` antes do Uvicorn | `8000` |
 | `worker` | Envio de notificações (`python -m pivma.infra.notifications.worker`), mesma imagem | — |
 | `mailpit` | SMTP falso de desenvolvimento; caixa em `http://localhost:8025` | `1025`, `8025` |
 

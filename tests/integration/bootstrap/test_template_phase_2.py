@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.access.access_matrix import current_access_matrix
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core.access_matrix import current_access_matrix
 from pivma.core.process_engine import instantiate_process
 from pivma.infra.db.models import (
     ActivityInstance,
@@ -22,7 +22,9 @@ from pivma.infra.db.models import (
 )
 from tests.factories.user_factory import UserFactory
 
-TEMPLATES_DIR = Path(__file__).parents[3] / 'src/pivma/templates_data'
+TEMPLATES_DIR = (
+    Path(__file__).parents[3] / 'src/pivma/core/bootstrap/data/templates'
+)
 TEMPLATE_FILES = {
     'pre_validated_method': '01_pre_validated_method.yaml',
     'scope_extension': '02_scope_extension.yaml',

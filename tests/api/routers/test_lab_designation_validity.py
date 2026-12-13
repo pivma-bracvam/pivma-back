@@ -12,12 +12,12 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     INSTITUTIONAL_AFFILIATIONS_MANAGE,
     INSTITUTIONAL_CATALOGS_MANAGE,
     PROCESS_PARTICIPANTS_MANAGE,
 )
+from pivma.core.bootstrap.templates import sync_template_from_dict
 from pivma.core.errors import NotFoundError
 from pivma.core.process_engine import (
     instantiate_process,

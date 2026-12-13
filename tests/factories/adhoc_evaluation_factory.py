@@ -13,13 +13,13 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import load_yaml_template
-from pivma.core import adhoc_evaluation_service
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     PROCESS_PARTICIPANTS_MANAGE,
     USERS_MANAGE,
 )
+from pivma.core.bootstrap.templates import load_yaml_template
+from pivma.core.services.conclusion import adhoc_evaluation
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -45,8 +45,8 @@ from tests.factories.sample_receipt_factory import (
 )
 
 PHASE_4_KEY = 'phase_4_evaluation_conclusion'
-ACTIVITY_KEY = adhoc_evaluation_service.ACTIVITY_KEY
-EVALUATOR = adhoc_evaluation_service.EVALUATOR_ROLE
+ACTIVITY_KEY = adhoc_evaluation.ACTIVITY_KEY
+EVALUATOR = adhoc_evaluation.EVALUATOR_ROLE
 
 
 def _phase_4() -> dict:
@@ -136,7 +136,7 @@ def fixed_label_order(monkeypatch, order) -> None:
             key=lambda s: (position.get(s, len(position)), str(s))
         )
 
-    monkeypatch.setattr(adhoc_evaluation_service, '_shuffle', ordered)
+    monkeypatch.setattr(adhoc_evaluation, '_shuffle', ordered)
 
 
 def pdf_bytes(text: str = 'parecer') -> bytes:

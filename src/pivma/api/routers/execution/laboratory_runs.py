@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
 from pivma.api.errors import http_error
-from pivma.core.authorization import is_process_manager
+from pivma.core.access.authorization import is_process_manager
 from pivma.core.process_engine import (
     process_visibility_clause,
     reopen_laboratory_run,

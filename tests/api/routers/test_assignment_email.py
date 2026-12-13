@@ -141,7 +141,7 @@ async def test_self_designation_sends_neither_email_nor_alert(
 async def test_process_creation_does_not_email_the_proponent(
     session, client, use_settings
 ):
-    from pivma.bootstrap_process_templates import (  # noqa: PLC0415
+    from pivma.core.bootstrap.templates import (  # noqa: PLC0415
         bootstrap_all_templates,
     )
 

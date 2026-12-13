@@ -14,8 +14,10 @@ from pivma.api.deps import (
     TrustedOrigin,
     require_permission,
 )
-from pivma.core import evaluation_service as svc
-from pivma.core.authorization import AI_EVALUATIONS_MANAGE, AI_EVALUATIONS_READ
+from pivma.core.access.authorization import (
+    AI_EVALUATIONS_MANAGE,
+    AI_EVALUATIONS_READ,
+)
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.catalog import (
     AgreementMetricsResponse,
@@ -40,6 +42,7 @@ from pivma.core.schemas.catalog import (
     SuggestCriteriaResponse,
 )
 from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.services.catalog import ai_evaluation as svc
 from pivma.infra.db.models import EvaluationVersion, User
 
 router = APIRouter(prefix='/ai-evaluations', tags=['AI Evaluations'])

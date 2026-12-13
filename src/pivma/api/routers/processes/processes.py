@@ -13,11 +13,8 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.errors import api_error, http_error
-from pivma.core.access_matrix import current_access_matrix
-from pivma.core.adhoc_evaluation_service import (
-    EVALUATOR_ROLE as ADHOC_EVALUATOR_ROLE,
-)
-from pivma.core.authorization import (
+from pivma.core.access.access_matrix import current_access_matrix
+from pivma.core.access.authorization import (
     COLLECTION_TEMPLATES_MANAGE,
     can_manage_participants,
     effective_laboratory_ids,
@@ -27,12 +24,7 @@ from pivma.core.authorization import (
     is_process_manager,
     user_cargos,
 )
-from pivma.core.collection_template_service import link_to_process
-from pivma.core.consolidation_service import CLARIFICATION_SUBJECT
-from pivma.core.deliberation_service import verdict_clause, verdicts
-from pivma.core.invite_service import INVITE_SUBJECT
 from pivma.core.listing import build_pagination, paginate_items, paginate_query
-from pivma.core.participant_service import ASSIGNMENT_SUBJECT
 from pivma.core.process_engine import (
     STATUS_ARCHIVED,
     archive_process,
@@ -44,14 +36,6 @@ from pivma.core.process_engine import (
     role_process_clause,
     submission_state_clause,
     update_process_submission,
-)
-from pivma.core.process_progress import (
-    build_progress,
-    current_phase,
-    open_runs,
-    progress_view,
-    viewer_assignments,
-    viewer_roles,
 )
 from pivma.core.references import laboratory_refs, template_refs, user_refs
 from pivma.core.schemas.common import (
@@ -79,6 +63,25 @@ from pivma.core.schemas.processes import (
     SubmissionState,
     TimelineEvent,
     TimelineListResponse,
+)
+from pivma.core.services.catalog.collection_templates import link_to_process
+from pivma.core.services.conclusion.adhoc_evaluation import (
+    EVALUATOR_ROLE as ADHOC_EVALUATOR_ROLE,
+)
+from pivma.core.services.conclusion.consolidation import CLARIFICATION_SUBJECT
+from pivma.core.services.conclusion.deliberation import (
+    verdict_clause,
+    verdicts,
+)
+from pivma.core.services.governance.invites import INVITE_SUBJECT
+from pivma.core.services.governance.participants import ASSIGNMENT_SUBJECT
+from pivma.core.services.processes.progress import (
+    build_progress,
+    current_phase,
+    open_runs,
+    progress_view,
+    viewer_assignments,
+    viewer_roles,
 )
 from pivma.infra.db.models import (
     ActivityInstance,

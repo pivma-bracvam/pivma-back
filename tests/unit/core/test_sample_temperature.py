@@ -2,7 +2,7 @@
 
 import pytest
 
-from pivma.core.sample_service import (
+from pivma.core.services.samples.definition import (
     SampleValidationError,
     resolve_temperature_range,
 )
@@ -68,7 +68,7 @@ def test_incoherent_range_is_refused(regime, minimum, maximum, field):
     ],
 )
 def test_alert_names_the_deviation_kind(deviations, kind):
-    from pivma.core.sample_receipt_service import (  # noqa: PLC0415
+    from pivma.core.services.samples.receipt import (  # noqa: PLC0415
         deviation_kind,
     )
 

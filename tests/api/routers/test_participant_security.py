@@ -3,12 +3,12 @@ from uuid import uuid4
 
 import pytest
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     INSTITUTIONAL_AFFILIATIONS_MANAGE,
     PROCESS_PARTICIPANTS_MANAGE,
     RBAC_ASSIGNMENTS_MANAGE,
 )
-from pivma.core.security import create_access_token
+from pivma.core.access.security import create_access_token
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

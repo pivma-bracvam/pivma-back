@@ -14,7 +14,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
     create_and_submit_process,

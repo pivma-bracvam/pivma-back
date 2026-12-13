@@ -10,7 +10,7 @@ import openpyxl.xml
 import pytest
 
 from pivma.core.errors import ValidationError
-from pivma.core.results_service import (
+from pivma.core.services.execution.results import (
     MAX_PREVIEW_ERRORS,
     MAX_RESULT_ROWS,
     parse_results_file,

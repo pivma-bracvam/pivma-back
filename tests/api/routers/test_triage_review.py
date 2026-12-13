@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory

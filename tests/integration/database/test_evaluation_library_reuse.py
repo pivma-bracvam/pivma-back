@@ -4,9 +4,9 @@
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import evaluation_service as svc
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.errors import ConflictError
+from pivma.core.services.catalog import ai_evaluation as svc
 from pivma.infra.db.models import (
     EvaluationAssignment,
     EvaluationDefinition,

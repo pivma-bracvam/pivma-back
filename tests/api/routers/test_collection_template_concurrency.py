@@ -19,8 +19,13 @@ from sqlalchemy import create_engine, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
-from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE, TRIAGE_REVIEW
-from pivma.core.collection_template_service import locked_template_ids
+from pivma.core.access.authorization import (
+    COLLECTION_TEMPLATES_MANAGE,
+    TRIAGE_REVIEW,
+)
+from pivma.core.services.catalog.collection_templates import (
+    locked_template_ids,
+)
 from pivma.infra.db.models import (
     CollectionTemplateColumn,
     ProcessInstance,

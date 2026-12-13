@@ -1,7 +1,8 @@
 """Catálogo de templates de coleta de dados (Spec 041, issue #26).
 
 Toda rota exige ``collection_templates.manage``; as escritas exigem origem
-confiável. As regras vivem em ``core/collection_template_service.py``.
+confiável. As regras vivem em
+``core/services/catalog/collection_templates.py``.
 """
 
 from http import HTTPStatus
@@ -18,8 +19,7 @@ from pivma.api.deps import (
     TrustedOrigin,
     require_permission,
 )
-from pivma.core import collection_template_service as svc
-from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE
+from pivma.core.access.authorization import COLLECTION_TEMPLATES_MANAGE
 from pivma.core.listing import build_pagination, paginate_query
 from pivma.core.references import audit_user_refs, user_refs
 from pivma.core.schemas.catalog import (
@@ -33,6 +33,7 @@ from pivma.core.schemas.catalog import (
     CollectionTemplateUpdate,
 )
 from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.services.catalog import collection_templates as svc
 from pivma.infra.db.models import (
     CollectionTemplate,
     CollectionTemplateColumn,

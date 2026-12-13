@@ -1,7 +1,7 @@
 """Homologação da estrutura do estudo (Spec 042).
 
 Admin e BraCVAM veem o painel; só o BraCVAM decide. As regras de acesso
-vivem em ``structure_approval_service``.
+vivem em ``governance.structure_approval``.
 """
 
 from uuid import UUID
@@ -9,12 +9,12 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
-from pivma.core import structure_approval_service as svc
 from pivma.core.schemas.governance import (
     StructureApprovalPanel,
     StructureDecisionRequest,
     StructureDecisionResponse,
 )
+from pivma.core.services.governance import structure_approval as svc
 
 router = APIRouter(prefix='/processes', tags=['Structure Approval'])
 

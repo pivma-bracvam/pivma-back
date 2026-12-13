@@ -14,7 +14,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.core import pre_evaluation_service as svc
+from pivma.core.services.submission import pre_evaluation as svc
 from pivma.infra.db.models import Notification
 from pivma.infra.notifications.channels import FakeEmailChannel
 from pivma.infra.notifications.worker import process_next

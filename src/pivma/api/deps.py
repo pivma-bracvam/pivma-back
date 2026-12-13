@@ -15,8 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.api.errors import api_error
-from pivma.core.authorization import has_permission
-from pivma.core.security import decode_access_token
+from pivma.core.access.authorization import has_permission
+from pivma.core.access.security import decode_access_token
 from pivma.infra.ai.provider import ModelProvider
 from pivma.infra.ai.provider import get_model_provider as _build_model_provider
 from pivma.infra.db.models import User
@@ -173,7 +173,7 @@ async def require_admin(
     session: Session,
     user: CurrentUser,
 ) -> User:
-    from pivma.core.authorization import (  # noqa: PLC0415
+    from pivma.core.access.authorization import (  # noqa: PLC0415
         ADMINISTRATOR_SYSTEM_KEY,
         active_profiles_for_user,
     )

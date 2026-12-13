@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.errors import (
     ValidationError,
 )
@@ -16,7 +16,7 @@ from pivma.core.process_engine import (
     save_form_values_draft,
     submit_activity_form,
 )
-from pivma.core.return_review_service import decide_return_review
+from pivma.core.services.submission.return_review import decide_return_review
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

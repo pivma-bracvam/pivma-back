@@ -5,8 +5,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core import evaluation_service as svc
 from pivma.core.errors import ConflictError
+from pivma.core.services.catalog import ai_evaluation as svc
 from pivma.infra.db.models import EvaluationCriterion, EvaluationVersion
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,

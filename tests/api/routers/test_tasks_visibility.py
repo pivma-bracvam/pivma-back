@@ -10,7 +10,7 @@ from uuid import UUID
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import grant_cargo
 from tests.factories.submission_factory import submission_values

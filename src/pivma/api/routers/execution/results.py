@@ -2,7 +2,7 @@
 
 O laboratório participante envia o arquivo, vê a prévia e confirma; quem a
 matriz de acesso permite consulta os envios confirmados por código cego. As
-regras de acesso vivem em ``results_service``.
+regras de acesso vivem em ``execution.results``.
 """
 
 from typing import Annotated, Literal
@@ -19,11 +19,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.core import results_service as svc
-from pivma.core.collection_template_service import (
-    CSV_MEDIA_TYPE,
-    XLSX_MEDIA_TYPE,
-)
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.schemas.execution import (
@@ -34,6 +29,11 @@ from pivma.core.schemas.execution import (
     ResultSubmissionListResponse,
     ResultSubmissionPublic,
 )
+from pivma.core.services.catalog.collection_templates import (
+    CSV_MEDIA_TYPE,
+    XLSX_MEDIA_TYPE,
+)
+from pivma.core.services.execution import results as svc
 
 router = APIRouter(prefix='/processes', tags=['Results'])
 

@@ -15,7 +15,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
-from pivma.core.security import verify_password
+from pivma.core.access.security import verify_password
 from pivma.infra.db.models import Notification, PasswordResetToken, User
 from pivma.infra.db.session import get_session
 from pivma.infra.notifications.channels import FakeEmailChannel

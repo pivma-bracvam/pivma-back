@@ -5,16 +5,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[2] / 'src' / 'pivma'
 LAYERS = ('api', 'core', 'infra')
-# Saem daqui conforme a Spec 059 os migra; a lista termina vazia.
-NOT_MIGRATED_YET = {
-    'access_matrix.yaml',
-    'bootstrap_demo_accounts.py',
-    'bootstrap_process_templates.py',
-    'bootstrap_rbac.py',
-    'bootstrap_system.py',
-    'demo_accounts.yaml',
-    'templates_data',
-}
 
 
 def _imported_modules(path: Path) -> set[str]:
@@ -35,7 +25,7 @@ def test_first_level_has_only_the_layers_and_app():
         path.name for path in ROOT.iterdir() if path.name != '__pycache__'
     }
 
-    assert found == {'__init__.py', 'app.py', *LAYERS, *NOT_MIGRATED_YET}
+    assert found == {'__init__.py', 'app.py', *LAYERS}
 
 
 def test_infra_does_not_import_upper_layers():
@@ -62,3 +52,56 @@ def test_every_package_of_a_layer_has_init():
     }
 
     assert missing == set()
+
+
+GROUPS = {
+    'accounts',
+    'catalog',
+    'notifications',
+    'processes',
+    'submission',
+    'governance',
+    'samples',
+    'execution',
+    'conclusion',
+}
+# Routers que ainda consultam o banco; a Etapa 6 leva as consultas para os
+# serviços e esvazia o conjunto (Clarifications de 2026-12-13).
+ROUTERS_WITH_QUERIES = {
+    'catalog/collection_templates.py',
+    'catalog/process_templates.py',
+    'execution/laboratory_runs.py',
+    'governance/participants.py',
+    'processes/forms.py',
+    'processes/processes.py',
+}
+
+
+def _packages(path: Path) -> set[str]:
+    return {
+        child.name
+        for child in path.iterdir()
+        if child.is_dir() and (child / '__init__.py').exists()
+    }
+
+
+def test_every_group_exists_in_routers_services_and_schemas():
+    schemas = {path.stem for path in (ROOT / 'core' / 'schemas').glob('*.py')}
+
+    assert _packages(ROOT / 'api' / 'routers') == GROUPS
+    assert _packages(ROOT / 'core' / 'services') == GROUPS
+    assert schemas == GROUPS | {'__init__', 'common'}
+
+
+def test_routers_do_not_query_the_database():
+    routers = ROOT / 'api' / 'routers'
+    querying = {
+        str(path.relative_to(routers))
+        for path in routers.rglob('*.py')
+        if any(
+            call in path.read_text(encoding='utf-8')
+            for call in ('select(', 'session.execute')
+        )
+    }
+
+    assert querying == ROUTERS_WITH_QUERIES

@@ -2,7 +2,7 @@
 
 O laboratório participante lista e registra os próprios frascos; o Grupo de
 Seleção de Amostras lista e decide as inconformidades. As regras de acesso
-vivem em ``sample_receipt_service``.
+vivem em ``samples.receipt``.
 """
 
 from http import HTTPStatus
@@ -20,7 +20,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.core import sample_receipt_service as svc
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import SortApplied
 from pivma.core.schemas.samples import (
@@ -35,6 +34,7 @@ from pivma.core.schemas.samples import (
     SampleReceiptCreate,
     SampleReceiptResult,
 )
+from pivma.core.services.samples import receipt as svc
 
 router = APIRouter(prefix='/processes', tags=['Sample Receipt'])
 

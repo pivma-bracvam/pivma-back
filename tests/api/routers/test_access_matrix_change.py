@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core import alert_service
+from pivma.core.services.notifications import alerts as alert_service
 from pivma.infra.db.models import ActivityInstance, ActivityRun, Task
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.access_matrix_factory import matrix_process

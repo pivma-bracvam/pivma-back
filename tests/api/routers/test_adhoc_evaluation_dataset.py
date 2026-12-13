@@ -14,8 +14,8 @@ import pytest
 from fastapi import UploadFile
 from sqlalchemy import select
 
-from pivma.core import results_service
-from pivma.core.adhoc_evaluation_service import compute_metrics
+from pivma.core.services.conclusion.adhoc_evaluation import compute_metrics
+from pivma.core.services.execution import results
 from pivma.infra.db.models import (
     ActivityInstance,
     Alert,
@@ -250,11 +250,11 @@ async def test_rows_carry_labels_and_normalized_values(client, session):
         file=io.BytesIO(csv_bytes(ctx.header, rows)), filename='r.csv'
     )
     user_id = ctx.lab_users[1].id
-    draft = await results_service.upload_draft(
+    draft = await results.upload_draft(
         session, Settings(), ctx.process_id, user_id, upload
     )
     await session.commit()
-    await results_service.submit_draft(
+    await results.submit_draft(
         session, ctx.process_id, user_id, draft['file_id']
     )
     await session.commit()

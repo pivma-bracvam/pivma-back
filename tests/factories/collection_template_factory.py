@@ -12,9 +12,9 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from pivma.core import sample_service
-from pivma.core.authorization import COLLECTION_TEMPLATES_MANAGE
-from pivma.core.security import create_access_token
+from pivma.core.access.authorization import COLLECTION_TEMPLATES_MANAGE
+from pivma.core.access.security import create_access_token
+from pivma.core.services.samples import definition
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
@@ -166,7 +166,7 @@ async def linked_process(
     process.collection_template_id = template_id
     await session.commit()
     if complete_definition:
-        await sample_service.complete_sample_definition(
+        await definition.complete_sample_definition(
             session, ctx.process_id, ctx.selector.id
         )
         await session.commit()

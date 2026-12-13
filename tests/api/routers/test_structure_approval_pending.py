@@ -10,8 +10,8 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.results_service import MAX_RESULT_ROWS
 from pivma.core.schemas.catalog import MAX_INTEGER
+from pivma.core.services.execution.results import MAX_RESULT_ROWS
 from pivma.infra.db.models import (
     Assignment,
     CollectionTemplate,

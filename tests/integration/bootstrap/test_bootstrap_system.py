@@ -1,7 +1,8 @@
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_system import (
+from pivma.core.access.authorization import ADMINISTRATOR_SYSTEM_KEY
+from pivma.core.bootstrap.system import (
     ADMIN_PROFILE_ID,
     BRACVAM_PROFILE_ID,
     CANONICAL_PERMISSIONS,
@@ -10,7 +11,6 @@ from pivma.bootstrap_system import (
     sync_canonical_profiles,
     sync_profile_permissions,
 )
-from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

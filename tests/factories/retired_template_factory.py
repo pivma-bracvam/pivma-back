@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pivma
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
     sync_template_from_dict,
@@ -13,7 +13,10 @@ RETIRED_KEY = 'proof_of_concept'
 RETIRED_NAME = 'Prova de Conceito'
 BASE_YAML = (
     Path(pivma.__file__).parent
-    / 'templates_data'
+    / 'core'
+    / 'bootstrap'
+    / 'data'
+    / 'templates'
     / '01_pre_validated_method.yaml'
 )
 

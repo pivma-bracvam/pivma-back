@@ -10,8 +10,8 @@ from uuid import UUID
 
 import pytest
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
-from pivma.core import pre_evaluation_service as svc
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
+from pivma.core.services.submission import pre_evaluation as svc
 from tests.ai_eval_helpers import (
     COMPLIANT_STATEMENT,
     create_and_submit_process,

@@ -10,9 +10,9 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
-from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.invite_service import hash_invite_token
-from pivma.core.security import create_access_token
+from pivma.core.access.authorization import PROCESS_PARTICIPANTS_MANAGE
+from pivma.core.access.security import create_access_token
+from pivma.core.services.governance.invites import hash_invite_token
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

@@ -1,7 +1,7 @@
 """Definição e Preparação das Amostras — estudo cego (Spec 031).
 
 Só o Grupo de Seleção de Amostras do processo acessa estas rotas; a regra
-vive em ``sample_service._sample_activity``.
+vive em ``samples.definition._sample_activity``.
 """
 
 from http import HTTPStatus
@@ -27,7 +27,6 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.errors import api_error
-from pivma.core import sample_service as svc
 from pivma.core.listing import build_pagination
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.schemas.samples import (
@@ -40,6 +39,7 @@ from pivma.core.schemas.samples import (
     SampleSubstanceList,
     SampleSubstanceUpdate,
 )
+from pivma.core.services.samples import definition as svc
 from pivma.infra import pubchem
 from pivma.infra.storage import attachment_abspath, remove_file_best_effort
 

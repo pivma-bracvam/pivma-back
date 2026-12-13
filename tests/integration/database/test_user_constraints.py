@@ -3,7 +3,7 @@ from datetime import datetime
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.security import hash_password
+from pivma.core.access.security import hash_password
 from pivma.infra.db.models import User
 
 

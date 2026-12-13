@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.api.routers.accounts.users import deactivate_user
 from pivma.app import app
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     PROCESS_PARTICIPANTS_MANAGE,
     USERS_MANAGE,

@@ -7,7 +7,7 @@ from importlib.resources import files
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
 )
@@ -25,7 +25,10 @@ TRUSTED_ORIGIN = {'Origin': 'https://testserver'}
 
 SUBMISSION_URL = '/processes/{pid}/activities/proposal_submission/form'
 _FORM = load_yaml_template(
-    files('pivma') / 'templates_data' / '01_pre_validated_method.yaml'
+    files('pivma.core.bootstrap')
+    / 'data'
+    / 'templates'
+    / '01_pre_validated_method.yaml'
 )['forms'][0]
 # O PUT completo exige as chaves dos campos opcionais do formulário oficial.
 OPTIONAL_FORM_VALUES = dict.fromkeys(

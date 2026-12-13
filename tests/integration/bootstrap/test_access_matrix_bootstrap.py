@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )

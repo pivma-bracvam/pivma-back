@@ -24,9 +24,9 @@ As tarefas `docs-*` exigem o grupo `docs`: `poetry install --with docs` ou
 |---|---|
 | `alembic upgrade head` | Aplica as migrações |
 | `alembic revision --autogenerate -m "<descrição>"` | Gera uma migração a partir dos modelos |
-| `python -m pivma.bootstrap_system` | Provisiona perfis, permissões, templates, o administrador inicial e, com `demo_accounts.yaml`, as [contas de demonstração](../guias/administrar-usuarios-e-acessos.md#contas-de-demonstracao). Idempotente |
-| `python -m pivma.bootstrap_process_templates` | Só os templates |
-| `python -m pivma.bootstrap_rbac --user-id <UUID>` | Torna uma conta existente a administradora inicial |
+| `python -m pivma.core.bootstrap.system` | Provisiona perfis, permissões, templates, o administrador inicial e, com `demo_accounts.yaml`, as [contas de demonstração](../guias/administrar-usuarios-e-acessos.md#contas-de-demonstracao). Idempotente |
+| `python -m pivma.core.bootstrap.templates` | Só os templates |
+| `python -m pivma.core.bootstrap.rbac --user-id <UUID>` | Torna uma conta existente a administradora inicial |
 | `python -m pivma.infra.notifications.worker` | Worker de envio de notificações |
 
 Prefixe com `poetry run` ou `uv run`.

@@ -9,12 +9,15 @@ from copy import deepcopy
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.access.access_matrix import (
+    ACTIVITY_CARGOS,
+    current_access_matrix,
+)
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core.access_matrix import ACTIVITY_CARGOS, current_access_matrix
 from pivma.core.process_engine import (
     instantiate_process,
     validate_execution_scopes,

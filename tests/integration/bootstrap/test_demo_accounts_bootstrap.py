@@ -11,12 +11,12 @@ import pytest
 import yaml
 from sqlalchemy import func, select
 
-from pivma.bootstrap_demo_accounts import (
+from pivma.core.access.security import hash_password
+from pivma.core.bootstrap.demo_accounts import (
     DEMO_ACCOUNTS_FILE,
     sync_demo_accounts,
 )
-from pivma.bootstrap_system import sync_canonical_profiles
-from pivma.core.security import hash_password
+from pivma.core.bootstrap.system import sync_canonical_profiles
 from pivma.infra.db.models import Laboratory, User
 from tests.integration.journeys.conftest import (
     PASSWORD,

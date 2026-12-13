@@ -8,7 +8,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from tests.activity_state import in_triage
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,

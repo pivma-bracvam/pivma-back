@@ -13,7 +13,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
-from pivma.core.security import create_access_token
+from pivma.core.access.security import create_access_token
 from pivma.infra.db.base import table_registry
 from pivma.infra.db.models import AuditEvent, SampleReceiptNonconformity
 from pivma.infra.db.session import get_session

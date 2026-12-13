@@ -21,7 +21,7 @@ os.environ.setdefault('AUTH_ALLOWED_ORIGINS', '["https://testserver"]')
 os.environ.setdefault('AI_PROVIDER', 'fake')
 
 from pivma.app import app
-from pivma.core.security import create_access_token
+from pivma.core.access.security import create_access_token
 from pivma.infra.db.base import table_registry
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
@@ -107,7 +107,7 @@ def _stub_pre_evaluation_background(monkeypatch):
 
     for target in (
         'pivma.api.routers.processes.forms.run_pre_evaluation',
-        'pivma.core.pre_evaluation_service.run_pre_evaluation',
+        'pivma.core.services.submission.pre_evaluation.run_pre_evaluation',
     ):
         monkeypatch.setattr(target, _noop, raising=False)
 
@@ -289,7 +289,7 @@ def use_settings():
 
 
 def _install_access_matrix(monkeypatch, change=None):
-    from pivma.core import access_matrix  # noqa: PLC0415
+    from pivma.core.access import access_matrix  # noqa: PLC0415
     from tests.factories.access_matrix_factory import (  # noqa: PLC0415
         probe_matrix_file,
     )
@@ -330,7 +330,7 @@ def verified_email_ownership(monkeypatch):
     """Toda conta comprova a posse do e-mail, como se um canal de
     verificação estivesse adotado (`contact_verification`, Spec 052 R11)."""
     monkeypatch.setattr(
-        'pivma.core.contact_verification.email_ownership_verified',
+        'pivma.core.services.accounts.contact_verification.email_ownership_verified',
         lambda user: True,  # noqa: ARG005
     )
 

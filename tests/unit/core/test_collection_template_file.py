@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from openpyxl import load_workbook
 
-from pivma.core.collection_template_service import (
+from pivma.core.services.catalog.collection_templates import (
     file_header,
     render_csv,
     render_xlsx,

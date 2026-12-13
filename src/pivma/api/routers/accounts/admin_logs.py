@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query
 
 from pivma.api.deps import AdminUser
-from pivma.core.log_service import log_query_service
+from pivma.core.services.accounts.admin_logs import log_query_service
 from pivma.infra.ai.contracts import (
     OperationalEventIndex,
     PipelineExecutionGroup,

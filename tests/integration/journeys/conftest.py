@@ -4,15 +4,15 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.bootstrap_system import (
+from pivma.core.access.authorization import ADMINISTRATOR_SYSTEM_KEY
+from pivma.core.bootstrap.system import (
     BRACVAM_PROFILE_ID,
     sync_canonical_permissions,
     sync_canonical_profiles,
     sync_initial_administrator,
     sync_profile_permissions,
 )
-from pivma.core.authorization import ADMINISTRATOR_SYSTEM_KEY
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 
 ADMIN_EMAIL = 'admin@example.com'
 ADMIN_PASSWORD = 'admin-password-123'

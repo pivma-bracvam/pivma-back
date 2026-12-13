@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from starlette.datastructures import UploadFile
 
-from pivma.core.attachment_service import (
+from pivma.core.services.processes.attachments import (
     AttachmentError,
     resolve_allowed_extensions,
     resolve_max_bytes,

@@ -16,13 +16,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
-from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.invite_service import hash_invite_token
-from pivma.core.participant_service import (
+from pivma.core.access.authorization import PROCESS_PARTICIPANTS_MANAGE
+from pivma.core.process_engine import _lock_process  # noqa: PLC2701
+from pivma.core.services.governance.invites import hash_invite_token
+from pivma.core.services.governance.participants import (
     create_assignment,
     snapshot_laboratory_designations,
 )
-from pivma.core.process_engine import _lock_process  # noqa: PLC2701
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

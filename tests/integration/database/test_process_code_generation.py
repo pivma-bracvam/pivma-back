@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
 from pivma.core import process_engine
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.process_engine import instantiate_process
 from pivma.infra.db.models import (
     ActivityRun,

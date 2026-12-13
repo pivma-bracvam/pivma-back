@@ -13,13 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.api.routers.accounts.users import create_user
 from pivma.app import app
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     USERS_MANAGE,
     USERS_READ,
 )
+from pivma.core.access.security import create_access_token, verify_password
 from pivma.core.schemas.accounts import UserSchema
-from pivma.core.security import create_access_token, verify_password
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

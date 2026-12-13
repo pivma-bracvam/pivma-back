@@ -557,7 +557,9 @@ async def test_failure_after_the_report_undoes_everything(  # noqa: PLR0913, PLR
     if step == 'commit':
         monkeypatch.setattr(session, 'commit', fail)
     else:
-        monkeypatch.setattr(f'pivma.core.deliberation_service.{step}', fail)
+        monkeypatch.setattr(
+            f'pivma.core.services.conclusion.deliberation.{step}', fail
+        )
 
     with pytest.raises(RuntimeError, match='falha provocada'):
         deliberate(client, ctx.process_id)

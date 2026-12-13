@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     compute_effectiveness_map,
     latest_declarations_map,
 )

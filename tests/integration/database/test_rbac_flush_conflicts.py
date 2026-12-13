@@ -1,9 +1,7 @@
-from http import HTTPStatus
-
 import pytest
-from fastapi import HTTPException
 
-from pivma.api.routers.accounts.rbac import flush_or_conflict
+from pivma.core.errors import ConflictError
+from pivma.core.services.accounts.rbac import flush_or_conflict
 from pivma.infra.db.models import AccessProfile, UserAccessProfile
 
 
@@ -27,10 +25,10 @@ async def test_flush_conflict_rolls_back_equivalent_active_profile_name(
         )
     )
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ConflictError) as error:
         await flush_or_conflict(session)
 
-    assert error.value.status_code == HTTPStatus.CONFLICT
+    assert error.value.code == 'conflict'
 
 
 @pytest.mark.asyncio
@@ -48,7 +46,7 @@ async def test_flush_conflict_rolls_back_duplicate_active_assignment(
     await session.commit()
     session.add(UserAccessProfile(user_id=user.id, profile_id=profile.id))
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ConflictError) as error:
         await flush_or_conflict(session)
 
-    assert error.value.status_code == HTTPStatus.CONFLICT
+    assert error.value.code == 'conflict'

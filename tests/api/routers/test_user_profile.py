@@ -11,8 +11,8 @@ import pytest
 import pytest_asyncio
 
 from pivma.app import app
-from pivma.core.authorization import USERS_READ
-from pivma.core.security import create_access_token
+from pivma.core.access.authorization import USERS_READ
+from pivma.core.access.security import create_access_token
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

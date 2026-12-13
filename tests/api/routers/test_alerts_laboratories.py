@@ -8,7 +8,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.core import alert_service
+from pivma.core.services.notifications import alerts as alert_service
 from pivma.infra.db.models import User
 from tests.api.routers.test_sample_nonconformity_decision import (
     with_problem,

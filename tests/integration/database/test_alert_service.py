@@ -5,8 +5,8 @@ from datetime import datetime
 import pytest
 from sqlalchemy import select
 
-from pivma.core import alert_service
-from pivma.core.notification_preference_service import email_recipients
+from pivma.core.services.notifications import alerts as alert_service
+from pivma.core.services.notifications.preferences import email_recipients
 from pivma.infra.db.models import (
     Alert,
     AuditEvent,

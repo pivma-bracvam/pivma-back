@@ -4,7 +4,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.infra.db.models import (
     Assignment,
     AuditEvent,

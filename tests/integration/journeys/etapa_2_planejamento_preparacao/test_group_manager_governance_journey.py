@@ -41,7 +41,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
 from tests.factories.sample_factory import VALID_CAS, substance_payload
 from tests.factories.submission_factory import submission_values
 from tests.integration.journeys.conftest import (

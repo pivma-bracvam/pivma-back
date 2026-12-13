@@ -6,8 +6,8 @@ from uuid import UUID
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.submission import pre_evaluation as svc
 from tests.activity_state import (
     activity_status,
     back_with_proponent,

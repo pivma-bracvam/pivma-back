@@ -21,7 +21,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.core.access_matrix import current_access_matrix
+from pivma.core.access.access_matrix import current_access_matrix
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

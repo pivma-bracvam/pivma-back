@@ -11,8 +11,8 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import func, inspect, select
 
-from pivma.core.password_reset_service import hash_reset_token
-from pivma.core.security import create_access_token, verify_password
+from pivma.core.access.security import create_access_token, verify_password
+from pivma.core.services.accounts.password_reset import hash_reset_token
 from pivma.infra.db.models import (
     Notification,
     PasswordResetToken,

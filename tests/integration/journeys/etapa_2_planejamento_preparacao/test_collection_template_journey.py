@@ -27,7 +27,7 @@ from http import HTTPStatus
 import pytest
 from openpyxl import load_workbook
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.collection_template_factory import (
     grant_catalog_permission,

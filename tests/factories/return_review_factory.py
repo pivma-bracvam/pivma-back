@@ -13,8 +13,7 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core import pre_evaluation_service
+from pivma.core.bootstrap.templates import sync_template_from_dict
 from pivma.core.errors import ConflictError
 from pivma.core.process_engine import (
     RETURN_SOURCE_TRIAGE,
@@ -22,6 +21,7 @@ from pivma.core.process_engine import (
     open_return_review,
     submit_activity_form,
 )
+from pivma.core.services.submission import pre_evaluation
 from pivma.infra.db.models import EvaluationAssignment, ProcessInstance
 from tests.ai_eval_helpers import NON_COMPLIANT_STATEMENT
 from tests.factories.evaluation_factory import (
@@ -204,7 +204,7 @@ async def _build(session, ctx, state) -> None:
         return
     ctx.evaluation_run_id = evaluation_run.id
     if state == 'ai_failed':
-        await pre_evaluation_service._mark_failed(session, evaluation_run.id)
+        await pre_evaluation._mark_failed(session, evaluation_run.id)
 
 
 async def _purge(engine: AsyncEngine, ctx) -> None:

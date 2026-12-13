@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import pytest
 
-from pivma.core.access_matrix import (
+from pivma.core.access.access_matrix import (
     ACTIVITY_CARGOS,
     LEVELS,
     AccessMatrixError,

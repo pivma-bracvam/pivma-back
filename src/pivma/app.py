@@ -32,7 +32,7 @@ from pivma.api.routers.submission import (
     submission_versions,
     triage,
 )
-from pivma.core.pre_evaluation_service import sweep_stale_runs
+from pivma.core.services.submission.pre_evaluation import sweep_stale_runs
 from pivma.infra.logging import setup_logging
 from pivma.infra.settings import Settings
 

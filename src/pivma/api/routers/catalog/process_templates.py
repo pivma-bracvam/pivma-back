@@ -16,7 +16,7 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.errors import http_error
-from pivma.core.authorization import can_manage_process_templates
+from pivma.core.access.authorization import can_manage_process_templates
 from pivma.core.listing import build_pagination, paginate_query
 from pivma.core.process_engine import update_form_template_definition
 from pivma.core.schemas.catalog import (

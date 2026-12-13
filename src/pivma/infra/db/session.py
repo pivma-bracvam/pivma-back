@@ -14,10 +14,10 @@ def _filter_soft_deleted(execute_state: ORMExecuteState) -> None:
     """Oculta por padrão qualquer linha `AuditMixin` soft-deletada (Spec 022).
 
     Rede de segurança global além dos filtros manuais já existentes em
-    módulos como `authorization.py`; não os substitui. Cobre apenas `SELECT`
-    via ORM — `UPDATE`/`DELETE` em massa e SQL fora do ORM continuam
-    dependendo de filtro manual explícito. Uma consulta administrativa que
-    precise enxergar registros excluídos passa
+    módulos como `core/access/authorization.py`; não os substitui. Cobre
+    apenas `SELECT` via ORM — `UPDATE`/`DELETE` em massa e SQL fora do ORM
+    continuam dependendo de filtro manual explícito. Uma consulta
+    administrativa que precise enxergar registros excluídos passa
     `execution_options(skip_soft_delete_filter=True)`.
     """
     skip_filter = execute_state.execution_options.get(

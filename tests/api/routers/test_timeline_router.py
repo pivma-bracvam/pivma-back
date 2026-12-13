@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.infra.notifications.channels import FakeEmailChannel
 from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_invites_router import create_invite

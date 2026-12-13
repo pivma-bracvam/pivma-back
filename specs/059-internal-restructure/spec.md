@@ -43,6 +43,7 @@
 ### Session 2026-12-13
 
 - Q: O feedback da pré-avaliação em processo encerrado continua respondendo 500? → A: Não. A etapa 4 trata o erro, que antes escapava sem tratamento, e a rota passa a responder `409 invalid_transition`, como as outras escritas em processo encerrado. O OpenAPI não muda, porque o 500 não estava documentado. Decidido pelo usuário.
+- Q: A Etapa 5 tira as consultas de todos os routers? → A: Não. Tira só as dos cinco routers da T035 (`users`, `rbac`, `auth`, `institutional` e `tasks`). A Etapa 6 cria os serviços `processes`, `forms`, `process_templates` e `laboratory_runs` ao desmontar o `process_engine.py`; nela saem as consultas desses routers, de `participants` e de `collection_templates`. O teste de estrutura lista os routers que ainda consultam o banco, e a lista fica vazia na Etapa 6. Decidido pelo usuário.
 
 ## User Scenarios & Testing *(mandatory)*
 

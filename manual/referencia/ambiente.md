@@ -60,7 +60,7 @@ arquivo `.env`. Modelo: `.env.example`.
 
 ## Provisionamento
 
-Lidas só por `python -m pivma.bootstrap_system`:
+Lidas só por `python -m pivma.core.bootstrap.system`:
 
 | Variável | Padrão | Uso |
 |---|---|---|

@@ -1,9 +1,9 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core import pre_evaluation_service as service
 from pivma.core.errors import ConflictError
 from pivma.core.process_engine import delete_process
+from pivma.core.services.submission import pre_evaluation as service
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

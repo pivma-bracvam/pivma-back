@@ -12,7 +12,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         # O erro de validação não repete segredos do ambiente.
         hide_input_in_errors=True,
-        env_file='.env', env_file_encoding='utf-8', extra='ignore'
+        env_file='.env',
+        env_file_encoding='utf-8',
+        extra='ignore',
     )
 
     DATABASE_URL: str = Field(init=False)

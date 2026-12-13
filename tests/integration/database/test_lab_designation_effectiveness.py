@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import pytest
 from sqlalchemy import select
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     effective_assignment_clause,
     has_active_laboratory_affiliation,
 )

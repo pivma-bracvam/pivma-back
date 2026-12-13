@@ -1,6 +1,6 @@
 # Templates de processo
 
-Cinco templates vêm com o sistema, em `src/pivma/templates_data/`, e são
+Cinco templates vêm com o sistema, em `src/pivma/core/bootstrap/data/templates/`, e são
 carregados pelo provisionamento: quatro tipos de submissão oficiais e um tipo
 temporário de teste. Cada template é um tipo de submissão. Um
 processo usa a versão publicada mais recente do template na criação e fica

@@ -5,7 +5,7 @@ import copy
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )

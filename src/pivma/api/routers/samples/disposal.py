@@ -2,7 +2,7 @@
 
 O laboratório participante consulta o inventário, anexa o MTR e envia o
 balanço com o aceite do termo; quem a matriz de acesso permite consulta os
-registros. As regras de acesso vivem em ``sample_disposal_service``.
+registros. As regras de acesso vivem em ``samples.disposal``.
 """
 
 from http import HTTPStatus
@@ -19,7 +19,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.core import sample_disposal_service as svc
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.schemas.samples import (
@@ -29,6 +28,7 @@ from pivma.core.schemas.samples import (
     SampleDisposalPublic,
     SampleDisposalSubmit,
 )
+from pivma.core.services.samples import disposal as svc
 
 router = APIRouter(prefix='/processes', tags=['Sample Disposal'])
 

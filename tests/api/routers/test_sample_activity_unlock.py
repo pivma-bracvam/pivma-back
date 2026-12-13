@@ -11,13 +11,13 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.participant_service import create_assignment
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from pivma.core.process_engine import (
     _advance_dependent_activities,  # noqa: PLC2701
     _complete_activity_run,  # noqa: PLC2701
     instantiate_process,
 )
+from pivma.core.services.governance.participants import create_assignment
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

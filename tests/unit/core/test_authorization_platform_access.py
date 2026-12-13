@@ -6,7 +6,7 @@ a plataforma inteira, independente de qualquer atribuição por processo.
 
 import pytest
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATOR_SYSTEM_KEY,
     BRACVAM_SYSTEM_KEY,
     has_platform_wide_access,

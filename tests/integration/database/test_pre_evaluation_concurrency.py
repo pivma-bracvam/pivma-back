@@ -6,9 +6,9 @@ import asyncio
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core import pre_evaluation_service as svc
 from pivma.core.errors import ConflictError
-from pivma.core.return_review_service import decide_return_review
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.core.services.submission.return_review import decide_return_review
 from pivma.infra.db.models import (
     Artifact,
     AuditEvent,

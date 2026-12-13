@@ -5,8 +5,11 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.core.authorization import ADMINISTRATIVE_PERMISSIONS, USERS_READ
-from pivma.core.security import create_access_token
+from pivma.core.access.authorization import (
+    ADMINISTRATIVE_PERMISSIONS,
+    USERS_READ,
+)
+from pivma.core.access.security import create_access_token
 from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,

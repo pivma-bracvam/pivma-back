@@ -9,7 +9,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATOR_SYSTEM_KEY,
     BRACVAM_SYSTEM_KEY,
 )

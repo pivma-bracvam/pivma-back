@@ -15,12 +15,12 @@ from pivma.api.deps import (
     TrustedOrigin,
     not_authenticated,
 )
-from pivma.core import notification_preference_service as service
 from pivma.core.schemas.notifications import (
     NotificationCategory,
     NotificationPreferencesPublic,
     NotificationPreferencesUpdate,
 )
+from pivma.core.services.notifications import preferences as service
 
 router = APIRouter(
     prefix='/notification-preferences', tags=['Notification preferences']

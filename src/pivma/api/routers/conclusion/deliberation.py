@@ -1,7 +1,7 @@
 """Deliberação final e consulta pública dos métodos (Spec 057; issue #34).
 
 ``router`` tem as rotas do processo; ``public_router``, as de consulta sem
-login. As regras de acesso vivem em ``deliberation_service``.
+login. As regras de acesso vivem em ``conclusion.deliberation``.
 """
 
 from http import HTTPStatus
@@ -20,7 +20,6 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.routers.conclusion.adhoc_evaluation import pdf_response
-from pivma.core import deliberation_service as svc
 from pivma.core.listing import build_pagination
 from pivma.core.schemas.common import SortApplied, Verdict
 from pivma.core.schemas.conclusion import (
@@ -30,6 +29,7 @@ from pivma.core.schemas.conclusion import (
     PublicMethodFilters,
     PublicMethodPage,
 )
+from pivma.core.services.conclusion import deliberation as svc
 from pivma.infra.storage import remove_file_best_effort
 
 router = APIRouter(prefix='/processes', tags=['Final Deliberation'])

@@ -13,8 +13,7 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.errors import api_error
-from pivma.core import adhoc_evaluation_service, alert_service
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     can_manage_participants,
     can_manage_role_assignment,
     compute_effectiveness_map,
@@ -22,21 +21,7 @@ from pivma.core.authorization import (
     latest_declarations_map,
     participant_read_scope,
 )
-from pivma.core.invite_service import (
-    create_invite,
-    invite_public_kwargs,
-    invite_publics,
-    resend_invite,
-    revoke_invite,
-)
 from pivma.core.listing import build_pagination, paginate_items, paginate_query
-from pivma.core.participant_service import (
-    ASSIGNMENT_SUBJECT,
-    complete_role_assignment,
-    create_assignment,
-    lock_open_process,
-    queue_assignment_email,
-)
 from pivma.core.process_engine import (  # noqa: PLC2701
     IMMUTABLE_PROCESS_STATUSES,
     _lock_process,
@@ -59,6 +44,22 @@ from pivma.core.schemas.governance import (
     ParticipantListResponse,
     RoleAssignmentCompletionResponse,
 )
+from pivma.core.services.conclusion import adhoc_evaluation
+from pivma.core.services.governance.invites import (
+    create_invite,
+    invite_public_kwargs,
+    invite_publics,
+    resend_invite,
+    revoke_invite,
+)
+from pivma.core.services.governance.participants import (
+    ASSIGNMENT_SUBJECT,
+    complete_role_assignment,
+    create_assignment,
+    lock_open_process,
+    queue_assignment_email,
+)
+from pivma.core.services.notifications import alerts
 from pivma.infra.db.models import (
     Assignment,
     AuditEvent,
@@ -286,7 +287,7 @@ async def revoke_participant(
         raise forbidden()
     if assignment is None:
         raise not_found('Designação não encontrada.')
-    evaluator = assignment.role_key == adhoc_evaluation_service.EVALUATOR_ROLE
+    evaluator = assignment.role_key == adhoc_evaluation.EVALUATOR_ROLE
     if evaluator:
         # Trava o processo antes de gravar: o evento aponta para ele, e duas
         # revogações que gravassem antes de travar esperariam uma pela outra
@@ -314,8 +315,8 @@ async def revoke_participant(
             ),
         )
     )
-    await alert_service.alert_assignment(
-        session, alert_service.ASSIGNMENT_REVOKED, assignment, current_user.id
+    await alerts.alert_assignment(
+        session, alerts.ASSIGNMENT_REVOKED, assignment, current_user.id
     )
     await cancel_pending_notifications(
         session,
@@ -331,9 +332,7 @@ async def revoke_participant(
     if evaluator:
         # A saída do único pendente pode encerrar a avaliação (Spec 056).
         await session.flush()
-        await adhoc_evaluation_service.maybe_close(
-            session, process, current_user.id
-        )
+        await adhoc_evaluation.maybe_close(session, process, current_user.id)
     await session.commit()
     return Response(status_code=HTTPStatus.NO_CONTENT)
 

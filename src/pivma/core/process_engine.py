@@ -10,9 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.sql import ColumnElement
 
-from pivma.core import alert_service
-from pivma.core.access_matrix import ACTIVITY_CARGOS, current_access_matrix
-from pivma.core.authorization import (
+from pivma.core.access.access_matrix import (
+    ACTIVITY_CARGOS,
+    current_access_matrix,
+)
+from pivma.core.access.authorization import (
     PARTICIPATING_LABORATORY_ROLE_KEY,
     PROPONENT_ROLE_KEY,
     active_participant_process_scope,
@@ -33,7 +35,8 @@ from pivma.core.errors import (
     ValidationError,
     form_field_errors,
 )
-from pivma.core.notification_preference_service import (
+from pivma.core.services.notifications import alerts
+from pivma.core.services.notifications.preferences import (
     TASKS,
     EmailRecipients,
     email_recipients,
@@ -747,7 +750,7 @@ async def _init_first_activity(
     )
     task.set_creation_audit(creator_id)
     session.add(task)
-    await alert_service.alert_task_opened(session, task, creator_id)
+    await alerts.alert_task_opened(session, task, creator_id)
 
     f_key = a_data.get('form_template_key')
     if f_key:
@@ -2056,7 +2059,7 @@ async def _activate_activity(  # noqa: PLR0913, PLR0917
     )
     task.set_creation_audit(user_id)
     session.add(task)
-    await alert_service.alert_task_opened(
+    await alerts.alert_task_opened(
         session, task, None if automatic else user_id
     )
 
@@ -2375,7 +2378,7 @@ async def _start_laboratory_run(
     )
     task.set_creation_audit(user_id)
     session.add(task)
-    await alert_service.alert_task_opened(session, task, user_id)
+    await alerts.alert_task_opened(session, task, user_id)
     f_key = a_data.get('form_template_key')
     if f_key:
         f_template = await session.scalar(
@@ -2770,11 +2773,11 @@ async def waive_laboratory(  # noqa: PLR0913, PLR0917
         )
     # Um alert por dispensa, para os designados do laboratório (Spec 047).
     laboratory = await session.get(Laboratory, laboratory_id)
-    await alert_service.alert_process(
+    await alerts.alert_process(
         session,
-        kind=alert_service.LABORATORY_RUN_WAIVED,
+        kind=alerts.LABORATORY_RUN_WAIVED,
         process=process,
-        user_ids=await alert_service.participant_user_ids(
+        user_ids=await alerts.participant_user_ids(
             session,
             process_id,
             role_keys=['participating_laboratory'],
@@ -3103,11 +3106,11 @@ async def _finish_laboratory_run(
         )
     )
     laboratory = await session.get(Laboratory, laboratory_id)
-    await alert_service.alert_process(
+    await alerts.alert_process(
         session,
-        kind=alert_service.LABORATORY_RUN_COMPLETED,
+        kind=alerts.LABORATORY_RUN_COMPLETED,
         process=process,
-        user_ids=await alert_service.participant_user_ids(
+        user_ids=await alerts.participant_user_ids(
             session, process.id, role_keys=['group_manager', 'study_manager']
         ),
         actor_id=user_id,
@@ -3126,9 +3129,9 @@ async def _find_role_assignment_activity(
     """Resolve a `ActivityInstance` de `role_assignment` do papel, se houver.
 
     Extraído de `_maybe_close_role_assignment_activity` para ser reaproveitado
-    também por `invite_service.resend_invite`/`revoke_invite` (FR-012/FR-013:
-    ambos precisam saber se a etapa já se encerrou, não só o estado do
-    próprio convite).
+    também por `governance.invites.resend_invite`/`revoke_invite`
+    (FR-012/FR-013: ambos precisam saber se a etapa já se encerrou, não só o
+    estado do próprio convite).
     """
     version = await session.get(
         ProcessTemplateVersion, process.template_version_id
@@ -3209,7 +3212,7 @@ async def _maybe_close_role_assignment_activity(
     para que a etapa nunca conclua com o cargo vazio.
 
     Só fecha a primeira execução. A execução reaberta pela homologação
-    conclui por ``participant_service.complete_role_assignment``, para que
+    conclui por ``governance.participants.complete_role_assignment``, para que
     a troca de pessoa não feche no meio (Spec 042, research R14).
     """
     act = await _find_role_assignment_activity(session, process, role_key)
@@ -3357,7 +3360,7 @@ async def submit_activity_form(  # noqa: PLR0914, PLR0915
 
         # A submissão fica travada (formulário enviado) aguardando a
         # pré-avaliação assíncrona; o roteamento definitivo ocorre em
-        # `pre_evaluation_service._execute`.
+        # `submission.pre_evaluation._execute`.
         process.set_update_audit(user_id)
 
         triage_stmt = select(ActivityInstance).where(
@@ -3570,7 +3573,7 @@ async def _open_new_submission_run(
     )
     prop_task.set_creation_audit(user_id)
     session.add(prop_task)
-    await alert_service.alert_task_opened(session, prop_task, user_id)
+    await alerts.alert_task_opened(session, prop_task, user_id)
 
     sub_act.status = 'IN_PROGRESS'
     sub_act.set_update_audit(user_id)
@@ -3707,7 +3710,7 @@ async def open_return_review(
     # Sem autor: os destinatários são proponentes, e a IA grava o proponente
     # como autor de auditoria (Spec 047, research R5).
     emails, wants = await _return_email_recipients(session, process_id)
-    await alert_service.alert_task_opened(session, task, None, wants=wants)
+    await alerts.alert_task_opened(session, task, None, wants=wants)
 
     act.status = 'IN_PROGRESS'
     act.blocked_reason = None
@@ -3878,11 +3881,11 @@ async def _alert_submission_status(
     session: AsyncSession, ctx: TriageContext, status: str
 ) -> None:
     """Decisão da triagem ao proponente, sem justificativa (Spec 047)."""
-    await alert_service.alert_process(
+    await alerts.alert_process(
         session,
-        kind=alert_service.SUBMISSION_STATUS_CHANGED,
+        kind=alerts.SUBMISSION_STATUS_CHANGED,
         process=ctx.process,
-        user_ids=await alert_service.participant_user_ids(
+        user_ids=await alerts.participant_user_ids(
             session, ctx.process.id, role_keys=[PROPONENT_ROLE_KEY]
         ),
         actor_id=ctx.user_id,

@@ -3,7 +3,7 @@
 import hashlib
 import re
 
-from pivma.core.password_reset_service import (
+from pivma.core.services.accounts.password_reset import (
     generate_reset_token,
     hash_reset_token,
 )

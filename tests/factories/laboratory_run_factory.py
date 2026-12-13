@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from sqlalchemy import select
 
-from pivma.core import sample_service
+from pivma.core.services.samples import definition
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
@@ -131,7 +131,7 @@ def selector_views_receipt(raw) -> None:
 
 async def freeze_samples(session, ctx) -> None:
     """Cadastra uma substância com SDS e conclui `sample_definition`."""
-    await sample_service.create_substance(
+    await definition.create_substance(
         session, ctx.process_id, ctx.selector.id, substance_payload()
     )
     await session.commit()
@@ -158,7 +158,7 @@ async def freeze_samples(session, ctx) -> None:
     )
     substance.sds_artifact_id = artifact.id
     await session.commit()
-    await sample_service.complete_sample_definition(
+    await definition.complete_sample_definition(
         session, ctx.process_id, ctx.selector.id
     )
     await session.commit()

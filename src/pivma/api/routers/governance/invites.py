@@ -13,17 +13,17 @@ from fastapi import APIRouter, HTTPException
 
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
 from pivma.api.errors import api_error
-from pivma.core.invite_service import (
+from pivma.core.schemas.governance import (
+    InviteAcceptResponse,
+    InvitePreview,
+    InvitePublic,
+)
+from pivma.core.services.governance.invites import (
     accept_invite,
     get_invite_by_token,
     invite_public_kwargs,
     is_expired,
     mask_email,
-)
-from pivma.core.schemas.governance import (
-    InviteAcceptResponse,
-    InvitePreview,
-    InvitePublic,
 )
 from pivma.infra.db.models import ProcessInstance
 
@@ -74,7 +74,7 @@ async def accept_invite_endpoint(
         raise _not_found()
 
     # FR-010: e-mail da sessão autenticada precisa bater com o do convite —
-    # verificado aqui (não em invite_service.accept_invite) porque é 403,
+    # verificado aqui (não em governance.invites.accept_invite) porque é 403,
     # não 409, e current_user já está disponível neste nível.
     if current_user.email.lower() != invite.email.lower():
         raise api_error(

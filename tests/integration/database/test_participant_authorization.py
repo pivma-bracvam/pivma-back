@@ -3,7 +3,7 @@ from uuid import UUID
 
 import pytest
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     PROCESS_PARTICIPANTS_MANAGE,
     can_manage_participants,
     has_current_conflict,

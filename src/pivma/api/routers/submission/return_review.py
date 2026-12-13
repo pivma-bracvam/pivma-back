@@ -5,12 +5,12 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from pivma.api.deps import CurrentUser, Session, TrustedOrigin
-from pivma.core import return_review_service as svc
 from pivma.core.schemas.submission import (
     ReturnReviewDecisionRequest,
     ReturnReviewDecisionResponse,
     ReturnReviewResponse,
 )
+from pivma.core.services.submission import return_review as svc
 
 router = APIRouter(prefix='/processes', tags=['Return Review'])
 

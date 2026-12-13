@@ -7,7 +7,7 @@ substância, sem banco.
 
 from types import SimpleNamespace
 
-from pivma.core.adhoc_evaluation_service import compute_metrics
+from pivma.core.services.conclusion.adhoc_evaluation import compute_metrics
 
 DECIMAL = SimpleNamespace(key='viabilidade', column_type='decimal', position=1)
 

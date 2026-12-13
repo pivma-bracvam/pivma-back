@@ -2,7 +2,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     ADMINISTRATOR_SYSTEM_KEY,
 )

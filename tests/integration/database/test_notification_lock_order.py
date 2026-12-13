@@ -18,8 +18,8 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.api.routers.governance.participants import revoke_participant
-from pivma.core.participant_service import ASSIGNMENT_SUBJECT
 from pivma.core.process_engine import RETURN_REVIEW_KEY, delete_process
+from pivma.core.services.governance.participants import ASSIGNMENT_SUBJECT
 from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,

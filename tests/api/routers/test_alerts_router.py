@@ -8,7 +8,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import func, select
 
-from pivma.core.security import create_access_token
+from pivma.core.access.security import create_access_token
 from pivma.infra.db.models import Alert, AuditEvent
 from pivma.infra.settings import Settings
 from tests.factories.alert_factory import make_alert, make_process

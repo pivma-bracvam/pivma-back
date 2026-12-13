@@ -4,7 +4,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.bootstrap_rbac import bootstrap_administrator
+from pivma.core.bootstrap.rbac import bootstrap_administrator
 from pivma.infra.db.models import (
     AccessProfile,
     RbacChange,

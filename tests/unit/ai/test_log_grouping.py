@@ -3,7 +3,7 @@
 
 from uuid import uuid4
 
-from pivma.core.log_service import _build_pipeline_group
+from pivma.core.services.accounts.admin_logs import _build_pipeline_group
 from pivma.infra.ai.contracts import AIStepExecutionLog
 
 

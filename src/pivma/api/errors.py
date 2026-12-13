@@ -14,7 +14,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from pivma.core.attachment_service import AttachmentError
 from pivma.core.errors import (
     AuthorizationError,
     ConflictError,
@@ -25,6 +24,7 @@ from pivma.core.errors import (
     field_errors,
     generic_error,
 )
+from pivma.core.services.processes.attachments import AttachmentError
 
 logger = logging.getLogger(__name__)
 

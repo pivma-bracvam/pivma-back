@@ -17,7 +17,6 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.errors import http_error
-from pivma.core import alert_service
 from pivma.core.listing import build_pagination
 from pivma.core.schemas.common import SortApplied
 from pivma.core.schemas.notifications import (
@@ -27,6 +26,7 @@ from pivma.core.schemas.notifications import (
     AlertReadAllResponse,
     AlertTarget,
 )
+from pivma.core.services.notifications import alerts
 from pivma.infra.db.models import Alert
 
 router = APIRouter(prefix='/alerts', tags=['Alerts'])
@@ -55,7 +55,7 @@ async def list_alerts(
     per_page: PerPageQuery = 20,
     unread: bool | None = None,
 ):
-    items, total = await alert_service.list_alerts(
+    items, total = await alerts.list_alerts(
         session, current_user.id, unread=unread, page=page, per_page=per_page
     )
     return AlertListResponse(
@@ -63,9 +63,7 @@ async def list_alerts(
         pagination=build_pagination(page, per_page, total),
         filters_applied=AlertFilters(unread=unread),
         sort=SortApplied(by='created_at', order='desc'),
-        unread_count=await alert_service.unread_count(
-            session, current_user.id
-        ),
+        unread_count=await alerts.unread_count(session, current_user.id),
     )
 
 
@@ -74,7 +72,7 @@ async def list_alerts(
 async def mark_all_alerts_read(
     session: Session, current_user: CurrentUser, _: TrustedOrigin
 ):
-    updated = await alert_service.mark_all_read(session, current_user.id)
+    updated = await alerts.mark_all_read(session, current_user.id)
     await session.commit()
     return AlertReadAllResponse(updated=updated)
 
@@ -86,7 +84,7 @@ async def mark_alert_read(
     current_user: CurrentUser,
     _: TrustedOrigin,
 ):
-    alert = await alert_service.mark_read(session, current_user.id, alert_id)
+    alert = await alerts.mark_read(session, current_user.id, alert_id)
     await session.commit()
     if alert is None:
         raise http_error(HTTPStatus.NOT_FOUND, 'Alert não encontrado.')

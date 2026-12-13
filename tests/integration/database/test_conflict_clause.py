@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     current_conflict_clause,
     has_current_conflict,
 )

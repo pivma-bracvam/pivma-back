@@ -1,0 +1,323 @@
+"""Listagem e detalhe das tarefas do usuário."""
+
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, selectinload
+
+from pivma.core.access.authorization import (
+    laboratory_run_visibility_clause,
+    task_can_act_clause,
+)
+from pivma.core.errors import NotFoundError
+from pivma.core.listing import build_pagination
+from pivma.core.process_engine import (
+    activity_view_clause,
+    can_view_activity,
+    process_visibility_clause,
+)
+from pivma.core.references import laboratory_refs
+from pivma.core.schemas.common import (
+    LaboratoryRef,
+    PhaseRef,
+    ProcessRef,
+    SortApplied,
+)
+from pivma.core.schemas.processes import (
+    TaskDetail,
+    TaskFacets,
+    TaskFiltersApplied,
+    TaskListResponse,
+    TaskListSummary,
+    TaskStatus,
+    TaskSummary,
+)
+from pivma.infra.db.models import (
+    ActivityInstance,
+    ActivityRun,
+    EvaluationRun,
+    Phase,
+    Task,
+)
+
+_SORT_COLUMNS = {'due_date': Task.due_date, 'created_at': Task.created_at}
+
+
+def _current_run_clause():
+    """Só a execução de maior número de cada atividade (Spec 032, R3).
+
+    Em atividade por laboratório, a de cada laboratório (Spec 036, R11).
+    """
+    newer = aliased(ActivityRun)
+    return ActivityRun.run_number == (
+        select(func.max(newer.run_number))
+        .where(
+            newer.activity_instance_id == ActivityRun.activity_instance_id,
+            newer.laboratory_id.is_not_distinct_from(
+                ActivityRun.laboratory_id
+            ),
+            newer.deleted_at.is_(None),
+        )
+        .scalar_subquery()
+    )
+
+
+async def _facets(session, filtered_ids) -> TaskFacets:
+    """Contagens sobre todo o conjunto filtrado, sem paginação (R5)."""
+
+    async def count_by(column):
+        rows = await session.execute(
+            select(column, func.count())
+            .select_from(Task)
+            .join(Task.activity_run)
+            .join(ActivityRun.activity_instance)
+            .join(filtered_ids, filtered_ids.c.id == Task.id)
+            .group_by(column)
+        )
+        return dict(rows.all())
+
+    return TaskFacets(
+        activity_key=await count_by(ActivityInstance.key),
+        status=await count_by(Task.status),
+    )
+
+
+async def _summary(session, user_id, process_id) -> TaskListSummary:
+    """Processos visíveis com pré-avaliação por IA em andamento (R6).
+
+    A pré-avaliação não é tarefa: segue a visibilidade do processo e a
+    concessão de ver da atividade de submissão, e só o filtro de processo.
+    """
+    stmt = (
+        select(func.count(func.distinct(EvaluationRun.process_instance_id)))
+        .join(ActivityRun, ActivityRun.id == EvaluationRun.activity_run_id)
+        .join(ActivityRun.activity_instance)
+        .join(ActivityInstance.process_instance)
+        .where(
+            EvaluationRun.status == 'in_progress',
+            EvaluationRun.deleted_at.is_(None),
+        )
+    )
+    visibility = await process_visibility_clause(session, user_id)
+    if visibility is not None:
+        stmt = stmt.where(visibility)
+    stmt = stmt.where(await activity_view_clause(session, user_id))
+    if process_id:
+        stmt = stmt.where(EvaluationRun.process_instance_id == process_id)
+    return TaskListSummary(
+        ai_pre_evaluation_in_progress=await session.scalar(stmt) or 0
+    )
+
+
+def _order_by(sort_by: str, sort_order: str):
+    """Ordem total: o campo escolhido, sem prazo por último nas duas
+    direções, e `created_at`/`id` para desempatar (Spec 032, R7)."""
+    column = _SORT_COLUMNS[sort_by]
+    primary = column.desc() if sort_order == 'desc' else column.asc()
+    return (primary.nulls_last(), Task.created_at.asc(), Task.id.asc())
+
+
+async def list_tasks(  # noqa: PLR0913
+    session: AsyncSession,
+    user_id: UUID,
+    *,
+    status: list[TaskStatus],
+    activity_key: list[str],
+    phase_order: int | None,
+    role: str | None,
+    process_id: UUID | None,
+    actionable: bool,
+    current_run: bool,
+    overdue: bool,
+    sort_by: Literal['due_date', 'created_at'],
+    sort_order: Literal['asc', 'desc'],
+    include: list[Literal['facets', 'summary']],
+    page: int,
+    per_page: int,
+) -> TaskListResponse:
+    filtered = (
+        select(Task.id)
+        .join(Task.activity_run)
+        .join(ActivityRun.activity_instance)
+        .join(ActivityInstance.process_instance)
+        .join(ActivityInstance.phase)
+        .where(Task.deleted_at.is_(None))
+    )
+    # Spec 018 (FR-006/FR-014): sem isto, qualquer usuário autenticado listava
+    # as tarefas de todos os processos da plataforma, sem nenhuma restrição.
+    visibility = await process_visibility_clause(session, user_id)
+    if visibility is not None:
+        filtered = filtered.where(visibility)
+    # Spec 051: o nível ver da matriz de acesso, com o escopo de laboratório
+    # da execução.
+    filtered = filtered.where(
+        await activity_view_clause(session, user_id),
+        await laboratory_run_visibility_clause(session, user_id),
+    )
+    if status:
+        filtered = filtered.where(Task.status.in_(status))
+    if activity_key:
+        filtered = filtered.where(ActivityInstance.key.in_(activity_key))
+    if phase_order is not None:
+        filtered = filtered.where(Phase.order_index == phase_order)
+    if role:
+        filtered = filtered.where(Task.assigned_role == role)
+    if process_id:
+        filtered = filtered.where(
+            ActivityInstance.process_instance_id == process_id
+        )
+    can_act = await task_can_act_clause(session, user_id)
+    if actionable:
+        filtered = filtered.where(can_act)
+    if current_run:
+        filtered = filtered.where(_current_run_clause())
+    if overdue:
+        # `due_date` é naive em UTC (Spec 024); "agora" segue o mesmo padrão.
+        filtered = filtered.where(
+            Task.status == 'READY',
+            Task.due_date < datetime.now(UTC).replace(tzinfo=None),
+        )
+
+    filtered_ids = filtered.subquery()
+    total = await session.scalar(
+        select(func.count()).select_from(filtered_ids)
+    )
+    order = _order_by(sort_by, sort_order)
+    page_ids = (
+        filtered.order_by(*order).offset((page - 1) * per_page).limit(per_page)
+    ).subquery()
+    rows = (
+        await session.execute(
+            select(Task, can_act.label('can_act'))
+            .join(Task.activity_run)
+            .join(ActivityRun.activity_instance)
+            .join(page_ids, page_ids.c.id == Task.id)
+            .options(
+                selectinload(Task.activity_run)
+                .selectinload(ActivityRun.activity_instance)
+                .selectinload(ActivityInstance.process_instance),
+                selectinload(Task.activity_run)
+                .selectinload(ActivityRun.activity_instance)
+                .selectinload(ActivityInstance.phase),
+            )
+            .order_by(*order)
+        )
+    ).all()
+
+    laboratories = await laboratory_refs(
+        session, (task.activity_run.laboratory_id for task, _ in rows)
+    )
+    return TaskListResponse(
+        data=[
+            _task_summary(
+                task,
+                can_act=flag,
+                laboratory=laboratories.get(task.activity_run.laboratory_id),
+            )
+            for task, flag in rows
+        ],
+        pagination=build_pagination(page, per_page, total),
+        filters_applied=TaskFiltersApplied(
+            status=status,
+            activity_key=activity_key,
+            phase_order=phase_order,
+            process_id=process_id,
+            role=role,
+            actionable=actionable,
+            current_run=current_run,
+            overdue=overdue,
+        ),
+        sort=SortApplied(by=sort_by, order=sort_order),
+        facets=(
+            await _facets(session, filtered_ids)
+            if 'facets' in include
+            else None
+        ),
+        summary=(
+            await _summary(session, user_id, process_id)
+            if 'summary' in include
+            else None
+        ),
+    )
+
+
+def _task_summary(
+    task: Task, *, can_act: bool, laboratory: LaboratoryRef | None = None
+) -> TaskSummary:
+    run = task.activity_run
+    activity = run.activity_instance
+    process = activity.process_instance
+    return TaskSummary(
+        id=task.id,
+        process=ProcessRef(
+            id=process.id, code=process.code, title=process.title
+        ),
+        activity_key=activity.key,
+        activity_run_number=run.run_number,
+        phase=PhaseRef(
+            key=activity.phase.key, order=activity.phase.order_index
+        ),
+        title=task.title,
+        assigned_role=task.assigned_role,
+        status=task.status,
+        due_date=task.due_date,
+        can_act=can_act,
+        laboratory=laboratory,
+        activity_run_status=run.status,
+    )
+
+
+async def get_task_detail(
+    session: AsyncSession, user_id: UUID, id: UUID
+) -> TaskDetail:
+    stmt = (
+        select(Task)
+        .join(Task.activity_run)
+        .join(ActivityRun.activity_instance)
+        .join(ActivityInstance.process_instance)
+        .where(Task.id == id, Task.deleted_at.is_(None))
+        .options(
+            selectinload(Task.activity_run)
+            .selectinload(ActivityRun.activity_instance)
+            .selectinload(ActivityInstance.phase),
+            selectinload(Task.activity_run)
+            .selectinload(ActivityRun.activity_instance)
+            .selectinload(ActivityInstance.process_instance),
+        )
+    )
+    visibility = await process_visibility_clause(session, user_id)
+    if visibility is not None:
+        stmt = stmt.where(visibility)
+    stmt = stmt.where(await laboratory_run_visibility_clause(session, user_id))
+    t = (await session.execute(stmt)).scalar_one_or_none()
+    if not t:
+        raise NotFoundError('Tarefa não encontrada.')
+
+    act = t.activity_run.activity_instance
+    if not await can_view_activity(session, user_id, act):
+        raise NotFoundError('Tarefa não encontrada.')
+    is_blocked = act.status == 'BLOCKED'
+
+    process = act.process_instance
+    return TaskDetail(
+        id=t.id,
+        process_id=process.id,
+        process=ProcessRef(
+            id=process.id, code=process.code, title=process.title
+        ),
+        phase=PhaseRef(key=act.phase.key, order=act.phase.order_index),
+        activity_key=act.key,
+        activity_run_number=t.activity_run.run_number,
+        title=t.title,
+        status=t.status,
+        is_blocked=is_blocked,
+        blocked_reason=act.blocked_reason,
+        due_date=t.due_date,
+        laboratory=(
+            await laboratory_refs(session, [t.activity_run.laboratory_id])
+        ).get(t.activity_run.laboratory_id),
+        activity_run_status=t.activity_run.status,
+    )

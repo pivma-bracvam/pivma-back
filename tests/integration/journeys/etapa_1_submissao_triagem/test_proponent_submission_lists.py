@@ -11,7 +11,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
 from tests.factories.submission_factory import submission_values
 from tests.integration.journeys.conftest import (
     ADMIN_EMAIL,

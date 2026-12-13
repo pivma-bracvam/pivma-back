@@ -1,6 +1,6 @@
 # Matriz de acesso
 
-O build do site gera as tabelas abaixo de `src/pivma/access_matrix.yaml`, a
+O build do site gera as tabelas abaixo de `src/pivma/core/access/access_matrix.yaml`, a
 fonte única de quem acompanha, vê e edita cada atividade do processo. A API
 consulta a matriz a cada requisição, então uma mudança vale para todos os
 processos, inclusive os em andamento, no deploy seguinte. Para mudar uma

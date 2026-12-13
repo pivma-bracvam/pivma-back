@@ -18,14 +18,7 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.api.errors import api_error, http_error
-from pivma.core.attachment_service import (
-    resolve_allowed_extensions,
-    resolve_max_bytes,
-    store_upload,
-    validate_extension,
-)
-from pivma.core.authorization import has_process_review_access
-from pivma.core.pre_evaluation_service import run_pre_evaluation
+from pivma.core.access.authorization import has_process_review_access
 from pivma.core.process_engine import (
     AccessLevel,
     ensure_process_mutable,
@@ -46,6 +39,13 @@ from pivma.core.schemas.processes import (
     SaveFormValuesRequest,
     SubmitFormRequest,
 )
+from pivma.core.services.processes.attachments import (
+    resolve_allowed_extensions,
+    resolve_max_bytes,
+    store_upload,
+    validate_extension,
+)
+from pivma.core.services.submission.pre_evaluation import run_pre_evaluation
 from pivma.infra.db.models import (
     ActivityRun,
     Artifact,

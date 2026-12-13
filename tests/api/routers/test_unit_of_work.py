@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.app import app
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     ADMINISTRATIVE_PERMISSIONS,
     ADMINISTRATOR_SYSTEM_KEY,
     USERS_MANAGE,

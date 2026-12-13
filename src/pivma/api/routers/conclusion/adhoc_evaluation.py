@@ -3,7 +3,7 @@
 O parecerista lê os resultados confirmados sob rótulos cegos, consulta as
 métricas, salva o rascunho, anexa o PDF e envia o parecer. A gestão
 acompanha quem já enviou, encerra a avaliação e lê os pareceres depois do
-encerramento. As regras de acesso vivem em ``adhoc_evaluation_service``;
+encerramento. As regras de acesso vivem em ``conclusion.adhoc_evaluation``;
 o router comita.
 """
 
@@ -20,7 +20,6 @@ from pivma.api.deps import (
     SettingsDependency,
     TrustedOrigin,
 )
-from pivma.core import adhoc_evaluation_service as svc
 from pivma.core.listing import build_pagination, paginate_items
 from pivma.core.schemas.common import NoFilters, SortApplied
 from pivma.core.schemas.conclusion import (
@@ -34,6 +33,7 @@ from pivma.core.schemas.conclusion import (
     AdhocOpinionUpdate,
     AdhocStructurePublic,
 )
+from pivma.core.services.conclusion import adhoc_evaluation as svc
 
 router = APIRouter(prefix='/processes', tags=['Adhoc Evaluation'])
 BASE = '/{id}/adhoc-evaluation'

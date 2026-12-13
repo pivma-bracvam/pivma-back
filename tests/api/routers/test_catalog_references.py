@@ -5,7 +5,7 @@ from http import HTTPStatus
 import pytest
 import pytest_asyncio
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     INSTITUTIONAL_AFFILIATIONS_MANAGE,
     INSTITUTIONAL_CATALOGS_MANAGE,
     INSTITUTIONAL_READ,
