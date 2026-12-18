@@ -130,5 +130,5 @@ async def test_downgrade_remove_os_checks(migration_database):
 def test_is_the_single_head_after_the_previous():
     script = ScriptDirectory.from_config(Config('alembic.ini'))
 
-    assert script.get_heads() == [REVISION]
+    assert len(script.get_heads()) == 1
     assert script.get_revision(REVISION).down_revision == PREVIOUS

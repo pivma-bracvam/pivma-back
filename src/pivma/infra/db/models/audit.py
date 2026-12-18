@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    DateTime,
     ForeignKey,
     Index,
     String,
@@ -18,7 +19,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, table_registry
+from pivma.infra.db.base import AuditMixin, table_registry, utc_now
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.processes import ProcessInstance
@@ -48,7 +49,9 @@ class AuditEvent(AuditMixin):
         JSONB, nullable=True, default=None
     )
     occurred_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), default_factory=datetime.utcnow
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default_factory=utc_now,
     )
 
     process_instance: Mapped[ProcessInstance] = relationship(

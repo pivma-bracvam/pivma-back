@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
+    DateTime,
     ForeignKey,
     Index,
     String,
@@ -19,7 +20,12 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, status_check, table_registry
+from pivma.infra.db.base import (
+    AuditMixin,
+    status_check,
+    table_registry,
+    utc_now,
+)
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.processes import ProcessInstance
@@ -42,10 +48,12 @@ class Assignment(AuditMixin):
     role_key: Mapped[str] = mapped_column(String(64))
     assigned_by: Mapped[UUID] = mapped_column(ForeignKey('users.id'))
     assigned_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), default_factory=datetime.utcnow
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default_factory=utc_now,
     )
     revoked_at: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
     laboratory_id: Mapped[UUID | None] = mapped_column(
         ForeignKey('laboratories.id'), nullable=True, default=None
@@ -82,7 +90,9 @@ class ConflictInterestDeclaration(AuditMixin):
     has_conflict: Mapped[bool] = mapped_column(Boolean)
     justification: Mapped[str] = mapped_column(Text)
     declared_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), default_factory=datetime.utcnow
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default_factory=utc_now,
     )
 
     __table_args__ = (
