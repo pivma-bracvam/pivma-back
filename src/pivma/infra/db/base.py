@@ -1,7 +1,7 @@
 """Registro e colunas de auditoria comuns a todos os modelos."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import (
@@ -23,6 +23,11 @@ def status_check(table: str, *values: str) -> CheckConstraint:
     """`CHECK` com os valores aceitos em `status` (Spec 059, M2)."""
     allowed = ', '.join(f"'{value}'" for value in values)
     return CheckConstraint(f'status IN ({allowed})', name=f'ck_{table}_status')
+
+
+def utc_now() -> datetime:
+    """Retorna o timestamp UTC atual com fuso horário."""
+    return datetime.now(UTC)
 
 
 @dataclass(init=False)

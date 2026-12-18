@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -21,7 +22,12 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, status_check, table_registry
+from pivma.infra.db.base import (
+    AuditMixin,
+    status_check,
+    table_registry,
+    utc_now,
+)
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.processes import (
@@ -168,10 +174,12 @@ class ActivityRun(AuditMixin):
     run_number: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(32), default='IN_PROGRESS')
     started_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), default_factory=datetime.utcnow
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default_factory=utc_now,
     )
     completed_at: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
     execution_reason: Mapped[str | None] = mapped_column(
         Text, nullable=True, default=None
@@ -245,10 +253,10 @@ class Task(AuditMixin):
     )
     status: Mapped[str] = mapped_column(String(32), default='READY')
     due_date: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
     completed_at: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
 
     activity_run: Mapped[ActivityRun] = relationship(

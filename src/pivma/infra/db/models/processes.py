@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -25,7 +26,12 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from pivma.infra.db.base import AuditMixin, status_check, table_registry
+from pivma.infra.db.base import (
+    AuditMixin,
+    status_check,
+    table_registry,
+    utc_now,
+)
 
 if TYPE_CHECKING:
     from pivma.infra.db.models.audit import AuditEvent
@@ -67,10 +73,10 @@ class ProcessInstance(AuditMixin):
     title: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(32), default='OPEN')
     started_at: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
     closed_at: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
     closure_reason: Mapped[str | None] = mapped_column(
         Text, nullable=True, default=None
@@ -134,7 +140,7 @@ class FormInstance(AuditMixin):
     )
     is_submitted: Mapped[bool] = mapped_column(Boolean, default=False)
     submitted_at: Mapped[datetime | None] = mapped_column(
-        nullable=True, default=None
+        DateTime(timezone=True), nullable=True, default=None
     )
 
     form_template: Mapped[FormTemplate] = relationship(
@@ -223,7 +229,9 @@ class FieldReview(AuditMixin):
         Text, nullable=True, default=None
     )
     reviewed_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), default_factory=datetime.utcnow
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default_factory=utc_now,
     )
 
     form_instance: Mapped[FormInstance] = relationship(
@@ -319,7 +327,9 @@ class Decision(AuditMixin):
     justification: Mapped[str] = mapped_column(Text)
     decided_by: Mapped[UUID] = mapped_column(ForeignKey('users.id'))
     decided_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), default_factory=datetime.utcnow
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default_factory=utc_now,
     )
     # `[{activity_key, reason}]` na reprovação da homologação (Spec 042, R5).
     rejected_points: Mapped[list[dict[str, Any]] | None] = mapped_column(
