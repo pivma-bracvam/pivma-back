@@ -158,23 +158,33 @@ async def _execute(session: AsyncSession, run_id: UUID) -> None:  # noqa: PLR091
 
     # Spec 030 (R8): a disputa entre `_execute`, `retry_run` e a contestação
     # é pela própria execução da IA, não mais pelo status do processo.
-    locked_run = await session.scalar(
-        select(EvaluationRun)
-        .where(
-            EvaluationRun.id == run.id,
-            EvaluationRun.status == 'IN_PROGRESS',
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    # Trava ProcessInstance antes de EvaluationRun (mesma ordem de
+    # `delete_process`) para evitar deadlock e impedir abertura de retorno
+    # em processo já cancelado.
     process = await session.scalar(
-        select(ProcessInstance).where(
+        select(ProcessInstance)
+        .where(
             ProcessInstance.id == run.process_instance_id,
             ProcessInstance.status == STATUS_OPEN,
             ProcessInstance.deleted_at.is_(None),
         )
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
-    if locked_run is None or process is None:
+    locked_run = (
+        await session.scalar(
+            select(EvaluationRun)
+            .where(
+                EvaluationRun.id == run.id,
+                EvaluationRun.status == 'IN_PROGRESS',
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if process is not None
+        else None
+    )
+    if process is None or locked_run is None:
         await session.rollback()
         return
 
@@ -506,13 +516,17 @@ async def _sweep_stale_runs(cutoff: float) -> None:
     async with AsyncSession(engine, expire_on_commit=False) as session:
         stale = list(
             await session.scalars(
-                select(EvaluationRun).where(
+                select(EvaluationRun)
+                .where(
                     EvaluationRun.status == 'IN_PROGRESS',
                     EvaluationRun.deleted_at.is_(None),
                 )
+                .with_for_update(skip_locked=True)
             )
         )
         for run in stale:
+            if run.status != 'IN_PROGRESS':
+                continue
             process = await session.scalar(
                 select(ProcessInstance)
                 .where(
