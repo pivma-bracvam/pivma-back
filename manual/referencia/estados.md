@@ -36,7 +36,7 @@ nulo até a deliberação final: `validated` (validado),
 | `NOT_STARTED` | Nenhuma atividade aberta ainda |
 | `IN_PROGRESS` | Alguma atividade aberta |
 | `COMPLETED` | Fase concluída |
-| `CANCELLED` | Cancelada pela exclusão do processo |
+| `CANCELLED` | Cancelada pela exclusão do processo, desistência ou rejeição na triagem |
 
 ## Atividade
 
@@ -45,7 +45,7 @@ nulo até a deliberação final: `validated` (validado),
 | `BLOCKED` | Esperando dependências |
 | `IN_PROGRESS` | Aberta; pode haver várias ao mesmo tempo no processo |
 | `COMPLETED` | Concluída |
-| `CANCELLED` | Cancelada pela exclusão do processo |
+| `CANCELLED` | Cancelada pela exclusão do processo, desistência ou rejeição na triagem |
 
 ### Homologação da estrutura
 

@@ -1,10 +1,10 @@
 """Caracterização dos três encerramentos de processo (Spec 059, T039a-c).
 
 Depois de cada encerramento, `GET /processes/{id}/progress` mostra o status
-de cada fase e atividade. Os três deixam as fases em estados diferentes, e a
-Spec 059 preserva cada resultado (Clarifications; a correção da rejeição fica
-na issue #111). A referência em `data/process_closure_progress.json` foi
-gravada a partir do comportamento anterior ao workflow novo.
+de cada fase e atividade. Na rejeição pela triagem e na desistência (issue
+#111), fases e atividades não concluídas ficam `CANCELLED`; na deliberação
+final, as fases concluem. A referência em `data/process_closure_progress.json`
+registra o resultado esperado de cada encerramento.
 """
 
 import json
@@ -90,7 +90,7 @@ async def _triage_decision(client, session, bracvam_user, outcome):
 
 
 @pytest.mark.asyncio
-async def test_rejection_in_triage_keeps_the_phases_of_today(
+async def test_rejection_in_triage_cancels_open_phases_and_activities(
     client, session, bracvam_user
 ):
     _, pid = await _triage_decision(client, session, bracvam_user, 'REJECTED')

@@ -704,13 +704,14 @@ async def close_process(
 ) -> dict[str, int] | None:
     """Encerra o processo (`CLOSED`) com o efeito de cada encerramento.
 
-    - Rejeição na triagem: fases e atividades não mudam (issue #111).
-    - Desistência: o trabalho aberto é cancelado; devolve as contagens.
+    - Rejeição na triagem e desistência: todo trabalho não concluído
+      (fases, atividades, execuções e tarefas) é cancelado; devolve as
+      contagens.
     - Deliberação final: as fases concluem e o que estiver aberto é
       cancelado.
     """
     counts = None
-    if closure == Closure.WITHDRAWN:
+    if closure in {Closure.TRIAGE_REJECTED, Closure.WITHDRAWN}:
         counts = await cancel_open_work(session, process, actor_id=actor_id)
     elif closure == Closure.DELIBERATED:
         await _close_for_deliberation(session, process, actor_id)

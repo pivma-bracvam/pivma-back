@@ -2,47 +2,47 @@
   "triage_rejection": [
     {
       "key": "phase_1_submission_triage",
-      "status": "IN_PROGRESS",
+      "status": "CANCELLED",
       "activities": {
         "proposal_submission": "COMPLETED",
         "triage_evaluation": "COMPLETED",
-        "submission_return_review": "BLOCKED"
+        "submission_return_review": "CANCELLED"
       }
     },
     {
       "key": "phase_2_role_assignment",
-      "status": "NOT_STARTED",
+      "status": "CANCELLED",
       "activities": {
-        "assign_sponsor": "BLOCKED",
-        "assign_group_manager": "BLOCKED",
-        "assign_sample_selection_group": "BLOCKED",
-        "assign_lead_laboratory": "BLOCKED",
-        "assign_participating_laboratory": "BLOCKED",
-        "assign_statistician": "BLOCKED",
-        "assign_collaborator": "BLOCKED",
-        "assign_adhoc_evaluator": "BLOCKED",
-        "sample_definition": "BLOCKED",
-        "statistical_plan": "BLOCKED",
-        "structure_approval": "BLOCKED"
+        "assign_sponsor": "CANCELLED",
+        "assign_group_manager": "CANCELLED",
+        "assign_sample_selection_group": "CANCELLED",
+        "assign_lead_laboratory": "CANCELLED",
+        "assign_participating_laboratory": "CANCELLED",
+        "assign_statistician": "CANCELLED",
+        "assign_collaborator": "CANCELLED",
+        "assign_adhoc_evaluator": "CANCELLED",
+        "sample_definition": "CANCELLED",
+        "statistical_plan": "CANCELLED",
+        "structure_approval": "CANCELLED"
       }
     },
     {
       "key": "phase_3_validation_execution",
-      "status": "NOT_STARTED",
+      "status": "CANCELLED",
       "activities": {
-        "sample_receipt": "BLOCKED",
-        "sample_receipt_resolution": "BLOCKED",
-        "results_upload": "BLOCKED",
-        "sample_disposal": "BLOCKED"
+        "sample_receipt": "CANCELLED",
+        "sample_receipt_resolution": "CANCELLED",
+        "results_upload": "CANCELLED",
+        "sample_disposal": "CANCELLED"
       }
     },
     {
       "key": "phase_4_evaluation_conclusion",
-      "status": "NOT_STARTED",
+      "status": "CANCELLED",
       "activities": {
-        "adhoc_evaluation": "BLOCKED",
-        "technical_consolidation": "BLOCKED",
-        "final_deliberation": "BLOCKED"
+        "adhoc_evaluation": "CANCELLED",
+        "technical_consolidation": "CANCELLED",
+        "final_deliberation": "CANCELLED"
       }
     }
   ],
