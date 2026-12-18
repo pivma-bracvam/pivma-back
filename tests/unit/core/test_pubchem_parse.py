@@ -1,6 +1,6 @@
 """Extração dos pictogramas GHS do registro do PubChem (Spec 040, R8)."""
 
-from pivma.core.pubchem import ghs_pictograms
+from pivma.infra.pubchem import ghs_pictograms
 from tests.factories.pubchem_factory import GHS_RECORD
 
 

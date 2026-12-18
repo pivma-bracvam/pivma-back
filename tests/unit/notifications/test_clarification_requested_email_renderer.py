@@ -2,7 +2,7 @@
 
 import pytest
 
-from pivma.notifications.renderers import get_renderer
+from pivma.infra.notifications.renderers import get_renderer
 
 PAYLOAD = {'process_code': 'VAL-2026-0001', 'process_title': 'Ensaio RhCE'}
 

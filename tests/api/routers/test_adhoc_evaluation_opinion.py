@@ -12,7 +12,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.core.database.models import Artifact
+from pivma.infra.db.models import Artifact
 from tests.factories.adhoc_evaluation_factory import (
     attach_pdf,
     evaluation_process,

@@ -1,15 +1,16 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core import pre_evaluation_service as service
-from pivma.core.database.models import (
+from pivma.core.errors import ConflictError
+from pivma.core.services.processes.processes import delete_process
+from pivma.core.services.submission import pre_evaluation as service
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     EvaluationRun,
     FormInstance,
     ProcessInstance,
 )
-from pivma.core.process_engine import ConflictError, delete_process
 
 
 @pytest.mark.asyncio
@@ -31,13 +32,14 @@ async def test_late_pre_evaluation_does_not_change_cancelled_process(
         process_instance_id=process.id,
         activity_run_id=activity_run.id,
         form_instance_id=form.id,
-        status='in_progress',
+        status='IN_PROGRESS',
     )
     run.set_creation_audit(user.id)
     session.add(run)
     await session.commit()
 
     await delete_process(session, process.id, bracvam_user.id)
+    await session.commit()
     await service._execute(session, run.id)
 
     saved_run = await session.get(EvaluationRun, run.id)
@@ -65,12 +67,13 @@ async def test_retry_pre_evaluation_is_rejected_after_cancellation(
         process_instance_id=process.id,
         activity_run_id=activity_run.id,
         form_instance_id=form.id,
-        status='in_progress',
+        status='IN_PROGRESS',
     )
     run.set_creation_audit(user.id)
     session.add(run)
     await session.commit()
     await delete_process(session, process.id, bracvam_user.id)
+    await session.commit()
 
     with pytest.raises(ConflictError):
         await service.retry_run(session, run.id, bracvam_user.id)

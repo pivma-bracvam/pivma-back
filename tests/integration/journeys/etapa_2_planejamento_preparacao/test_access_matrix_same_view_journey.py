@@ -26,7 +26,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import User
+from pivma.infra.db.models import User
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import substance_payload
 from tests.integration.journeys.conftest import (

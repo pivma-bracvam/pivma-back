@@ -1,6 +1,6 @@
 import factory
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     FormField,
     FormTemplate,
     ProcessInstance,

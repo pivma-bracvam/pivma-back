@@ -7,7 +7,8 @@ from uuid import UUID
 import pytest
 from sqlalchemy import func, select, text
 
-from pivma.core.database.models import (
+from pivma.core.services.submission.return_review import open_return_review
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
@@ -16,13 +17,12 @@ from pivma.core.database.models import (
     Notification,
     Task,
 )
-from pivma.core.process_engine import open_return_review
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     PermanentDeliveryError,
 )
-from pivma.notifications.crypto import decrypt_payload
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.crypto import decrypt_payload
+from pivma.infra.notifications.worker import process_next
 from tests.ai_eval_helpers import NON_COMPLIANT_STATEMENT
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_return_review import (
@@ -117,7 +117,7 @@ async def test_triage_return_enqueues_one_email_with_subject_and_process(
     [email] = await _emails(session)
     [review_run] = await _review_runs(session, pid)
 
-    assert email.status == 'pending'
+    assert email.status == 'PENDING'
     assert email.recipient == proponent.email
     assert email.subject_type == KEY
     assert email.subject_id == review_run.id
@@ -318,7 +318,7 @@ async def test_permanent_delivery_failure_keeps_return_open(
     await _deliver(session, return_email_settings, channel)
 
     [email] = await _emails(session)
-    assert email.status == 'failed'
+    assert email.status == 'FAILED'
     assert [r.status for r in await _review_runs(session, pid)] == [
         'IN_PROGRESS'
     ]
@@ -337,7 +337,7 @@ async def test_retry_cancels_pending_email_and_records_event(
 
     assert response.status_code == HTTPStatus.ACCEPTED, response.text
     [email] = await _emails(session)
-    assert email.status == 'cancelled'
+    assert email.status == 'CANCELLED'
     assert email.error_code == 'return_review_cancelled'
     assert email.payload_encrypted is None
     [event] = await _events(session, pid, 'NOTIFICATION_CANCELLED')
@@ -358,7 +358,7 @@ async def test_retry_keeps_already_sent_email(
 
     assert response.status_code == HTTPStatus.ACCEPTED, response.text
     [email] = await _emails(session)
-    assert email.status == 'sent'
+    assert email.status == 'SENT'
 
 
 @pytest.mark.parametrize('choice', ['REVISE', 'WITHDRAW'])
@@ -372,7 +372,7 @@ async def test_decision_keeps_pending_email(
     assert _choose(client, pid, choice).status_code == HTTPStatus.OK
 
     [email] = await _emails(session)
-    assert email.status == 'pending'
+    assert email.status == 'PENDING'
 
 
 @pytest.mark.asyncio
@@ -439,7 +439,7 @@ async def test_process_deletion_cancels_pending_email(
 
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     [email] = await _emails(session)
-    assert email.status == 'cancelled'
+    assert email.status == 'CANCELLED'
     assert email.error_code == 'return_review_cancelled'
     assert len(await _events(session, pid, 'NOTIFICATION_CANCELLED')) == 1
     channel = await _deliver(session, return_email_settings)
@@ -458,7 +458,7 @@ async def test_process_deletion_cancels_email_of_decided_return(
 
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     [email] = await _emails(session)
-    assert email.status == 'cancelled'
+    assert email.status == 'CANCELLED'
 
 
 @pytest.mark.asyncio

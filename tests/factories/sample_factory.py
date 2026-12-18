@@ -8,9 +8,9 @@ Fase 2 dos templates reais.
 import itertools
 from types import SimpleNamespace
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.database.models import Assignment, Laboratory, User
-from pivma.core.process_engine import instantiate_process
+from pivma.core.bootstrap.templates import sync_template_from_dict
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.infra.db.models import Assignment, Laboratory, User
 from tests.factories.institutional_factory import (
     InstitutionFactory,
     LaboratoryFactory,
@@ -153,6 +153,7 @@ async def sample_process(
     process = await instantiate_process(
         session, version, 'Estudo cego', creator.id
     )
+    await session.commit()
     selector = await _user(session)
     await grant_cargo(
         session,

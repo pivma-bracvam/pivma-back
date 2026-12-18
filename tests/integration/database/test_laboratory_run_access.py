@@ -3,12 +3,11 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Assignment
-from pivma.core.process_engine import (
-    AuthorizationError,
-    NotFoundError,
+from pivma.core.errors import AuthorizationError, NotFoundError
+from pivma.core.services.execution.laboratory_runs import (
     complete_laboratory_run,
 )
+from pivma.infra.db.models import Assignment
 from tests.factories.laboratory_run_factory import (
     end_affiliation,
     frozen_lab_process,

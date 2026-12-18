@@ -10,14 +10,14 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.schemas.catalog import MAX_INTEGER
+from pivma.core.services.execution.results import MAX_RESULT_ROWS
+from pivma.infra.db.models import (
     Assignment,
     CollectionTemplate,
     Laboratory,
     ProcessInstance,
 )
-from pivma.core.results_service import MAX_RESULT_ROWS
-from pivma.schemas import MAX_INTEGER
 from tests.api.routers.test_invites_router import create_invite, list_invites
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import _user, lab_user, new_laboratory
@@ -49,7 +49,7 @@ async def test_late_additional_invite_does_not_block_structure_approval(
         client, ctx.process_id, 'outro.estatistico@example.com', 'statistician'
     )
     assert invited.status_code == HTTPStatus.CREATED, invited.text
-    assert invited.json()['status'] == 'pending'
+    assert invited.json()['status'] == 'PENDING'
 
     assert (await activity(session, ctx.process_id, key)).status == 'COMPLETED'
     assert [
@@ -62,7 +62,7 @@ async def test_late_additional_invite_does_not_block_structure_approval(
 
     [invite] = list_invites(client, ctx.process_id).json()['data']
     assert invite['id'] == invited.json()['id']
-    assert invite['status'] == 'pending'
+    assert invite['status'] == 'PENDING'
 
 
 def _pending(client, process_id, activity_key):

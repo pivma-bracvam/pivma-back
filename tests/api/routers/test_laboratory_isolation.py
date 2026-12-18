@@ -6,7 +6,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import AuditEvent, Task
+from pivma.infra.db.models import AuditEvent, Task
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
     complete_chain,
@@ -101,7 +101,7 @@ async def test_lead_laboratory_of_other_lab_sees_no_lab_task(client, session):
         await new_laboratory(session),
         role_key='lead_laboratory',
     )
-    from pivma.core.database.models import User  # noqa: PLC0415
+    from pivma.infra.db.models import User  # noqa: PLC0415
 
     lead_user = await session.get(User, lead.user_id)
 

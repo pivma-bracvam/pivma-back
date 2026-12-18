@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Phase
+from pivma.infra.db.models import Phase
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.structure_approval_factory import (
     ORIGIN,

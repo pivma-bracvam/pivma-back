@@ -4,7 +4,7 @@ from uuid import uuid4
 import jwt
 import pytest
 
-from pivma.core.security import (
+from pivma.core.access.security import (
     create_access_token,
     decode_access_token,
     hash_password,

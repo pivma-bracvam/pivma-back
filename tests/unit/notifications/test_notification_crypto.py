@@ -3,7 +3,7 @@
 import pytest
 from cryptography.fernet import Fernet
 
-from pivma.notifications.crypto import (
+from pivma.infra.notifications.crypto import (
     PayloadDecryptError,
     decrypt_payload,
     encrypt_payload,

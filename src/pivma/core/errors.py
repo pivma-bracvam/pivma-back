@@ -8,7 +8,42 @@ português para exibir. Nenhuma resposta repete valores enviados pelo usuário.
 from collections.abc import Iterable
 from typing import Any
 
-from fastapi import HTTPException
+
+class DomainError(Exception):
+    """Erro de regra de negócio, traduzido para HTTP em `api/errors.py`.
+
+    `message` vai para o usuário, em português. `code` é o código estável da
+    resposta (Spec 034); sem ele, vale o padrão do tipo. `extra` acrescenta
+    contexto ao corpo do erro.
+    """
+
+    def __init__(
+        self, message: str = '', *, code: str | None = None, **extra: Any
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.extra = extra
+
+
+class NotFoundError(DomainError):
+    pass
+
+
+class AuthorizationError(DomainError):
+    pass
+
+
+class ConflictError(DomainError):
+    pass
+
+
+class ValidationError(DomainError):
+    pass
+
+
+class UnavailableError(DomainError):
+    """Um serviço externo de que a operação depende não respondeu."""
+
 
 # Código e mensagem padrão de cada status sem código específico.
 GENERIC_ERRORS: dict[int, tuple[str, str]] = {
@@ -70,16 +105,6 @@ def generic_error(status: int) -> tuple[str, str]:
     )
 
 
-def api_error(
-    status: int, code: str, message: str, **context: Any
-) -> HTTPException:
-    """Erro HTTP no formato único, com contexto opcional do código."""
-    return HTTPException(
-        status_code=status,
-        detail={'code': code, 'message': message, **context},
-    )
-
-
 def field_errors(errors: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
     """Erros do Pydantic como `FieldError`, sem `input`, `ctx` nem `url`."""
     return [_field_error(error) for error in errors]
@@ -125,20 +150,6 @@ def _message(code: str, error: dict[str, Any]) -> str:
         return template.format(**(error.get('ctx') or {}))
     except KeyError, IndexError:
         return GENERIC_FIELD_MESSAGE
-
-
-def http_error(status: int, message: str) -> HTTPException:
-    """Erro com o código genérico do status e mensagem própria."""
-    return api_error(status, generic_error(status)[0], message)
-
-
-def domain_error(status: int, exc: Exception) -> HTTPException:
-    """Erro a partir de uma exceção de domínio: usa o `code` dela, se houver.
-
-    A mensagem da exceção de domínio é escrita para o usuário, em português.
-    """
-    code = getattr(exc, 'code', None) or generic_error(status)[0]
-    return api_error(status, code, str(exc))
 
 
 def form_field_errors(errors) -> list[dict[str, str]]:

@@ -6,8 +6,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import FormInstance, ProcessInstance
-from pivma.core.process_engine import _unblock_laboratory  # noqa: PLC2701
+from pivma.core.workflow import laboratory
+from pivma.infra.db.models import FormInstance, ProcessInstance
 from tests.factories.laboratory_run_factory import (
     activity,
     complete_chain,
@@ -86,7 +86,7 @@ async def test_unblock_is_idempotent(session):
     process = await session.get(ProcessInstance, ctx.process_id)
     receipt = await activity(session, ctx.process_id, 'receipt')
 
-    await _unblock_laboratory(
+    await laboratory.unblock_laboratory(
         session, process, receipt, ctx.labs[0].id, ctx.selector.id
     )
     await session.commit()

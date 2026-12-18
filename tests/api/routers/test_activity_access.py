@@ -13,7 +13,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from tests.api.routers.test_form_attachments import (
     att_url,
     setup_process_with_file_field,
@@ -218,7 +218,9 @@ async def test_admin_cannot_save_triage_field_reviews(client, world):
 
     response = client.post(
         f'/processes/{world.pid}/triage/reviews',
-        json={'reviews': [{'field_key': 'method_title', 'status': 'OK'}]},
+        json={
+            'reviews': [{'field_key': 'method_title', 'status': 'CONFORME'}]
+        },
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN

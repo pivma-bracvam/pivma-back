@@ -13,9 +13,9 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import AuditEvent
-from pivma.core.process_engine import delete_process
-from pivma.schemas import ParticipantRole
+from pivma.core.schemas.common import ParticipantRole
+from pivma.core.services.processes.processes import delete_process
+from pivma.infra.db.models import AuditEvent
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
     complete_lab,
@@ -122,6 +122,7 @@ async def test_detalhe_responde_404_a_processo_excluido(
         session, process_id=process.id, user=sponsor, role_key='sponsor'
     )
     result = await delete_process(session, process.id, owner.id)
+    await session.commit()
     await session.commit()
     assert result['status'] == 'CANCELLED'
     authenticate(client, sponsor)

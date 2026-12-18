@@ -11,7 +11,7 @@ from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.database.models import table_registry
+from pivma.infra.db.base import table_registry
 
 from tests.integration.migrations.test_bench_closure_migration import (
     _execute,
@@ -58,10 +58,9 @@ def _diffs(connection):
     return [diff for diff in _flatten(diffs) if TABLE in repr(diff)]
 
 
-def test_is_the_single_head_after_the_previous():
+def test_follows_the_previous():
     script = ScriptDirectory.from_config(Config('alembic.ini'))
 
-    assert script.get_heads() == [REVISION]
     assert script.get_revision(REVISION).down_revision == PREVIOUS
 
 

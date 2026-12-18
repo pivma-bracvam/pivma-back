@@ -9,12 +9,12 @@ Escolha uma das formas:
 
 | Forma | Como |
 |---|---|
-| Na implantação | Defina `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` (e, se quiser, `INITIAL_ADMIN_USERNAME`). O `bootstrap_system` cria a conta e dá o perfil. No Docker, ele roda a cada subida da API |
-| Conta já cadastrada | `poetry run python -m pivma.bootstrap_rbac --user-id <UUID>`. Idempotente; recusa se outra conta ativa já for administradora |
+| Na implantação | Defina `INITIAL_ADMIN_EMAIL` e `INITIAL_ADMIN_PASSWORD` (e, se quiser, `INITIAL_ADMIN_USERNAME`). O `pivma.core.bootstrap.system` cria a conta e dá o perfil. No Docker, ele roda a cada subida da API |
+| Conta já cadastrada | `poetry run python -m pivma.core.bootstrap.rbac --user-id <UUID>`. Idempotente; recusa se outra conta ativa já for administradora |
 
 ## Contas de demonstração
 
-Enquanto `src/pivma/demo_accounts.yaml` existir, o `bootstrap_system` cria as
+Enquanto `src/pivma/core/bootstrap/data/demo_accounts.yaml` existir, o `pivma.core.bootstrap.system` cria as
 contas de demonstração do deploy de desenvolvimento, uma por cargo, com
 e-mail `<username>@example.com`. Ele cria também a "Instituição de
 Demonstração", os laboratórios Demo A e Demo B, o perfil de `demo.bracvam`

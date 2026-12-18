@@ -9,10 +9,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
-from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.app import app
+from pivma.core.access.authorization import PROCESS_PARTICIPANTS_MANAGE
+from pivma.core.access.security import create_access_token
+from pivma.core.services.governance.invites import hash_invite_token
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Alert,
@@ -27,9 +28,8 @@ from pivma.core.database.models import (
     User,
     UserAccessProfile,
 )
-from pivma.core.invite_service import hash_invite_token
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings, get_settings
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings, get_settings
 from tests.conftest import email_settings
 
 
@@ -399,10 +399,10 @@ def test_designation_racing_invite_acceptance_keeps_one(engine):
     designation, acceptance = responses
     if acceptance.status_code == HTTPStatus.CONFLICT:
         assert designation.status_code == HTTPStatus.CREATED
-        loser, expected = acceptance, (['sponsor'], ['pending'])
+        loser, expected = acceptance, (['sponsor'], ['PENDING'])
     else:
         assert acceptance.status_code == HTTPStatus.OK
         assert designation.status_code == HTTPStatus.CONFLICT
-        loser, expected = designation, (['collaborator'], ['accepted'])
+        loser, expected = designation, (['collaborator'], ['ACCEPTED'])
     assert loser.json()['detail']['code'] == 'role_already_held'
     assert (active, invites) == expected

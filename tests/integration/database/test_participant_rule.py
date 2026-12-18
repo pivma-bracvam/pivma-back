@@ -10,10 +10,10 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core import participant_service
-from pivma.core.database.models import Assignment
-from pivma.core.participant_service import create_assignment
-from pivma.core.process_engine import ConflictError
+from pivma.core.errors import ConflictError
+from pivma.core.services.governance import participants
+from pivma.core.services.governance.participants import create_assignment
+from pivma.infra.db.models import Assignment
 from tests.factories import AssignmentFactory
 from tests.integration.database.test_participant_constraints import (
     create_process,
@@ -45,16 +45,14 @@ async def test_lost_race_names_the_winning_role(
         )
     )
     await session.commit()
-    real_check = participant_service._active_role_key  # noqa: SLF001
+    real_check = participants._active_role_key  # noqa: SLF001
     calls = []
 
     async def check_before_winner(*args):
         calls.append(args)
         return None if len(calls) == 1 else await real_check(*args)
 
-    monkeypatch.setattr(
-        participant_service, '_active_role_key', check_before_winner
-    )
+    monkeypatch.setattr(participants, '_active_role_key', check_before_winner)
 
     with pytest.raises(ConflictError) as refused:
         await _create(session, process, user_id, actor_id)

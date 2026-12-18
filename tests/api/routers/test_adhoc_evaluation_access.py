@@ -14,16 +14,19 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.bootstrap_demo_accounts import _ensure_profile  # noqa: PLC2701
-from pivma.bootstrap_rbac import bootstrap_administrator
-from pivma.bootstrap_system import sync_initial_administrator
-from pivma.core.access_matrix import ACTIVITY_CARGOS, current_access_matrix
-from pivma.core.authorization import (
+from pivma.core.access.access_matrix import (
+    ACTIVITY_CARGOS,
+    current_access_matrix,
+)
+from pivma.core.access.authorization import (
     PROCESS_PARTICIPANTS_MANAGE,
     TRIAGE_REVIEW,
     effective_permission_codes,
 )
-from pivma.core.database.models import (
+from pivma.core.bootstrap.demo_accounts import _ensure_profile  # noqa: PLC2701
+from pivma.core.bootstrap.rbac import bootstrap_administrator
+from pivma.core.bootstrap.system import sync_initial_administrator
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     AdhocOpinion,

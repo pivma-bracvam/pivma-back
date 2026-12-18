@@ -6,7 +6,9 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from pivma.core.database.models import (
+from pivma.core.errors import ConflictError
+from pivma.core.services.processes.processes import delete_process
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Alert,
@@ -18,7 +20,6 @@ from pivma.core.database.models import (
     User,
     UserAccessProfile,
 )
-from pivma.core.process_engine import ConflictError, delete_process
 from tests.factories.user_factory import UserFactory
 
 
@@ -33,6 +34,7 @@ async def test_second_lifecycle_action_has_no_success_audit(
     """
     process = await process_retirement_factory.submitted(user, status='OPEN')
     await delete_process(session, process.id, bracvam_user.id)
+    await session.commit()
 
     with pytest.raises(ConflictError):
         await delete_process(session, process.id, bracvam_user.id)
@@ -189,9 +191,11 @@ async def test_concurrent_delete_race(engine):
 
         async def delete():
             async with AsyncSession(engine, expire_on_commit=False) as sess:
-                return await delete_process(
+                result = await delete_process(
                     sess, fixture.process_id, fixture.user_id
                 )
+                await sess.commit()
+                return result
 
         results = await asyncio.gather(
             delete(),

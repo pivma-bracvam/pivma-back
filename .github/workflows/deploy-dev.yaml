@@ -27,7 +27,7 @@ jobs:
           virtualenvs-in-project: true
 
       - name: Instalar Dependências
-        run: poetry install --no-interaction --no-root
+        run: poetry install --no-interaction
 
       - name: Instalar uv
         uses: astral-sh/setup-uv@v6
@@ -36,6 +36,9 @@ jobs:
         run: |
           poetry check --lock
           uv lock --check
+
+      - name: Rodar Lint
+        run: poetry run poe lint
 
       - name: Rodar Testes
         run: poetry run pytest

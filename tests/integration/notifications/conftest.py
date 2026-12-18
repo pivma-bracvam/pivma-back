@@ -1,9 +1,9 @@
 import pytest
 from cryptography.fernet import Fernet
 
-from pivma.core.settings import Settings
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.renderers import RENDERERS
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.renderers import RENDERERS
+from pivma.infra.settings import Settings
 
 TEST_KIND = 'test_echo'
 

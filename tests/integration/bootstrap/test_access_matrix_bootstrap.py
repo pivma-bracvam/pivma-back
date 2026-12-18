@@ -9,11 +9,11 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
 from tests.factories.access_matrix_factory import (
     new_activity_row,
     template_with_new_activity,

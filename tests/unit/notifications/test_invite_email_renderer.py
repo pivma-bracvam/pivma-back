@@ -1,6 +1,6 @@
 """Spec 036 — mensagem do convite por e-mail (FR-012, research R12)."""
 
-from pivma.notifications.renderers import get_renderer
+from pivma.infra.notifications.renderers import get_renderer
 
 PAYLOAD = {
     'invite_url': 'https://front.test/convites/abc123',

@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from pivma.core.database.models import ClarificationRequest, User
+from pivma.infra.db.models import ClarificationRequest, User
 from tests.factories.adhoc_evaluation_factory import (
     evaluation_process,
     participants_manager,

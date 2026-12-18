@@ -6,8 +6,8 @@ from uuid import UUID
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.submission import pre_evaluation as svc
 from tests.activity_state import (
     activity_status,
     back_with_proponent,
@@ -62,12 +62,12 @@ async def test_in_progress_then_completed_negative_returns_to_proponent(
 
     authenticate(client, proponent)
     in_progress = client.get(f'/processes/{process_id}/pre-evaluation')
-    assert in_progress.json()['status'] == 'in_progress'
+    assert in_progress.json()['status'] == 'IN_PROGRESS'
 
     await svc._execute(session, run_id)
 
     done = client.get(f'/processes/{process_id}/pre-evaluation').json()
-    assert done['status'] == 'completed'
+    assert done['status'] == 'COMPLETED'
     assert done['consolidated_result'] == 'negative'
     assert done['summary']['total'] == 1
     assert done['attention_points']
@@ -135,7 +135,7 @@ async def test_failed_run_returns_to_proponent(
 
     authenticate(client, proponent)
     done = client.get(f'/processes/{process_id}/pre-evaluation').json()
-    assert done['status'] == 'failed'
+    assert done['status'] == 'FAILED'
     assert done['error_summary']
 
     assert await back_with_proponent(session, process_id)

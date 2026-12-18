@@ -10,9 +10,9 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import alert_service
-from pivma.core.database.models import ActivityInstance, ActivityRun, Task
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.notifications import alerts as alert_service
+from pivma.infra.db.models import ActivityInstance, ActivityRun, Task
 from tests.ai_eval_helpers import (
     COMPLIANT_STATEMENT,
     create_and_submit_process,
@@ -155,7 +155,9 @@ async def test_proponent_with_bracvam_profile_gets_triage_opened_by_ai(
 ):
     """Research R5: a IA não conta como autor do proponente."""
     del fake_provider
-    from pivma.core import pre_evaluation_service as svc  # noqa: PLC0415
+    from pivma.core.services.submission import (  # noqa: PLC0415
+        pre_evaluation as svc,
+    )
 
     await bootstrap_all_templates(session)
     authenticate(client, ai_eval_admin)

@@ -6,7 +6,7 @@ Desde a Spec 030 o processo guarda só o ciclo de vida; a posição no fluxo
 
 from sqlalchemy import select
 
-from pivma.core.database.models import ActivityInstance
+from pivma.infra.db.models import ActivityInstance
 
 
 async def activity_status(session, process_id, key):

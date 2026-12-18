@@ -16,12 +16,15 @@ from fastapi import UploadFile
 from openpyxl import Workbook
 from sqlalchemy import func, select
 
-from pivma.core import results_service, sample_receipt_service
-from pivma.core.collection_template_service import (
+from pivma.core.schemas.samples import SampleReceiptCreate
+from pivma.core.services.catalog.collection_templates import (
     active_columns,
     file_header,
 )
-from pivma.core.database.models import (
+from pivma.core.services.execution import results as results_service
+from pivma.core.services.samples import receipt
+from pivma.core.services.samples.disposal import DISPOSAL_TERM_VERSION
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -31,9 +34,7 @@ from pivma.core.database.models import (
     SampleDisposalItem,
     SampleReceiptNonconformity,
 )
-from pivma.core.sample_disposal_service import DISPOSAL_TERM_VERSION
-from pivma.core.settings import Settings
-from pivma.schemas import SampleReceiptCreate
+from pivma.infra.settings import Settings
 from tests.factories.collection_template_factory import (
     ORIGIN,
     catalog_manager,
@@ -112,7 +113,7 @@ async def results_process(
 
     async def receive(index, code, **overrides):
         data = SampleReceiptCreate(**receipt_payload(**overrides))
-        await sample_receipt_service.register_receipt(
+        await receipt.register_receipt(
             session,
             settings,
             ctx.process_id,
@@ -120,6 +121,7 @@ async def results_process(
             ctx.lab_users[index].id,
             data.model_dump(),
         )
+        await session.commit()
 
     if resend:
         ctx.replaced_code = ctx.codes[0][0]
@@ -130,7 +132,7 @@ async def results_process(
                 == ctx.process_id
             )
         )
-        await sample_receipt_service.decide_nonconformity(
+        await receipt.decide_nonconformity(
             session,
             settings,
             ctx.process_id,
@@ -139,6 +141,7 @@ async def results_process(
             'resend',
             'Frasco avariado no transporte.',
         )
+        await session.commit()
         ctx.codes[0] = await codes_of(session, ctx, 0)
     for index, codes in enumerate(ctx.codes):
         for code in codes:
@@ -171,9 +174,11 @@ async def confirm_results(session, ctx, index: int) -> None:
     draft = await results_service.upload_draft(
         session, Settings(), ctx.process_id, user_id, upload
     )
+    await session.commit()
     await results_service.submit_draft(
         session, ctx.process_id, user_id, draft['file_id']
     )
+    await session.commit()
 
 
 def disposal_payload(codes, **overrides) -> dict:

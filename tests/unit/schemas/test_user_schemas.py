@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from pivma.schemas import (
+from pivma.core.schemas.accounts import (
     ForgotPasswordRequest,
     ResetPasswordRequest,
     SelfUserUpdate,

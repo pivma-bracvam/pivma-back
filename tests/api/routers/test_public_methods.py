@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import FinalDeliberation, ProcessInstance
+from pivma.infra.db.models import FinalDeliberation, ProcessInstance
 from tests.factories.collection_template_factory import ORIGIN, authenticate
 from tests.factories.conclusion_factory import (
     DELIBERATION,

@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import AccessProfile, UserAccessProfile
+from pivma.infra.db.models import AccessProfile, UserAccessProfile
 from tests.factories.adhoc_evaluation_factory import (
     administrator,
     participants_manager,

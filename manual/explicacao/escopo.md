@@ -1,7 +1,7 @@
 # Escopo atual
 
 O que o backend resolve hoje, comparado aos requisitos RF001–RF062 do
-[Plano de Trabalho da Fase II](https://github.com/pivma-bracvam/pivma-back/blob/develop/docs/plano-de-trabalho-fase-ii.md).
+[Plano de Trabalho da Fase II](https://github.com/pivma-bracvam/pivma-back/blob/develop/.specify/memory/plano-de-trabalho-fase-ii.md).
 O plano é a fonte de requisitos; esta página só descreve o estado do código.
 
 Legenda: **Sim** atende; **Parcial** atende parte, com o limite descrito;

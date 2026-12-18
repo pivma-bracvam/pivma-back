@@ -4,13 +4,13 @@ da Prova de Conceito."""
 import pytest
 from sqlalchemy import func, select
 
-from pivma import bootstrap_process_templates
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap import templates
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )
-from pivma.core.database.models import FormTemplate, ProcessTemplate
-from pivma.core.process_engine import ValidationError
+from pivma.core.errors import ValidationError
+from pivma.infra.db.models import FormTemplate, ProcessTemplate
 
 PROOF_OF_CONCEPT = {
     'process_template': {
@@ -95,7 +95,7 @@ async def test_bootstrap_records_display_order_of_the_types(session):
 async def test_bootstrap_refuses_yaml_without_order_and_records_nothing(
     session, monkeypatch
 ):
-    load = bootstrap_process_templates.load_yaml_template
+    load = templates.load_yaml_template
 
     def load_without_order(file_path):
         data = load(file_path)
@@ -103,9 +103,7 @@ async def test_bootstrap_refuses_yaml_without_order_and_records_nothing(
             del data['process_template']['display_order']
         return data
 
-    monkeypatch.setattr(
-        bootstrap_process_templates, 'load_yaml_template', load_without_order
-    )
+    monkeypatch.setattr(templates, 'load_yaml_template', load_without_order)
 
     with pytest.raises(ValidationError, match="'me_too_validation'"):
         await bootstrap_all_templates(session)

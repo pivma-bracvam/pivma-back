@@ -20,17 +20,24 @@ os.environ.setdefault(
 os.environ.setdefault('AUTH_ALLOWED_ORIGINS', '["https://testserver"]')
 os.environ.setdefault('AI_PROVIDER', 'fake')
 
-from pivma import app
-from pivma.core.database import get_session
-from pivma.core.database.models import table_registry
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.app import app
+from pivma.core.access.security import create_access_token
+from pivma.core.services import register_workflow
+from pivma.infra.db.base import table_registry
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings
 from tests.factories.user_factory import UserFactory
+
+
+@pytest.fixture(autouse=True)
+def workflow_registry():
+    """Handlers e alertas do workflow, como no `lifespan` do app."""
+    register_workflow()
 
 
 @pytest.fixture(scope='session')
 def engine():
-    image = 'pgvector/pgvector:pg17'
+    image = 'pgvector/pgvector:pg18'
     with PostgresContainer(image, driver='psycopg') as postgres:
         _engine = create_async_engine(postgres.get_connection_url())
         yield _engine
@@ -106,8 +113,8 @@ def _stub_pre_evaluation_background(monkeypatch):
         return None
 
     for target in (
-        'pivma.routers.forms.run_pre_evaluation',
-        'pivma.core.pre_evaluation_service.run_pre_evaluation',
+        'pivma.api.routers.processes.forms.run_pre_evaluation',
+        'pivma.core.services.submission.pre_evaluation.run_pre_evaluation',
     ):
         monkeypatch.setattr(target, _noop, raising=False)
 
@@ -118,7 +125,7 @@ async def _make_rbac_user(session, *, system_key, name, codes):
     Um perfil de sistema existe uma vez só: se já houver, ganha as permissões
     que faltam.
     """
-    from pivma.core.database.models import (  # noqa: PLC0415
+    from pivma.infra.db.models import (  # noqa: PLC0415
         AccessProfile,
         AccessProfilePermission,
         Permission,
@@ -208,9 +215,9 @@ async def non_triage_user(session):
 @pytest.fixture
 def fake_provider():
     """Injeta o provedor fake determinístico no app (Spec 013)."""
-    from pivma import app  # noqa: PLC0415
-    from pivma.ai.provider import FakeModelProvider  # noqa: PLC0415
-    from pivma.dependencies import get_model_provider  # noqa: PLC0415
+    from pivma.api.deps import get_model_provider  # noqa: PLC0415
+    from pivma.app import app  # noqa: PLC0415
+    from pivma.infra.ai.provider import FakeModelProvider  # noqa: PLC0415
 
     provider = FakeModelProvider()
     app.dependency_overrides[get_model_provider] = lambda: provider
@@ -278,7 +285,7 @@ def email_settings(**overrides):
 @pytest.fixture
 def use_settings():
     """Troca as `Settings` injetadas na API; devolve a função de troca."""
-    from pivma.core.settings import get_settings  # noqa: PLC0415
+    from pivma.infra.settings import get_settings  # noqa: PLC0415
 
     def _use(settings):
         app.dependency_overrides[get_settings] = lambda: settings
@@ -289,7 +296,7 @@ def use_settings():
 
 
 def _install_access_matrix(monkeypatch, change=None):
-    from pivma.core import access_matrix  # noqa: PLC0415
+    from pivma.core.access import access_matrix  # noqa: PLC0415
     from tests.factories.access_matrix_factory import (  # noqa: PLC0415
         probe_matrix_file,
     )
@@ -330,7 +337,7 @@ def verified_email_ownership(monkeypatch):
     """Toda conta comprova a posse do e-mail, como se um canal de
     verificação estivesse adotado (`contact_verification`, Spec 052 R11)."""
     monkeypatch.setattr(
-        'pivma.core.contact_verification.email_ownership_verified',
+        'pivma.core.services.accounts.contact_verification.email_ownership_verified',
         lambda user: True,  # noqa: ARG005
     )
 
@@ -339,7 +346,10 @@ def verified_email_ownership(monkeypatch):
 def return_email_settings(monkeypatch):
     """Devolução com canal falso e a mesma chave do worker (Spec 046, R3)."""
     settings = email_settings()
-    monkeypatch.setattr('pivma.core.process_engine.Settings', lambda: settings)
+    monkeypatch.setattr(
+        'pivma.core.services.submission.return_review.Settings',
+        lambda: settings,
+    )
     return settings
 
 
@@ -347,7 +357,10 @@ def return_email_settings(monkeypatch):
 def no_email_channel(monkeypatch):
     """Devolução sem canal, independente do `.env` local (Spec 046, R3)."""
     settings = email_settings(NOTIFICATION_EMAIL_BACKEND=None)
-    monkeypatch.setattr('pivma.core.process_engine.Settings', lambda: settings)
+    monkeypatch.setattr(
+        'pivma.core.services.submission.return_review.Settings',
+        lambda: settings,
+    )
     return settings
 
 

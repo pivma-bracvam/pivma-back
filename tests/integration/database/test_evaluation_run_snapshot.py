@@ -7,10 +7,10 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import EvaluationAssignment, EvaluationRun
-from pivma.core.process_engine import utc_now
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.core.workflow.engine import utc_now
+from pivma.infra.db.models import EvaluationAssignment, EvaluationRun
 from tests.ai_eval_helpers import (
     AI_FIELD,
     FULL_VALUES,

@@ -8,7 +8,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AuditEvent,
     Notification,
     RoleAssignmentInvite,
@@ -109,7 +109,7 @@ async def test_accept_with_matching_email_creates_assignment(
     body = resp.json()
     assert body['role_key'] == 'sponsor'
     assert body['assignment_id'] is not None
-    assert body['invite']['status'] == 'accepted'
+    assert body['invite']['status'] == 'ACCEPTED'
 
     participants = client.get(f'/processes/{process_id}/participants').json()[
         'data'
@@ -133,7 +133,7 @@ async def test_accept_after_login_with_account_created_later(
     created = create_invite(
         client, process_id, 'conta-depois@exemplo.org', 'group_manager'
     )
-    assert created.json()['status'] == 'pending'
+    assert created.json()['status'] == 'PENDING'
     token = created.json()['token']
     session.add(UserFactory(email='conta-depois@exemplo.org'))
     await session.commit()
@@ -178,7 +178,7 @@ async def test_accept_with_mismatched_email_is_forbidden(
         f'/processes/{process_id}/participants/invites'
     ).json()['data']
     invite_row = next(i for i in preview if i['id'] == invite_id)
-    assert invite_row['status'] == 'pending'
+    assert invite_row['status'] == 'PENDING'
 
 
 @pytest.mark.asyncio
@@ -298,7 +298,7 @@ async def test_accept_laboratory_role_without_affiliation_is_conflict(
         f'/processes/{process_id}/participants/invites'
     ).json()['data']
     invite_row = next(i for i in invites if i['id'] == invite_id)
-    assert invite_row['status'] == 'pending'
+    assert invite_row['status'] == 'PENDING'
 
 
 @pytest.mark.asyncio
@@ -444,7 +444,7 @@ async def test_accept_email_invite_cancels_pending_delivery(
     resp = accept_invite_req(client, token)
 
     assert resp.status_code == HTTPStatus.OK
-    assert resp.json()['invite']['delivery']['status'] == 'cancelled'
+    assert resp.json()['invite']['delivery']['status'] == 'CANCELLED'
     assert resp.json()['invite']['delivery']['error_code'] == (
         'cancelled_accepted'
     )
@@ -526,12 +526,12 @@ async def test_acceptance_with_held_role_returns_409_and_records_nothing(
     stored = await session.get(RoleAssignmentInvite, invite['id'])
     await session.refresh(stored)
     assert (stored.status, stored.accepted_at, stored.accepted_by) == (
-        'pending',
+        'PENDING',
         None,
         None,
     )
     [delivery] = await _queued(session, process_id, 'invite_email')
-    assert delivery.status == 'pending'
+    assert delivery.status == 'PENDING'
 
 
 @pytest.mark.asyncio

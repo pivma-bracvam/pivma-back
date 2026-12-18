@@ -3,13 +3,13 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import AuditEvent
-from pivma.notifications.channels import PermanentDeliveryError
-from pivma.notifications.service import (
+from pivma.infra.db.models import AuditEvent
+from pivma.infra.notifications.channels import PermanentDeliveryError
+from pivma.infra.notifications.outbox import (
     cancel_pending_notifications,
     enqueue_notification,
 )
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.worker import process_next
 from tests.integration.database.test_participant_authorization import (
     create_process,
 )

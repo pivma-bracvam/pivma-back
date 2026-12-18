@@ -1,25 +1,32 @@
 <!--
 Sync Impact Report
-- Versão: 1.1.0 → 1.2.0 (MINOR: regra nova)
-- Princípios modificados: nenhum
+- Versão: 1.2.0 → 2.0.0 (MAJOR: o Princípio I muda as fontes de requisito)
+- Princípios modificados:
+  - I. Requisitos e evidência: o Plano de Trabalho passa para
+    `.specify/memory/`; sai o guia do protótipo como evidência; decisões
+    ficam na spec e pendências em issues.
+  - VII. Documentação do estado atual: os requisitos de origem ficam em
+    `.specify/memory/`; nenhum arquivo avulso de decisões ou pendências.
 - Seções modificadas:
-  - Restrições técnicas: regra nova sobre o formato das respostas
-    (referência resumida em vez de identificador solto, listagem sem
-    auditoria quando há detalhe, detalhe com auditoria como referência) e
-    sobre remoção ou
-    troca de tipo de campo de resposta (campo `deprecated` numa entrega
-    anterior e comunicado formal ao frontend).
+  - Restrições técnicas: nova subseção "Arquitetura do código" (camadas
+    `api` → `core` → `infra`, transições de estado só pelo
+    `core/workflow`, commit na borda, um tradutor de erros, `CHECK` nas
+    colunas de status, nada de nome privado importado de outro módulo).
 - Seções adicionadas: nenhuma
 - Seções removidas: nenhuma
-- Templates: nenhum precisou de alteração; plan-template.md lê a
-  constituição no "Constitution Check".
+- Templates: `tasks-template.md` deixa de citar `docs/` na fase de polimento.
 - Observações:
-  - Emenda aprovada pelo usuário em 2026-12-04 para as Specs 053 e 054
-    (referências nas respostas da API, em duas fases). A convenção
-    detalhada e as exceções ficam em
-    `manual/referencia/listagens-e-referencias.md`, que a Spec 053 escreve.
-  - A regra substitui a Spec 033 (FR-015), que mantinha os campos de
-    auditoria como identificadores.
+  - Emenda pedida pelo usuário em 2026-12-12, junto com a Spec 059
+    (reestruturação interna).
+  - `docs/` sai do repositório. O Plano de Trabalho vai para
+    `.specify/memory/plano-de-trabalho-fase-ii.md`. As decisões de
+    `docs/observacoes-e-pendencias.md` já estavam nas specs ou foram
+    copiadas para elas (028 e 043); as pendências abertas viraram as
+    issues #100 a #110. O guia do protótipo sai: o protótipo está
+    descontinuado.
+  - Vigência da subseção "Arquitetura do código": o código atual ainda não
+    a cumpre. A Spec 059 migra o código por etapas; cada regra vale para o
+    código já migrado e passa a valer para todo o código ao fim da Spec 059.
 - TODOs: nenhum.
 -->
 
@@ -30,14 +37,16 @@ Sync Impact Report
 ### I. Requisitos e evidência
 
 - Toda mudança de comportamento DEVE apontar sua fonte: instrução do usuário,
-  Plano de Trabalho da Fase II (`docs/plano-de-trabalho-fase-ii.md`), spec aprovada
-  ou comportamento já entregue e testado.
+  Plano de Trabalho da Fase II (`.specify/memory/plano-de-trabalho-fase-ii.md`),
+  spec aprovada ou comportamento já entregue e testado.
 - A spec DEVE classificar cada afirmação como confirmada, inferência ou ponto a
-  validar. Material do protótipo só conta como evidência quando o guia o marca
-  como `CONFIRMADO NO MATERIAL`.
+  validar.
 - Quando um requisito tiver validade, interpretação ou prioridade incerta, o agente
   DEVE registrar o conflito e perguntar antes de implementar. Suposição não
   preenche lacuna de requisito.
+- Toda decisão da equipe DEVE ficar na seção Clarifications da spec da feature.
+  Decisão tomada fora do Spec Kit DEVE ficar na descrição da PR que a aplica.
+  Pendência ou divergência sem decisão DEVE virar issue no GitHub.
 
 Motivo: parte do Plano de Trabalho está desatualizada, e uma suposição errada vira
 código, migração e contrato que o frontend passa a usar.
@@ -124,7 +133,9 @@ escopo quebra contratos que ninguém pediu para mudar.
 - Toda entrega que mude comportamento DEVE atualizar o `manual/` no mesmo PR, e
   `poe docs-build` DEVE passar.
 - O manual DEVE descrever só o estado atual. O histórico fica em `specs/`; os
-  requisitos de origem ficam em `docs/`.
+  requisitos de origem ficam em `.specify/memory/`.
+- Decisões e pendências NÃO DEVEM ficar em arquivos Markdown avulsos: a decisão
+  vai para a spec ou para a PR, e a pendência vai para uma issue.
 - Cada fato DEVE ter um único lugar no repositório. O README aponta para o manual
   em vez de repetir contratos.
 - Texto em prosa DEVE passar pela skill `stop-slop`.
@@ -151,6 +162,30 @@ os agentes passam a confiar nela.
 - Envios assíncronos DEVEM ser gravados na mesma transação da operação de negócio.
 - Dependências: `pyproject.toml` é a fonte única; `poetry.lock` e `uv.lock` DEVEM
   estar atualizados.
+
+### Arquitetura do código
+
+O `AGENTS.md` descreve a árvore de pastas. As regras abaixo valem para o código
+que a Spec 059 já migrou e, ao fim dela, para todo o código.
+
+- O código DEVE seguir três camadas, com dependência num só sentido:
+  `api` → `core` → `infra`. A `api` cuida de HTTP, o `core` da regra de negócio
+  e a `infra` do banco e dos serviços externos. O CI DEVE verificar as camadas
+  com `import-linter`.
+- O status de fase, atividade, execução e tarefa só DEVE mudar pela API pública
+  de `core/workflow`, que confere a transição na tabela de estados e grava a
+  auditoria. Serviço NÃO DEVE atribuir `.status` dessas entidades.
+- Cada `activity_type` DEVE ter um handler registrado. A aplicação NÃO DEVE
+  subir se um template declarar um tipo sem handler.
+- Só o router ou o worker DEVE fazer commit. Serviço NÃO DEVE fazer commit.
+- Serviço DEVE levantar exceções de domínio. Um único handler da `api` DEVE
+  traduzi-las para o formato de erro; router NÃO DEVE capturar erro de domínio.
+- Toda coluna de status DEVE ter `CHECK` no banco com os valores aceitos.
+- Módulo NÃO DEVE importar nome privado (`_nome`) de outro módulo.
+
+Motivo: hoje nove serviços acionam funções privadas do motor e mudam status por
+conta própria. Cada atalho exige outro atalho para o fluxo seguir, e o motor
+deixa de refletir o estado real do processo.
 
 ## Fluxo de desenvolvimento
 
@@ -179,4 +214,4 @@ os agentes passam a confiar nela.
   - PATCH: redação e correções sem efeito nas regras.
 - A revisão de cada PR DEVE checar o cumprimento desta constituição.
 
-**Version**: 1.2.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-12-04
+**Version**: 2.0.0 | **Ratified**: 2026-10-03 | **Last Amended**: 2026-12-12

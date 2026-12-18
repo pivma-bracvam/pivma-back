@@ -4,9 +4,9 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.worker import process_next
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_invites_router import create_invite
 from tests.api.routers.test_participant_router import (
     _process_in_planning_phase,
@@ -196,7 +196,7 @@ async def test_timeline_event_brings_author_ref_without_email(
 
 
 def test_timeline_user_id_is_deprecated_in_openapi():
-    from pivma import app  # noqa: PLC0415
+    from pivma.app import app  # noqa: PLC0415
 
     props = app.openapi()['components']['schemas']['TimelineEvent'][
         'properties'
@@ -226,7 +226,7 @@ async def test_assignment_notifications_stay_with_participant_managers(
     converted = create_invite(
         client, process_id, convertida.email, 'collaborator'
     )
-    assert converted.json()['status'] == 'accepted', converted.text
+    assert converted.json()['status'] == 'ACCEPTED', converted.text
     # O worker envia os dois avisos e grava `NOTIFICATION_SENT`.
     while await process_next(
         session, FakeEmailChannel(), email_invite_settings

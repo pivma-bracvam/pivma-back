@@ -67,7 +67,7 @@ async def test_create_suggest_patch_publish_flow(client, ai_eval_admin):
     )
     assert publish.status_code == HTTPStatus.OK
     body = publish.json()
-    assert body['status'] == 'published'
+    assert body['status'] == 'PUBLISHED'
     assert body['test_warning'] is True
 
 
@@ -115,7 +115,7 @@ async def test_create_new_version_clones_latest_as_draft(
     assert resp.status_code == HTTPStatus.CREATED
     body = resp.json()
     assert body['version_number'] == 2
-    assert body['status'] == 'draft'
+    assert body['status'] == 'DRAFT'
     assert len(body['criteria']) == 2
 
     dup = client.post(

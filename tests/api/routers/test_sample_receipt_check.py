@@ -5,7 +5,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AuditEvent,
     SampleReceipt,
     SampleReceiptNonconformity,

@@ -7,9 +7,9 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.infra.db.models import (
     ActivityInstance,
     EvaluationRun,
     EvaluationRunItem,
@@ -89,7 +89,7 @@ async def test_attachment_only_assignment_is_recorded_not_evaluated(
     await svc._execute(session, run_id)
 
     run = await session.get(EvaluationRun, run_id)
-    assert run.status == 'completed'
+    assert run.status == 'COMPLETED'
     assert run.consolidated_result == 'positive'
     assert run.real_cost == 0
 
@@ -146,7 +146,7 @@ async def test_text_field_still_evaluated_when_attachment_in_same_assignment(
     await svc._execute(session, run_id)
 
     run = await session.get(EvaluationRun, run_id)
-    assert run.status == 'completed'
+    assert run.status == 'COMPLETED'
     items = list(
         await session.scalars(
             select(EvaluationRunItem).where(EvaluationRunItem.run_id == run_id)

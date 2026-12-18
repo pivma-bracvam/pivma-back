@@ -5,12 +5,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core import evaluation_service as svc
-from pivma.core.database.models import (
-    EvaluationCriterion,
-    EvaluationVersion,
-)
-from pivma.core.process_engine import ConflictError
+from pivma.core.errors import ConflictError
+from pivma.core.services.catalog import ai_evaluation as svc
+from pivma.infra.db.models import EvaluationCriterion, EvaluationVersion
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,
     EvaluationDefinitionFactory,
@@ -25,14 +22,14 @@ async def test_single_draft_per_definition_is_enforced(session, user):
     await session.flush()
     session.add(
         EvaluationVersionFactory(
-            definition=definition, version_number=1, status='draft'
+            definition=definition, version_number=1, status='DRAFT'
         )
     )
     await session.flush()
 
     session.add(
         EvaluationVersionFactory(
-            definition=definition, version_number=2, status='draft'
+            definition=definition, version_number=2, status='DRAFT'
         )
     )
     with pytest.raises(IntegrityError):
@@ -45,7 +42,7 @@ async def test_new_version_requires_no_open_draft(session, user):
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()
@@ -66,7 +63,7 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()
@@ -80,12 +77,14 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
     published, warning = await svc.publish_version(
         session, definition.id, 1, user.id
     )
-    assert published.status == 'published'
+    await session.commit()
+    assert published.status == 'PUBLISHED'
     assert warning is True
 
     v2 = await svc.create_new_version(session, definition.id, user.id)
+    await session.commit()
     assert v2.version_number == 2
-    assert v2.status == 'draft'
+    assert v2.status == 'DRAFT'
 
     await svc.patch_draft_version(
         session,
@@ -108,6 +107,7 @@ async def test_publish_freezes_criteria_and_new_version_snapshots(
         ],
         user_id=user.id,
     )
+    await session.commit()
 
     v1 = await svc.get_version(session, definition.id, 1)
     assert [c.statement for c in svc._active_criteria(v1)] == ['original']
@@ -122,7 +122,7 @@ async def test_soft_deleted_definition_keeps_versions_and_criteria(
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, version_number=1, status='draft'
+        definition=definition, version_number=1, status='DRAFT'
     )
     session.add(version)
     await session.flush()
@@ -132,6 +132,7 @@ async def test_soft_deleted_definition_keeps_versions_and_criteria(
     await svc.soft_delete_definition(
         session, definition.id, force=True, user_id=user.id
     )
+    await session.commit()
 
     versions = list(
         await session.scalars(

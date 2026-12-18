@@ -1,13 +1,13 @@
 # pi\*VMA — API
 
 Backend da pi\*VMA. Python 3.14, FastAPI, SQLAlchemy 2 assíncrono, Pydantic v2,
-Alembic, PostgreSQL 17 com pgvector, Argon2id.
+Alembic, PostgreSQL 18 com pgvector, Argon2id.
 
 | Onde | O quê |
 |---|---|
 | [`manual/`](manual/index.md) (site MkDocs) | O que o sistema faz hoje: tutorial, guias, referência da API e explicações |
 | `http://localhost:8000/docs` | Swagger: corpos e respostas de cada rota |
-| [`docs/`](docs/README.md) | Fontes de requisito: plano de trabalho e guia do protótipo |
+| [`.specify/memory/`](.specify/memory/) | Constituição e Plano de Trabalho da Fase II (fonte de requisitos) |
 | [`brand/`](brand/README.md) | Pacote de marca: cores, fontes, logotipos e guia de design |
 | [`specs/`](specs/) | Histórico de cada mudança (Spec Kit) |
 | [`AGENTS.md`](AGENTS.md) | Regras para agentes de código |
@@ -25,7 +25,7 @@ docker compose up db -d
 |---|---|---|
 | Instalar | `poetry install` | `uv sync` |
 | Migrar | `poetry run alembic upgrade head` | `uv run alembic upgrade head` |
-| Provisionar perfis, permissões e templates | `poetry run python -m pivma.bootstrap_system` | `uv run python -m pivma.bootstrap_system` |
+| Provisionar perfis, permissões e templates | `poetry run python -m pivma.core.bootstrap.system` | `uv run python -m pivma.core.bootstrap.system` |
 | Subir a API | `poetry run poe serve` | `uv run poe serve` |
 
 Variáveis obrigatórias: `DATABASE_URL`, `JWT_SECRET_KEY` (32 bytes ou mais) e
@@ -57,8 +57,8 @@ também funciona.
 
 | Tarefa | Faz |
 |---|---|
-| `serve` | `fastapi dev src/pivma/__init__.py` |
-| `lint` | `ruff check` |
+| `serve` | `fastapi dev src/pivma/app.py` |
+| `lint` | `ruff check` e `lint-imports` (contratos de arquitetura) |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |
 | `test` | `pytest -s -x -vv` e relatório HTML de cobertura em `htmlcov/` |
 | `docs-serve`, `docs-build` | Site da documentação |
@@ -82,9 +82,9 @@ docker compose up --build -d
 
 | Serviço | Função | Porta |
 |---|---|---|
-| `db` | PostgreSQL 17 + pgvector | `5432` |
-| `api` | API; o `entrypoint.sh` roda `alembic upgrade head` e `bootstrap_system` antes do Uvicorn | `8000` |
-| `worker` | Envio de notificações (`python -m pivma.notifications.worker`), mesma imagem | — |
+| `db` | PostgreSQL 18 + pgvector | `5432` |
+| `api` | API; o `entrypoint.sh` roda `alembic upgrade head` e `pivma.core.bootstrap.system` antes do Uvicorn | `8000` |
+| `worker` | Envio de notificações (`python -m pivma.infra.notifications.worker`), mesma imagem | — |
 | `mailpit` | SMTP falso de desenvolvimento; caixa em `http://localhost:8025` | `1025`, `8025` |
 
 Produção: [Operar em produção](manual/guias/operar-em-producao.md).
@@ -108,7 +108,7 @@ PostgreSQL com pgvector via Testcontainers (Docker precisa estar rodando). Schem
 ## Contribuição
 
 - Antes do PR: `poe lint`, `poe format`, `poe test`.
-- Mudou um modelo em `src/pivma/core/database/models.py`: gere a migração com `alembic revision --autogenerate -m "<descrição>"` e revise.
+- Mudou um modelo em `src/pivma/infra/db/models/__init__.py`: gere a migração com `alembic revision --autogenerate -m "<descrição>"` e revise.
 - Modelos novos herdam `AuditMixin`.
 - Rotas de escrita usam `CurrentUser` e `TrustedOrigin`.
 - Mudou uma dependência: `poetry lock && uv lock`.

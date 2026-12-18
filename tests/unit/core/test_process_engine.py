@@ -3,8 +3,21 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.errors import ValidationError
+from pivma.core.services.processes.forms import (
+    get_current_form_instance,
+    save_form_values_draft,
+    submit_activity_form,
+)
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.services.submission.return_review import decide_return_review
+from pivma.core.services.submission.triage import (
+    execute_triage_decision,
+    save_field_reviews,
+)
+from pivma.core.workflow.engine import complete_run
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     FormValue,
@@ -13,17 +26,6 @@ from pivma.core.database.models import (
     ProcessTemplateVersion,
     Task,
 )
-from pivma.core.process_engine import (
-    ValidationError,
-    _complete_activity_run,  # noqa: PLC2701
-    execute_triage_decision,
-    get_current_form_instance,
-    instantiate_process,
-    save_field_reviews,
-    save_form_values_draft,
-    submit_activity_form,
-)
-from pivma.core.return_review_service import decide_return_review
 from tests.conftest import _make_rbac_user
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
@@ -56,6 +58,7 @@ async def test_full_process_engine_flow_approved(session):
     process = await instantiate_process(
         session, ptv, 'Estudo de Irritação Ocular', user.id
     )
+    await session.commit()
     assert process.status == 'OPEN'
     assert process.code.startswith('VAL-')
 
@@ -74,6 +77,7 @@ async def test_full_process_engine_flow_approved(session):
     form_inst = await save_form_values_draft(
         session, process.id, 'proposal_submission', draft_vals, user.id
     )
+    await session.commit()
     assert not form_inst.is_submitted
 
     # 4. Fail Submit without required fields
@@ -87,6 +91,7 @@ async def test_full_process_engine_flow_approved(session):
     sub_act, sub_run, artifact, pre_eval_run = await submit_activity_form(
         session, process.id, 'proposal_submission', full_vals, user.id
     )
+    await session.commit()
 
     assert sub_act.status == 'COMPLETED'
     assert sub_run.status == 'COMPLETED'
@@ -123,6 +128,7 @@ async def test_full_process_engine_flow_approved(session):
         },
     ]
     await save_field_reviews(session, process.id, reviews, triador.id)
+    await session.commit()
 
     # 7. Approve Triage
     decision, new_status, next_run = await execute_triage_decision(
@@ -132,6 +138,7 @@ async def test_full_process_engine_flow_approved(session):
         'Proposta aprovada para planejamento',
         triador.id,
     )
+    await session.commit()
     assert decision.outcome == 'APPROVED'
     assert new_status == 'OPEN'
     assert next_run is None
@@ -157,6 +164,7 @@ async def test_process_engine_flow_diligence_reexecution(session):
     process = await instantiate_process(
         session, ptv, 'Estudo para Repetição', user.id
     )
+    await session.commit()
 
     # Submit Run 1
     vals_1 = {
@@ -170,6 +178,7 @@ async def test_process_engine_flow_diligence_reexecution(session):
     await submit_activity_form(
         session, process.id, 'proposal_submission', vals_1, user.id
     )
+    await session.commit()
 
     # Triador requests revision
     decision, new_status, next_run = await execute_triage_decision(
@@ -179,6 +188,7 @@ async def test_process_engine_flow_diligence_reexecution(session):
         'Faltam detalhes sobre reprodutibilidade.',
         triador.id,
     )
+    await session.commit()
     assert decision.outcome == 'NEEDS_REVISION'
     assert new_status == 'OPEN'
     # Spec 030: abre a revisão do retorno (execução 1); a submissão só
@@ -187,6 +197,7 @@ async def test_process_engine_flow_diligence_reexecution(session):
     revised = await decide_return_review(
         session, process.id, user.id, 'REVISE', None
     )
+    await session.commit()
     assert revised['submission_run'] == 2
 
     # Check that Run 1 is COMPLETED and Run 2 is IN_PROGRESS
@@ -224,6 +235,7 @@ async def test_process_engine_flow_rejected(session):
     process = await instantiate_process(
         session, ptv, 'Estudo Inviável', user.id
     )
+    await session.commit()
 
     vals = {
         **submission_values(),
@@ -236,6 +248,7 @@ async def test_process_engine_flow_rejected(session):
     await submit_activity_form(
         session, process.id, 'proposal_submission', vals, user.id
     )
+    await session.commit()
 
     decision, new_status, next_run = await execute_triage_decision(
         session,
@@ -244,6 +257,7 @@ async def test_process_engine_flow_rejected(session):
         'Método fora do escopo de métodos alternativos.',
         triador.id,
     )
+    await session.commit()
     assert decision.outcome == 'REJECTED'
     assert new_status == 'CLOSED'
     assert next_run is None
@@ -281,6 +295,7 @@ async def test_complete_activity_run_marks_run_activity_and_tasks_completed(
     process = await instantiate_process(
         session, ptv, 'Helper de conclusão isolado', user.id
     )
+    await session.commit()
 
     act = await session.scalar(
         select(ActivityInstance).where(
@@ -301,7 +316,7 @@ async def test_complete_activity_run_marks_run_activity_and_tasks_completed(
     assert tasks
     assert all(t.status == 'READY' for t in tasks)
 
-    await _complete_activity_run(session, run, act, user.id)
+    await complete_run(session, run, act, actor_id=user.id)
 
     assert run.status == 'COMPLETED'
     assert run.completed_at is not None

@@ -9,7 +9,9 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.process_engine import execute_triage_decision
+from pivma.core.services.submission.triage import (
+    execute_triage_decision,
+)
 from tests.integration.migrations.test_secure_user_registration import (
     migration_database as secure_migration_database,
     run_downgrade,
@@ -413,6 +415,7 @@ async def test_pending_triage_still_decidable_after_upgrade(
         decision, status, _ = await execute_triage_decision(
             session, process_id, 'APPROVED', 'Aprovado.', user_id
         )
+        await session.commit()
 
     assert decision.outcome == 'APPROVED'
     assert status == 'OPEN'

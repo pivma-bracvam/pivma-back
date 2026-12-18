@@ -5,12 +5,12 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import ActivityRun
-from pivma.core.process_engine import (
-    NotFoundError,
+from pivma.core.errors import NotFoundError
+from pivma.core.services.execution.laboratory_runs import (
     complete_laboratory_run,
-    delete_process,
 )
+from pivma.core.services.processes.processes import delete_process
+from pivma.infra.db.models import ActivityRun
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
     activity,
@@ -138,6 +138,7 @@ async def test_three_labs_waiver_reopen_and_deletion(  # noqa: PLR0915
         if r.status in {'WAIVED', 'SUPERSEDED', 'COMPLETED'}
     }
     await delete_process(session, ctx.process_id, bracvam_user.id)
+    await session.commit()
     for run_id, status in terminal.items():
         run = await session.scalar(
             select(ActivityRun)

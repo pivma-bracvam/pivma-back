@@ -9,7 +9,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.core.database.models import NotificationPreference
+from pivma.infra.db.models import NotificationPreference
 from tests.factories.adhoc_evaluation_factory import administrator
 from tests.factories.alert_factory import make_alert, make_process
 from tests.factories.collection_template_factory import ORIGIN, authenticate

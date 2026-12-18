@@ -1,4 +1,4 @@
-from pivma.core.invite_service import (
+from pivma.core.services.governance.invites import (
     generate_invite_token,
     hash_invite_token,
     mask_email,

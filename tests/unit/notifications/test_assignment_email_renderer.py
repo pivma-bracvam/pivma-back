@@ -2,7 +2,7 @@
 
 import pytest
 
-from pivma.notifications.renderers import get_renderer
+from pivma.infra.notifications.renderers import get_renderer
 
 PAYLOAD = {
     'role_key': 'statistician',

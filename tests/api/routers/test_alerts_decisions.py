@@ -10,10 +10,10 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import alert_service
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import User
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.notifications import alerts as alert_service
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.infra.db.models import User
 from tests.ai_eval_helpers import (
     COMPLIANT_STATEMENT,
     create_and_submit_process,

@@ -160,5 +160,5 @@ gravar o resultado, a mensagem pode sair de novo.
 ## Estender
 
 Um novo tipo de aviso precisa de um `kind`, um renderizador em
-`src/pivma/notifications/renderers.py` (assunto, texto e HTML) e uma chamada a
-`enqueue_notification` dentro da transação da operação.
+`src/pivma/infra/notifications/renderers.py` (assunto, texto e HTML) e uma
+chamada a `enqueue_notification` dentro da transação da operação.

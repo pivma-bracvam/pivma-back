@@ -9,7 +9,7 @@ from http import HTTPStatus
 import pytest
 import pytest_asyncio
 
-from pivma.core.process_engine import LABORATORY_RUN_NOT_FOUND
+from pivma.core.access.authorization import LABORATORY_RUN_NOT_FOUND
 from tests.factories.bench_closure_factory import (
     assert_confidential,
     csv_bytes,

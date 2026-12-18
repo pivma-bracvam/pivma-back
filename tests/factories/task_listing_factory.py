@@ -8,16 +8,16 @@ definidos.
 
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.access_matrix import current_access_matrix
-from pivma.core.database.models import (
+from pivma.core.access.access_matrix import current_access_matrix
+from pivma.core.bootstrap.templates import sync_template_from_dict
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessInstance,
     Task,
     User,
 )
-from pivma.core.process_engine import instantiate_process
 
 
 def _activity(key, name, order, role, **extra):
@@ -84,6 +84,7 @@ async def listing_process(
     """
     _, version, _ = await sync_template_from_dict(session, LISTING_TEMPLATE)
     process = await instantiate_process(session, version, title, proponent.id)
+    await session.commit()
     runs = (
         await session.scalars(
             select(ActivityRun)

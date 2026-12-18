@@ -4,7 +4,8 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.errors import ConflictError
+from pivma.infra.db.models import (
     ActivityRun,
     Artifact,
     AuditEvent,
@@ -13,7 +14,6 @@ from pivma.core.database.models import (
     FormInstance,
     FormValue,
 )
-from pivma.core.process_engine import ConflictError
 from tests.factories.laboratory_run_factory import (
     activity,
     all_labs_done,
@@ -317,7 +317,7 @@ async def test_reopening_blocked_run_is_refused(session):
 
 @pytest.mark.asyncio
 async def test_reopening_lab_without_run_is_refused(session):
-    from pivma.core.process_engine import (  # noqa: PLC0415
+    from pivma.core.services.execution.laboratory_runs import (  # noqa: PLC0415
         reopen_laboratory_run,
     )
 

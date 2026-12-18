@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from pivma.core.authorization import active_participant_process_scope
-from pivma.core.database.models import ProcessInstance
+from pivma.core.access.authorization import active_participant_process_scope
+from pivma.infra.db.models import ProcessInstance
 from tests.factories.participant_factory import AssignmentFactory
 from tests.factories.process_factory import (
     ProcessInstanceFactory,

@@ -11,19 +11,16 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.governance.participants import create_assignment
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.workflow.engine import advance_from, complete_run
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessInstance,
     ProcessTemplate,
     ProcessTemplateVersion,
-)
-from pivma.core.participant_service import create_assignment
-from pivma.core.process_engine import (
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
-    instantiate_process,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import lab_user, new_laboratory
@@ -72,6 +69,7 @@ async def _approved_process(session, template_key):
     process = await instantiate_process(
         session, version, f'Processo {template_key}', creator.id
     )
+    await session.commit()
     for key in ('proposal_submission', 'triage_evaluation'):
         act = await session.scalar(
             select(ActivityInstance).where(
@@ -85,6 +83,9 @@ async def _approved_process(session, template_key):
             )
         )
         if run is None:
+            # A triagem ainda está bloqueada: o teste a abre antes de
+            # concluir, como faria o envio da submissão.
+            act.status = 'IN_PROGRESS'
             run = ActivityRun(
                 activity_instance_id=act.id,
                 run_number=1,
@@ -93,8 +94,8 @@ async def _approved_process(session, template_key):
             )
             session.add(run)
             await session.flush()
-        await _complete_activity_run(session, run, act, creator.id)
-    await _advance_dependent_activities(session, process, act, creator.id)
+        await complete_run(session, run, act, actor_id=creator.id)
+    await advance_from(session, process, act, actor_id=creator.id)
     await session.commit()
     return process, creator
 

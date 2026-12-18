@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 from pivma.core.references import audit_user_refs
-from pivma.schemas import UserRef
+from pivma.core.schemas.common import UserRef
 
 
 def test_audit_user_refs_maps_each_named_id():

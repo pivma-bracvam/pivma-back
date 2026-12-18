@@ -1,6 +1,6 @@
 import factory
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     EvaluationCriterion,
     EvaluationDefinition,
     EvaluationReference,
@@ -33,7 +33,7 @@ class EvaluationVersionFactory(factory.Factory):
 
     version_number = 1
     objective = 'Verificar se o conteúdo está adequado.'
-    status = 'draft'
+    status = 'DRAFT'
     references = None
     test_run_count = 0
 

@@ -11,7 +11,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import TechnicalConsolidation
+from pivma.infra.db.models import TechnicalConsolidation
 from tests.factories.adhoc_evaluation_factory import (
     close_evaluation,
     evaluation_process,

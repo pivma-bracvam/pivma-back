@@ -6,9 +6,9 @@ from uuid import uuid4
 
 import pytest
 
-from pivma.core import sample_service
-from pivma.core.process_engine import ValidationError
-from pivma.core.sample_service import (
+from pivma.core.errors import ValidationError
+from pivma.core.services.samples import definition
+from pivma.core.services.samples.definition import (
     CODE_ALPHABET,
     CODE_LENGTH,
     generate_code,
@@ -16,7 +16,7 @@ from pivma.core.sample_service import (
     validate_cas,
     vial_qr_url,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 AMBIGUOUS = set('0O1IL')
 
@@ -67,7 +67,7 @@ def test_generate_code_never_uses_ambiguous_characters():
 def _choices_spelling(monkeypatch, *codes):
     letters = itertools.chain.from_iterable(codes)
     monkeypatch.setattr(
-        sample_service.secrets, 'choice', lambda _alphabet: next(letters)
+        definition.secrets, 'choice', lambda _alphabet: next(letters)
     )
 
 

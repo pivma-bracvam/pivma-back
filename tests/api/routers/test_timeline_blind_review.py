@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import update
 
-from pivma.core.database.models import Assignment, AuditEvent
-from pivma.routers.processes import _hidden_authors  # noqa: PLC2701
+from pivma.core.services.processes.processes import hidden_authors
+from pivma.infra.db.models import Assignment, AuditEvent
 from tests.api.routers.test_participant_router import (
     _process_in_planning_phase,
     authenticate,
@@ -194,7 +194,7 @@ async def test_reader_without_role_stays_blind(client, session, bracvam_user):
     team = await _blind_team(client, session, bracvam_user)
     [revoked] = await _users(session, 1)
 
-    hidden = await _hidden_authors(session, revoked, team.process_id)
+    hidden = await hidden_authors(session, revoked.id, team.process_id)
 
     assert {team.proponent.id, team.adhoc_1.id, team.adhoc_2.id} <= hidden
 

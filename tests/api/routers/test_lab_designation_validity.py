@@ -12,23 +12,21 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     INSTITUTIONAL_AFFILIATIONS_MANAGE,
     INSTITUTIONAL_CATALOGS_MANAGE,
     PROCESS_PARTICIPANTS_MANAGE,
+    require_activity_access,
 )
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import sync_template_from_dict
+from pivma.core.errors import NotFoundError
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Assignment,
     AuditEvent,
     Task,
-)
-from pivma.core.process_engine import (
-    NotFoundError,
-    instantiate_process,
-    require_activity_access,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user
@@ -67,6 +65,7 @@ LAB_TEMPLATE = {
 async def new_process(session, proponent, title='Processo'):
     _, version, _ = await sync_template_from_dict(session, LAB_TEMPLATE)
     process = await instantiate_process(session, version, title, proponent.id)
+    await session.commit()
     await session.commit()
     return process
 

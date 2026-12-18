@@ -1,6 +1,6 @@
 # Variáveis de ambiente
 
-Lidas por `Settings` em `src/pivma/core/settings.py`, do ambiente ou do
+Lidas por `Settings` em `src/pivma/infra/settings.py`, do ambiente ou do
 arquivo `.env`. Modelo: `.env.example`.
 
 ## Obrigatórias
@@ -60,7 +60,7 @@ arquivo `.env`. Modelo: `.env.example`.
 
 ## Provisionamento
 
-Lidas só por `python -m pivma.bootstrap_system`:
+Lidas só por `python -m pivma.core.bootstrap.system`:
 
 | Variável | Padrão | Uso |
 |---|---|---|

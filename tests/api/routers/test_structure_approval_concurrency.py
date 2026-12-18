@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
-from pivma.core.database import get_session
+from pivma.app import app
+from pivma.infra.db.session import get_session
 from tests.api.routers.test_participant_concurrency import run_concurrently
 from tests.api.routers.test_sample_receipt_concurrency import (
     _count_events,  # noqa: PLC2701

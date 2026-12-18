@@ -1,7 +1,7 @@
 """Jornada da Etapa 3: destinação das amostras (Spec 055, US3).
 
 Fonte: issue #31 e as decisões de 2026-12 em
-`docs/observacoes-e-pendencias.md` (Spec 055).
+`specs/055-bench-closure/spec.md` (Clarifications).
 
 Personas:
 

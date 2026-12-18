@@ -7,9 +7,10 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.processes.forms import get_current_form_instance
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     AuditEvent,
@@ -21,7 +22,6 @@ from pivma.core.database.models import (
     ProcessInstance,
     Task,
 )
-from pivma.core.process_engine import get_current_form_instance
 from tests.activity_state import activity_status, in_triage
 from tests.ai_eval_helpers import (
     FULL_VALUES,
@@ -1023,7 +1023,7 @@ async def test_retry_after_contest_and_triage_return_is_conflict(
             Notification.subject_id == last_return.id,
         )
     )
-    assert pending.status == 'pending'
+    assert pending.status == 'PENDING'
 
 
 @pytest.mark.asyncio
@@ -1083,4 +1083,4 @@ async def test_rejected_retry_leaves_no_partial_effect(
         .where(Notification.subject_id == last_return.id)
         .execution_options(populate_existing=True)
     )
-    assert pending.status == 'pending'
+    assert pending.status == 'PENDING'

@@ -2,8 +2,8 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.routers.users import create_user
-from pivma.schemas import UserSchema
+from pivma.api.routers.accounts.users import create_user
+from pivma.core.schemas.accounts import UserSchema
 
 
 @pytest.mark.asyncio

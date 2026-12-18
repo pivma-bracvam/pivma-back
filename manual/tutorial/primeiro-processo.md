@@ -48,7 +48,7 @@ processo e uma conta de administrador. Isso é feito uma vez só.
     docker compose up db -d
     poetry install
     poetry run alembic upgrade head
-    poetry run python -m pivma.bootstrap_system
+    poetry run python -m pivma.core.bootstrap.system
     poetry run poe serve
     ```
 

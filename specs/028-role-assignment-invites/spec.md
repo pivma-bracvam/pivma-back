@@ -8,6 +8,27 @@
 
 **Input**: User description: "Vamos implementar essa issue [pivma-bracvam/pivma-back#23], mas desenvolva o plano levando alguns pontos em consideração: (1) Sobre a titularidade única, revi essa ideia, não vamos implementar isso. (2) Sobre o convite por e-mail, vamos postergar; no lugar desenvolva um sistema que permita enviar um convite, ele vai gerar um link que pode ser compartilhado — ao acessar a plataforma você faz login ou cria uma conta e automaticamente ganha o cargo dentro daquele processo. Associa o convite SEMPRE a um e-mail. A implementação deve levar em consideração que teremos mais opções de compartilhamento no futuro (WhatsApp, e-mail, Telegram); desenvolva pensando nesse espaço. Sobre o que não foi implementado, criar três issues (uma para cada meio) anexadas à milestone da Etapa 2. (3) Escopo exato do convite: reenvio permitido por quem é responsável pela execução da atividade até que ela se encerre; a atividade se encerra quando o cargo é preenchido devidamente — no caso de convites, quando todos os enviados forem confirmados/aceitos; tempo de expiração de 1 hora, parametrizado por variável de ambiente. Sim, o novo `activity_type` entra no escopo, mesmo a issue original estando incompleta nesse ponto."
 
+## Clarifications
+
+### Session 2026-11-18 (usuário, depois da entrega)
+
+Decisões tomadas fora do Spec Kit e copiadas em 2026-12-12 de
+`docs/observacoes-e-pendencias.md`, quando `docs/` saiu do repositório. A
+Spec 050 mudou de novo quem designa: o Grupo Gestor voltou a dividir a
+composição da Fase 2 com o BraCVAM.
+
+- **Quem designa os cargos da Fase 2**: na reunião de feedback, a equipe
+  pediu que o BraCVAM designe todos os cargos. As oito atividades
+  `role_assignment` passam a ter o BraCVAM como executor. Só quem tem
+  `process.participants.manage` designa, convida, reenvia e revoga. O
+  Proponente e o Grupo Gestor deixam de designar, e o Grupo Gestor deixa de
+  ver todos os participantes e os eventos de designação de terceiros. As
+  dependências entre atividades não mudam. Substitui a FR-003 e a matriz de
+  executores desta spec.
+- **Prazo do convite**: o padrão de `INVITE_EXPIRATION_HOURS` passa de 1 para
+  168 horas (7 dias). Uma implantação que defina a variável continua usando o
+  próprio valor.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Preencher um papel do processo com alguém que já tem conta (Priority: P1)

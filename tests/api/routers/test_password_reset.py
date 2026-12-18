@@ -11,15 +11,15 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import func, inspect, select
 
-from pivma.core.database.models import (
+from pivma.core.access.security import create_access_token, verify_password
+from pivma.core.services.accounts.password_reset import hash_reset_token
+from pivma.infra.db.models import (
     Notification,
     PasswordResetToken,
 )
-from pivma.core.password_reset_service import hash_reset_token
-from pivma.core.security import create_access_token, verify_password
-from pivma.core.settings import Settings
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.worker import process_next
+from pivma.infra.settings import Settings
 from tests.conftest import email_settings
 from tests.factories.institutional_factory import (
     InstitutionFactory,
@@ -252,7 +252,7 @@ async def test_second_request_cancels_pending_email(
     forgot(client, user.email)
 
     first, _second = await reset_notifications_of(session, user)
-    assert first.status == 'cancelled'
+    assert first.status == 'CANCELLED'
     assert first.error_code == 'cancelled_resent'
 
 

@@ -5,7 +5,7 @@ from http import HTTPStatus
 import pytest
 import pytest_asyncio
 
-from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
+from pivma.core.access.authorization import PROCESS_PARTICIPANTS_MANAGE
 from tests.api.routers.test_rbac_router import authenticate
 from tests.conftest import _make_rbac_user
 from tests.factories.invite_factory import InviteFactory

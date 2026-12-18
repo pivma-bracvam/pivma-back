@@ -18,9 +18,11 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core import participant_service
-from pivma.core.database.models import ProcessInstance
-from pivma.core.structure_approval_service import execute_structure_decision
+from pivma.core.services.governance import participants
+from pivma.core.services.governance.structure_approval import (
+    execute_structure_decision,
+)
+from pivma.infra.db.models import ProcessInstance
 from tests.api.routers.test_sample_receipt_concurrency import (
     _truncate,  # noqa: PLC2701
 )
@@ -51,7 +53,7 @@ async def _bracvam(session):
 async def _assign(session, ctx, user, role_key, laboratory=None):
     """Designa pelo serviço, sem confirmar a transação."""
     process = await session.get(ProcessInstance, ctx.process_id)
-    await participant_service.create_assignment(
+    await participants.create_assignment(
         session,
         process,
         user_id=user.id,
@@ -65,7 +67,7 @@ async def _assign(session, ctx, user, role_key, laboratory=None):
 async def _complete(session, ctx, role_key):
     """Declara concluída a atribuição reaberta, sem confirmar (R14)."""
     process = await session.get(ProcessInstance, ctx.process_id)
-    await participant_service.complete_role_assignment(
+    await participants.complete_role_assignment(
         session, process, role_key, ctx.manager.id
     )
 
@@ -119,6 +121,7 @@ async def test_last_two_rejected_points_reopen_the_approval_once(engine):
                     {'activity_key': 'assign_sponsor', 'reason': 'Rever.'},
                 ],
             )
+            await setup.commit()
 
         await _race(
             engine,

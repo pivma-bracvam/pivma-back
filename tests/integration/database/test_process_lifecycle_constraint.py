@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.database.models import ProcessInstance
+from pivma.infra.db.models import ProcessInstance
 from tests.factories.process_factory import (
     ProcessInstanceFactory,
     ProcessTemplateFactory,

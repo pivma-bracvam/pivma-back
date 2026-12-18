@@ -45,7 +45,8 @@ dev = [
     "pytest-asyncio (>=1.4.0,<2.0.0)",
     "factory-boy (>=3.3.3,<4.0.0)",
     "testcontainers (>=4.15.0,<5.0.0)",
-    "poethepoet (>=0.48.0,<1.0.0)"
+    "poethepoet (>=0.48.0,<1.0.0)",
+    "import-linter (>=2.17,<3.0)"
 ]
 docs = [
     "mkdocs (>=1.6.0,<2.0.0)",
@@ -69,17 +70,38 @@ quote-style = 'single'
 pythonpath = ['.', 'src']
 addopts = ['-p', 'no:warnings', '--cov=src/pivma']
 
+# Contratos de specs/059-internal-restructure/contracts/architecture.md.
+[tool.importlinter]
+root_package = "pivma"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Camadas api -> core -> infra"
+type = "layers"
+layers = ["pivma.api", "pivma.core", "pivma.infra"]
+
+[[tool.importlinter.contracts]]
+name = "O workflow não conhece os serviços"
+type = "layers"
+layers = ["pivma.core.services", "pivma.core.workflow"]
+
+[[tool.importlinter.contracts]]
+name = "O core não conhece HTTP"
+type = "forbidden"
+source_modules = ["pivma.core"]
+forbidden_modules = ["fastapi", "starlette"]
+
 [tool.poe] 
 poetry_command = ""
 
 [tool.poe.tasks]
-lint = { cmd = "ruff check" }
+lint.sequence = [{ cmd = "ruff check" }, { cmd = "lint-imports" }]
 format.sequence = [
   { cmd = "ruff check" },
   { cmd = "ruff check --fix" },
   { cmd = "ruff format" },
 ]
-serve = "fastapi dev src/pivma/__init__.py"
+serve = "fastapi dev src/pivma/app.py"
 test.sequence = [
   { cmd = "pytest -s -x -vv $POE_EXTRA_ARGS", ignore_fail = true },
   { cmd = "coverage html --show-contexts" }

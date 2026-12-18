@@ -13,16 +13,16 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core import pre_evaluation_service
-from pivma.core.database.models import EvaluationAssignment, ProcessInstance
-from pivma.core.process_engine import (
+from pivma.core.bootstrap.templates import sync_template_from_dict
+from pivma.core.errors import ConflictError
+from pivma.core.services.processes.forms import submit_activity_form
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.services.submission import pre_evaluation
+from pivma.core.services.submission.return_review import (
     RETURN_SOURCE_TRIAGE,
-    ConflictError,
-    instantiate_process,
     open_return_review,
-    submit_activity_form,
 )
+from pivma.infra.db.models import EvaluationAssignment, ProcessInstance
 from tests.ai_eval_helpers import NON_COMPLIANT_STATEMENT
 from tests.factories.evaluation_factory import (
     EvaluationCriterionFactory,
@@ -50,6 +50,7 @@ PROBE_TEMPLATE = {
                     'name': 'Submissão da Proposta',
                     'order_index': 1,
                     'assigned_role': 'proponent',
+                    'activity_type': 'submission',
                     'form_template_key': FORM_KEY,
                     'dependencies': [],
                 },
@@ -150,7 +151,7 @@ async def _publish_blocking_evaluation(session, form_template) -> None:
     session.add(definition)
     await session.flush()
     version = EvaluationVersionFactory(
-        definition=definition, status='published'
+        definition=definition, status='PUBLISHED'
     )
     session.add(version)
     await session.flush()
@@ -183,6 +184,7 @@ async def _build(session, ctx, state) -> None:
         session, version, 'Retorno concorrente', ctx.proponent.id
     )
     await session.commit()
+    await session.commit()
     ctx.process_id = process.id
     _, _, _, evaluation_run = await submit_activity_form(
         session,
@@ -191,6 +193,7 @@ async def _build(session, ctx, state) -> None:
         {'summary': 'Resumo do método.'},
         ctx.proponent.id,
     )
+    await session.commit()
     if state == 'triage_return':
         await open_return_review(
             session,
@@ -202,7 +205,7 @@ async def _build(session, ctx, state) -> None:
         return
     ctx.evaluation_run_id = evaluation_run.id
     if state == 'ai_failed':
-        await pre_evaluation_service._mark_failed(session, evaluation_run.id)
+        await pre_evaluation._mark_failed(session, evaluation_run.id)
 
 
 async def _purge(engine: AsyncEngine, ctx) -> None:

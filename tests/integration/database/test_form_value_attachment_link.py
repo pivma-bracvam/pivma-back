@@ -4,7 +4,7 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Artifact, FormValue
+from pivma.infra.db.models import Artifact, FormValue
 from tests.api.routers.test_form_attachments import (
     ORIGIN,
     att_url,

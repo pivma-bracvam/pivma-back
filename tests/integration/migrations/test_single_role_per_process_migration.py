@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-from pivma.core.database.models import table_registry
+from pivma.infra.db.base import table_registry
 from tests.integration.migrations.test_process_lifecycle_migration import (
     _insert,  # noqa: PLC2701
 )

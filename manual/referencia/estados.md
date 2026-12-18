@@ -145,9 +145,9 @@ O recebimento do laboratório conclui quando todo frasco ativo dele está
 
 | Valor | Significado |
 |---|---|
-| `pending` | Esperando aceite |
-| `accepted` | Aceito; virou designação |
-| `revoked` | Revogado |
+| `PENDING` | Esperando aceite |
+| `ACCEPTED` | Aceito; virou designação |
+| `REVOKED` | Revogado |
 
 Convite pendente com prazo vencido responde `409 invite_expired`.
 
@@ -155,10 +155,10 @@ Convite pendente com prazo vencido responde `409 invite_expired`.
 
 | Valor | Significado |
 |---|---|
-| `pending` | Na fila do worker |
-| `sent` | Aceito pelo servidor SMTP |
-| `failed` | Falhou; ver `error_code` |
-| `cancelled` | Cancelado (convite aceito ou revogado, novo pedido de senha) |
+| `PENDING` | Na fila do worker |
+| `SENT` | Aceito pelo servidor SMTP |
+| `FAILED` | Falhou; ver `error_code` |
+| `CANCELLED` | Cancelado (convite aceito ou revogado, novo pedido de senha) |
 
 `error_code`: `smtp_permanent`, `smtp_temporary`, `connection`,
 `max_attempts`, `expired`, `decrypt`, `cancelled_*`.
@@ -167,7 +167,63 @@ Convite pendente com prazo vencido responde `409 invite_expired`.
 
 | Execução | Resultado consolidado |
 |---|---|
-| `in_progress`, `completed`, `failed`, `CANCELLED` (processo excluído) | `positive`, `negative` |
+| `IN_PROGRESS`, `COMPLETED`, `FAILED`, `CANCELLED` (processo excluído) | `positive`, `negative` |
 
 Conclusão de cada critério: `compliant`, `non_compliant`, `partial`,
 `indeterminate`.
+
+A versão de uma avaliação configurável é `DRAFT` ou `PUBLISHED`.
+
+## Parecer de campo na triagem
+
+| Valor | Significado |
+|---|---|
+| `CONFORME` | Campo em ordem |
+| `NAO_CONFORME` | Campo precisa ser corrigido |
+| `OBSERVACAO` | Campo aceito, com observação |
+| `NAO_APLICAVEL` | Campo não se aplica ao método |
+
+Outro valor em `POST /processes/{id}/triage/reviews` responde
+`422 validation_error`.
+
+## Artefato
+
+| Valor | Significado |
+|---|---|
+| `DRAFT` | Anexo de formulário ainda não enviado |
+| `SUBMITTED` | Enviado |
+| `COMPLETED` | Gerado pelo sistema, como o relatório da pré-avaliação |
+| `SUPERSEDED` | Substituído por um arquivo novo |
+
+## Transições permitidas
+
+O motor muda o status de processo, fase, atividade, execução e tarefa só
+pelos pares abaixo. Um par fora da lista devolve `409 invalid_transition` e
+não altera nada. Gravar o mesmo status não conta como transição.
+
+| Entidade | De | Para |
+|---|---|---|
+| Processo | `OPEN` | `CLOSED`, `CANCELLED` |
+| Processo | `CLOSED`, `CANCELLED` | `ARCHIVED` |
+| Fase | `NOT_STARTED` | `IN_PROGRESS`, `COMPLETED`, `CANCELLED` |
+| Fase | `IN_PROGRESS` | `COMPLETED`, `CANCELLED` |
+| Atividade | `BLOCKED` | `IN_PROGRESS`, `CANCELLED` |
+| Atividade | `IN_PROGRESS` | `COMPLETED`, `BLOCKED`, `CANCELLED` |
+| Atividade | `COMPLETED` | `IN_PROGRESS`, `BLOCKED` |
+| Execução | `BLOCKED` | `IN_PROGRESS`, `WAIVED`, `CANCELLED` |
+| Execução | `IN_PROGRESS` | `COMPLETED`, `WAIVED`, `CANCELLED` |
+| Execução | `COMPLETED` | `SUPERSEDED` |
+| Tarefa | `READY` | `COMPLETED`, `CANCELLED` |
+
+Execuções `COMPLETED`, `CANCELLED`, `WAIVED` e `SUPERSEDED` não mudam com a
+exclusão do processo: o histórico de dispensa e substituição fica como está.
+Ao cancelar a execução aberta, o motor também cancela as tarefas `READY`
+dela.
+
+## Valores aceitos pelo banco
+
+Cada tabela com status tem um `CHECK` com os valores desta página: processo,
+fase, atividade, execução, tarefa, artefato, parecer de campo, convite,
+inconformidade do recebimento, versão de avaliação, execução da
+pré-avaliação e notificação. Um valor fora do conjunto é recusado na
+gravação. A situação do frasco é calculada pela API, sem coluna própria.

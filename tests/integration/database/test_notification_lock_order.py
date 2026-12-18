@@ -17,7 +17,11 @@ import pytest_asyncio
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import (
+from pivma.api.routers.governance.participants import revoke_participant
+from pivma.core.services.governance.participants import ASSIGNMENT_SUBJECT
+from pivma.core.services.processes.processes import delete_process
+from pivma.core.services.submission.return_review import RETURN_REVIEW_KEY
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     AuditEvent,
@@ -25,28 +29,23 @@ from pivma.core.database.models import (
     ProcessInstance,
     User,
 )
-from pivma.core.participant_service import ASSIGNMENT_SUBJECT
-from pivma.core.process_engine import RETURN_REVIEW_KEY, delete_process
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     TemporaryDeliveryError,
 )
-from pivma.notifications.renderers import (
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.renderers import (
     ASSIGNMENT_EMAIL,
     SUBMISSION_RETURNED_EMAIL,
 )
-from pivma.notifications.service import enqueue_notification
-from pivma.notifications.worker import process_next
-from pivma.routers.process_participants import revoke_participant
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_sample_receipt_concurrency import (
     _truncate,  # noqa: PLC2701
 )
 from tests.conftest import email_settings
 from tests.factories.adhoc_evaluation_factory import participants_manager
 from tests.factories.participant_factory import grant_cargo
-from tests.factories.process_retirement_factory import (
-    ProcessRetirementFactory,
-)
+from tests.factories.process_retirement_factory import ProcessRetirementFactory
 from tests.factories.sample_factory import _user
 
 LOCK_WAIT_LIMIT_SECONDS = 5
@@ -138,6 +137,7 @@ async def _returned_process(session, settings) -> SimpleNamespace:
 
     async def act(other):
         await delete_process(other, process.id, owner.id)
+        await other.commit()
 
     ctx.act = act
     return ctx
@@ -253,7 +253,7 @@ async def test_action_during_the_delivery_never_deadlocks(
     results = await _send_while_acting(engine, ctx, HeldChannel(), settings)
 
     assert [r for r in results if isinstance(r, BaseException)] == []
-    assert await _status(engine, ctx) == 'sent'
+    assert await _status(engine, ctx) == 'SENT'
     assert len(await _events(engine, ctx, 'NOTIFICATION_SENT')) == 1
 
 
@@ -267,7 +267,7 @@ async def test_action_before_the_delivery_cancels_the_email(
 
     await _act(engine, ctx)
 
-    assert await _status(engine, ctx) == 'cancelled'
+    assert await _status(engine, ctx) == 'CANCELLED'
     assert await _send(engine, channel, settings) is False
     assert channel.sent == []
 
@@ -283,7 +283,7 @@ async def test_temporary_failure_during_the_action_leaves_nothing_pending(
     results = await _send_while_acting(engine, ctx, channel, settings)
 
     assert [r for r in results if isinstance(r, BaseException)] == []
-    assert await _status(engine, ctx) == 'cancelled'
+    assert await _status(engine, ctx) == 'CANCELLED'
 
 
 @pytest.mark.asyncio
@@ -295,7 +295,7 @@ async def test_email_is_sent_without_waiting_for_the_process(
     ctx = await _designated_evaluator(committed, settings)
 
     async def sent():
-        return await _status(engine, ctx) == 'sent'
+        return await _status(engine, ctx) == 'SENT'
 
     async with AsyncSession(engine) as holder:
         await holder.execute(

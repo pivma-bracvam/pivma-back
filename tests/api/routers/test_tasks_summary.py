@@ -9,9 +9,9 @@ from uuid import UUID
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import EvaluationRun
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.infra.db.models import EvaluationRun
 from tests.ai_eval_helpers import (
     create_and_submit_process,
     publish_evaluation_and_assign,
@@ -104,7 +104,7 @@ async def test_summary_counts_process_once(
     # Como no reprocessamento administrativo: a execução antiga falhou e uma
     # nova está em andamento no mesmo processo.
     failed = await session.get(EvaluationRun, run_id)
-    failed.status = 'failed'
+    failed.status = 'FAILED'
     session.add(
         EvaluationRunFactory(
             process_instance_id=failed.process_instance_id,

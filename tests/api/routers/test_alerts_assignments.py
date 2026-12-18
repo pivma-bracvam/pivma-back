@@ -7,7 +7,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.core import alert_service
+from pivma.core.services.notifications import alerts as alert_service
 from tests.api.routers.test_invite_acceptance import accept_invite_req
 from tests.api.routers.test_invites_router import create_invite
 from tests.api.routers.test_lab_designation_validity import (

@@ -17,20 +17,18 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.processes.forms import submit_activity_form
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.services.submission.return_review import decide_return_review
+from pivma.core.services.submission.triage import execute_triage_decision
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessTemplate,
     ProcessTemplateVersion,
     Task,
 )
-from pivma.core.process_engine import (
-    execute_triage_decision,
-    instantiate_process,
-    submit_activity_form,
-)
-from pivma.core.return_review_service import decide_return_review
 from tests.conftest import _make_rbac_user
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
@@ -66,6 +64,7 @@ async def _instantiate(session, title):
     await session.commit()
     triador = await _make_bracvam(session)
     process = await instantiate_process(session, ptv, title, user.id)
+    await session.commit()
     return process, user, triador
 
 
@@ -132,6 +131,7 @@ async def test_triage_evaluation_gets_own_due_date(
         SUBMISSION_VALUES,
         user.id,
     )
+    await session.commit()
 
     submission_run, submission_task = await _task_for(
         session, process.id, 'proposal_submission'
@@ -166,9 +166,11 @@ async def test_role_assignment_activity_activated_by_triage_has_no_due_date(
         SUBMISSION_VALUES,
         user.id,
     )
+    await session.commit()
     await execute_triage_decision(
         session, process.id, 'APPROVED', 'Aprovado.', triador.id
     )
+    await session.commit()
 
     _run, task = await _task_for(session, process.id, 'assign_sponsor')
 
@@ -195,6 +197,7 @@ async def test_reopened_submission_run_gets_its_own_due_date(session):
         SUBMISSION_VALUES,
         user.id,
     )
+    await session.commit()
     first_run, first_task = await _task_for(
         session, process.id, 'proposal_submission'
     )
@@ -206,8 +209,10 @@ async def test_reopened_submission_run_gets_its_own_due_date(session):
     await execute_triage_decision(
         session, process.id, 'NEEDS_REVISION', 'Faltam detalhes.', triador.id
     )
+    await session.commit()
     # Spec 030: a submissão só reabre quando o proponente escolhe revisar.
     await decide_return_review(session, process.id, user.id, 'REVISE', None)
+    await session.commit()
     second_run, second_task = await _task_for(
         session, process.id, 'proposal_submission'
     )

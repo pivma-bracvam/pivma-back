@@ -14,7 +14,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
     create_and_submit_process,
@@ -76,7 +76,7 @@ async def test_bracvam_builds_stage_one_board_in_one_call(
     for _ in range(2):
         result = create_and_submit_process(client)
         assert result['status_code'] == HTTPStatus.OK, result['body']
-        assert result['body']['pre_evaluation']['status'] == 'in_progress'
+        assert result['body']['pre_evaluation']['status'] == 'IN_PROGRESS'
     log_out(client)
 
     # 4. Um processo do template 1 é enviado e vai direto para a triagem.

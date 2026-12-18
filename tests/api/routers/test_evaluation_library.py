@@ -5,7 +5,7 @@ from http import HTTPStatus
 
 import pytest
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
 from tests.ai_eval_helpers import TRUSTED_ORIGIN
 from tests.api.routers.test_rbac_router import authenticate
 
@@ -72,12 +72,12 @@ async def test_list_shows_version_status_and_counts(
     by_name = {item['name']: item for item in body['data']}
 
     published = by_name['Verificação de POP']
-    assert published['latest_version']['status'] == 'published'
+    assert published['latest_version']['status'] == 'PUBLISHED'
     assert published['published_versions'] == 1
     assert published['assignments_count'] == 1
 
     draft = by_name['Rascunho ainda']
-    assert draft['latest_version']['status'] == 'draft'
+    assert draft['latest_version']['status'] == 'DRAFT'
     assert draft['published_versions'] == 0
     assert draft['assignments_count'] == 0
 

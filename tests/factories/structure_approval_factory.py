@@ -13,13 +13,20 @@ from types import SimpleNamespace
 
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core import participant_service, sample_service
-from pivma.core.database.models import (
+from pivma.core.services.governance import participants
+from pivma.core.services.processes.forms import (
+    get_current_form_instance,
+    submit_activity_form,
+)
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.services.samples import definition
+from pivma.core.services.submission.triage import execute_triage_decision
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -30,12 +37,6 @@ from pivma.core.database.models import (
     ProcessTemplate,
     ProcessTemplateVersion,
     Task,
-)
-from pivma.core.process_engine import (
-    execute_triage_decision,
-    get_current_form_instance,
-    instantiate_process,
-    submit_activity_form,
 )
 from tests.factories.collection_template_factory import collection_template
 from tests.factories.sample_factory import (
@@ -51,7 +52,7 @@ ORIGIN = {'Origin': 'https://testserver'}
 TEMPLATE_KEY = 'pre_validated_method'
 TEMPLATE_FILE = (
     Path(__file__).parents[2]
-    / 'src/pivma/templates_data/01_pre_validated_method.yaml'
+    / 'src/pivma/core/bootstrap/data/templates/01_pre_validated_method.yaml'
 )
 APPROVAL_KEY = 'structure_approval'
 BENCH_CLOSURE_KEYS = frozenset({'results_upload', 'sample_disposal'})
@@ -131,15 +132,17 @@ async def _approve_triage(session, process_id, proponent, bracvam) -> None:
         submission_values('Ensaio RhCE'),
         proponent.id,
     )
+    await session.commit()
     await execute_triage_decision(
         session, process_id, 'APPROVED', 'Aderente.', bracvam.id
     )
+    await session.commit()
 
 
 async def designate(session, ctx, user, role_key, laboratory=None):
     """Designa pelo serviço de participantes, como a rota faria."""
     process = await session.get(ProcessInstance, ctx.process_id)
-    assignment = await participant_service.create_assignment(
+    assignment = await participants.create_assignment(
         session,
         process,
         user_id=user.id,
@@ -155,7 +158,7 @@ async def designate(session, ctx, user, role_key, laboratory=None):
 async def complete_role(session, ctx, role_key) -> None:
     """O Grupo Gestor declara concluída a atribuição reaberta do cargo."""
     process = await session.get(ProcessInstance, ctx.process_id)
-    await participant_service.complete_role_assignment(
+    await participants.complete_role_assignment(
         session, process, role_key, ctx.manager.id
     )
     await session.commit()
@@ -193,13 +196,15 @@ async def submit_plan(session, ctx) -> None:
     await submit_activity_form(
         session, ctx.process_id, PLAN_KEY, {}, ctx.statistician.id
     )
+    await session.commit()
 
 
 async def finish_samples(session, ctx) -> None:
     """O Grupo de Seleção conclui as amostras."""
-    await sample_service.complete_sample_definition(
+    await definition.complete_sample_definition(
         session, ctx.process_id, ctx.selector.id
     )
+    await session.commit()
 
 
 async def planning_process(  # noqa: PLR0913
@@ -241,6 +246,7 @@ async def planning_process(  # noqa: PLR0913
         ctx.proponent.id,
         collection_template_id=collection_template_id,
     )
+    await session.commit()
     await session.commit()
     ctx.process_id = process.id
     await _approve_triage(session, ctx.process_id, ctx.proponent, bracvam)
@@ -296,9 +302,10 @@ async def structure_process(  # noqa: PLR0913
     if send_plan and not previous_version:
         await submit_plan(session, ctx)
 
-    ctx.substance = await sample_service.create_substance(
+    ctx.substance = await definition.create_substance(
         session, ctx.process_id, ctx.selector.id, substance_payload()
     )
+    await session.commit()
     await attach_sds(session, ctx.process_id, ctx.substance['id'])
     if complete_samples:
         await finish_samples(session, ctx)

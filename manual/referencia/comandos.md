@@ -7,8 +7,8 @@ Definidas em `[tool.poe.tasks]` do `pyproject.toml`. Rode com
 
 | Tarefa | Faz |
 |---|---|
-| `serve` | `fastapi dev src/pivma/__init__.py` (recarrega ao salvar) |
-| `lint` | `ruff check` |
+| `serve` | `fastapi dev src/pivma/app.py` (recarrega ao salvar) |
+| `lint` | `ruff check` e `lint-imports`, que confere as camadas do código. Falha com qualquer violação |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |
 | `test` | `pytest -s -x -vv` e relatório de cobertura em `htmlcov/`. Argumentos extras vão para o pytest |
 | `docs-serve` | Este site em `http://localhost:8008` |
@@ -23,10 +23,10 @@ As tarefas `docs-*` exigem o grupo `docs`: `poetry install --with docs` ou
 |---|---|
 | `alembic upgrade head` | Aplica as migrações |
 | `alembic revision --autogenerate -m "<descrição>"` | Gera uma migração a partir dos modelos |
-| `python -m pivma.bootstrap_system` | Provisiona perfis, permissões, templates, o administrador inicial e, com `demo_accounts.yaml`, as [contas de demonstração](../guias/administrar-usuarios-e-acessos.md#contas-de-demonstracao). Idempotente |
-| `python -m pivma.bootstrap_process_templates` | Só os templates |
-| `python -m pivma.bootstrap_rbac --user-id <UUID>` | Torna uma conta existente a administradora inicial |
-| `python -m pivma.notifications.worker` | Worker de envio de notificações |
+| `python -m pivma.core.bootstrap.system` | Provisiona perfis, permissões, templates, o administrador inicial e, com `demo_accounts.yaml`, as [contas de demonstração](../guias/administrar-usuarios-e-acessos.md#contas-de-demonstracao). Idempotente |
+| `python -m pivma.core.bootstrap.templates` | Só os templates |
+| `python -m pivma.core.bootstrap.rbac --user-id <UUID>` | Torna uma conta existente a administradora inicial |
+| `python -m pivma.infra.notifications.worker` | Worker de envio de notificações |
 
 Prefixe com `poetry run` ou `uv run`.
 

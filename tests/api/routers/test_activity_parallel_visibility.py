@@ -11,12 +11,14 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     sync_template_from_dict,
 )
-from pivma.core.database.models import ActivityInstance, Phase
-from pivma.core.process_engine import instantiate_process
+from pivma.core.services import ACTIVITY_HANDLERS, register_workflow
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.workflow.handlers import FormHandler
+from pivma.infra.db.models import ActivityInstance, Phase
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.participant_factory import grant_cargo
 from tests.factories.submission_factory import submission_values
@@ -71,6 +73,7 @@ async def _parallel_process(session):
     process = await instantiate_process(
         session, version, 'Processo paralelo', creator.id
     )
+    await session.commit()
     return process.id
 
 
@@ -78,6 +81,13 @@ def _task_titles(client, process_id):
     response = client.get('/tasks', params={'process_id': str(process_id)})
     assert response.status_code == HTTPStatus.OK, response.text
     return {task['title'] for task in response.json()['data']}
+
+
+@pytest.fixture(autouse=True)
+def task_handler(monkeypatch):
+    """O tipo `task` não existe no produto: o teste registra um handler."""
+    monkeypatch.setitem(ACTIVITY_HANDLERS, 'task', FormHandler())
+    register_workflow()
 
 
 @pytest.mark.asyncio

@@ -4,7 +4,7 @@ from datetime import datetime
 
 import pytest
 
-from pivma.core.authorization import user_cargos
+from pivma.core.access.authorization import user_cargos
 from tests.conftest import _make_rbac_user
 from tests.factories.participant_factory import grant_cargo
 from tests.factories.process_factory import (

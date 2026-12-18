@@ -6,8 +6,8 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import ActivityInstance, ProcessInstance
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.infra.db.models import ActivityInstance, ProcessInstance
 from tests.activity_state import in_triage
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
@@ -39,7 +39,7 @@ async def test_submit_with_assignment_holds_triage_and_returns_in_progress(
     assert result['status_code'] == HTTPStatus.OK
     pre_eval = result['body']['pre_evaluation']
     assert pre_eval is not None
-    assert pre_eval['status'] == 'in_progress'
+    assert pre_eval['status'] == 'IN_PROGRESS'
 
     process = await session.scalar(
         select(ProcessInstance).where(

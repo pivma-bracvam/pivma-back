@@ -1,6 +1,6 @@
 """Spec 032 - documentação do envelope e das referências no OpenAPI."""
 
-from pivma import app
+from pivma.app import app
 
 
 def _schemas():

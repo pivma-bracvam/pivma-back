@@ -2,7 +2,7 @@ from uuid import uuid4
 
 import factory
 
-from pivma.core.database.models import EvaluationRun, EvaluationRunItem
+from pivma.infra.db.models import EvaluationRun, EvaluationRunItem
 
 
 class EvaluationRunFactory(factory.Factory):
@@ -33,7 +33,7 @@ class EvaluationRunFactory(factory.Factory):
         return self.form_instance.id
 
     correlation_id = factory.LazyFunction(uuid4)
-    status = 'in_progress'
+    status = 'IN_PROGRESS'
 
 
 class EvaluationRunItemFactory(factory.Factory):

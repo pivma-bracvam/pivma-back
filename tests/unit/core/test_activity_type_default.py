@@ -3,9 +3,11 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.database.models import ActivityInstance
-from pivma.core.process_engine import instantiate_process
+from pivma.core.bootstrap.templates import sync_template_from_dict
+from pivma.core.services import ACTIVITY_HANDLERS, register_workflow
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.workflow.handlers import FormHandler
+from pivma.infra.db.models import ActivityInstance
 from tests.factories.user_factory import UserFactory
 
 SAMPLE_TEMPLATE = {
@@ -58,6 +60,13 @@ SAMPLE_TEMPLATE = {
 }
 
 
+@pytest.fixture(autouse=True)
+def decision_handler(monkeypatch):
+    """O tipo `decision` não existe no produto: o teste registra um handler."""
+    monkeypatch.setitem(ACTIVITY_HANDLERS, 'decision', FormHandler())
+    register_workflow()
+
+
 @pytest.mark.asyncio
 async def test_activity_defaults_to_form_when_type_is_omitted(session):
     _pt, ptv, _forms = await sync_template_from_dict(session, SAMPLE_TEMPLATE)
@@ -71,6 +80,7 @@ async def test_activity_defaults_to_form_when_type_is_omitted(session):
         title='Instância de teste',
         creator_user_id=user.id,
     )
+    await session.commit()
 
     stmt = select(ActivityInstance).where(
         ActivityInstance.process_instance_id == process.id

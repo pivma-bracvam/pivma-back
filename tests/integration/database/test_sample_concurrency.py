@@ -13,15 +13,15 @@ import sqlalchemy as sa
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from pivma.core import sample_service
-from pivma.core.database.models import (
+from pivma.core.errors import ConflictError
+from pivma.core.services.samples import definition
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
     BlindSampleCode,
     StudySubstance,
 )
-from pivma.core.process_engine import ConflictError
 from tests.factories.sample_factory import (
     VALID_CAS,
     sample_process,
@@ -137,7 +137,9 @@ async def committed_sample_process(engine: AsyncEngine, *, lab_count=2):
 
 async def _in_new_session(engine, func_, *args):
     async with AsyncSession(engine, expire_on_commit=False) as sess:
-        return await func_(sess, *args)
+        result = await func_(sess, *args)
+        await sess.commit()
+        return result
 
 
 @pytest.mark.asyncio
@@ -148,14 +150,14 @@ async def test_concurrent_creates_with_same_cas_accept_only_one(engine):
         results = await asyncio.gather(
             _in_new_session(
                 engine,
-                sample_service.create_substance,
+                definition.create_substance,
                 ctx.process_id,
                 ctx.selector.id,
                 data,
             ),
             _in_new_session(
                 engine,
-                sample_service.create_substance,
+                definition.create_substance,
                 ctx.process_id,
                 ctx.selector.id,
                 data,
@@ -182,12 +184,13 @@ async def test_concurrent_creates_with_same_cas_accept_only_one(engine):
 async def _substance_with_sds(engine, ctx, cas):
     """Substância pronta para a conclusão (SDS gravada direto no banco)."""
     async with AsyncSession(engine, expire_on_commit=False) as setup:
-        await sample_service.create_substance(
+        await definition.create_substance(
             setup,
             ctx.process_id,
             ctx.selector.id,
             substance_payload(cas_number=cas),
         )
+        await setup.commit()
         run = await setup.scalar(
             select(ActivityRun)
             .join(
@@ -224,14 +227,14 @@ async def test_create_concurrent_with_complete_never_adds_codes_after_freeze(
         create, complete = await asyncio.gather(
             _in_new_session(
                 engine,
-                sample_service.create_substance,
+                definition.create_substance,
                 ctx.process_id,
                 ctx.selector.id,
                 substance_payload(cas_number=VALID_CAS[1]),
             ),
             _in_new_session(
                 engine,
-                sample_service.complete_sample_definition,
+                definition.complete_sample_definition,
                 ctx.process_id,
                 ctx.selector.id,
             ),
@@ -278,7 +281,7 @@ async def test_concurrent_completions_generate_codes_once(engine):
             *(
                 _in_new_session(
                     engine,
-                    sample_service.complete_sample_definition,
+                    definition.complete_sample_definition,
                     ctx.process_id,
                     ctx.selector.id,
                 )

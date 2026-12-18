@@ -11,15 +11,15 @@ from cryptography.fernet import Fernet
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.core.database.models import Notification
-from pivma.notifications.channels import (
+from pivma.infra.db.models import Notification
+from pivma.infra.notifications.channels import (
     FakeEmailChannel,
     PermanentDeliveryError,
     TemporaryDeliveryError,
 )
-from pivma.notifications.crypto import encrypt_payload
-from pivma.notifications.service import enqueue_notification
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.crypto import encrypt_payload
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.worker import process_next
 
 SECRET = 'conteudo-secreto-123'
 PAYLOAD = {'subject': 'Olá', 'body': SECRET}
@@ -57,7 +57,7 @@ async def test_process_next_sends_and_finishes_notification(
     assert message.text == f'texto: {SECRET}'
     assert message.html == f'<p>{SECRET}</p>'
     await session.refresh(notification)
-    assert notification.status == 'sent'
+    assert notification.status == 'SENT'
     assert notification.attempts == 1
     assert notification.sent_at is not None
     assert notification.finished_at is not None
@@ -89,7 +89,7 @@ async def test_temporary_error_postpones_next_attempt(
     )
 
     await session.refresh(notification)
-    assert notification.status == 'pending'
+    assert notification.status == 'PENDING'
     assert notification.attempts == 1
     assert notification.error_code == 'connection'
     assert notification.next_attempt_at == now + timedelta(seconds=30)
@@ -128,7 +128,7 @@ async def test_temporary_error_on_last_attempt_fails_with_max_attempts(
         )
 
     await session.refresh(notification)
-    assert notification.status == 'failed'
+    assert notification.status == 'FAILED'
     assert notification.error_code == 'max_attempts'
     assert notification.attempts == max_attempts
     assert notification.payload_encrypted is None
@@ -147,7 +147,7 @@ async def test_permanent_error_fails_on_first_attempt(
     await process_next(session, fake_email_channel, notification_settings)
 
     await session.refresh(notification)
-    assert notification.status == 'failed'
+    assert notification.status == 'FAILED'
     assert notification.error_code == 'smtp_permanent'
     assert notification.attempts == 1
     assert notification.payload_encrypted is None
@@ -173,7 +173,7 @@ async def test_expired_notification_fails_without_sending(
     )
 
     await session.refresh(notification)
-    assert notification.status == 'failed'
+    assert notification.status == 'FAILED'
     assert notification.error_code == 'expired'
     assert notification.payload_encrypted is None
     assert fake_email_channel.sent == []
@@ -191,7 +191,7 @@ async def test_undecryptable_payload_fails_without_sending(
     await process_next(session, fake_email_channel, other_key)
 
     await session.refresh(notification)
-    assert notification.status == 'failed'
+    assert notification.status == 'FAILED'
     assert notification.error_code == 'decrypt'
     assert notification.payload_encrypted is None
     assert fake_email_channel.sent == []

@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from pivma.core.database.models import RoleAssignmentInvite
+from pivma.infra.db.models import RoleAssignmentInvite
 from tests.factories.invite_factory import InviteFactory
 from tests.factories.process_factory import (
     ProcessInstanceFactory,
@@ -79,7 +79,7 @@ async def test_revoked_invite_frees_the_partial_index(session):
     session.add(first)
     await session.commit()
 
-    first.status = 'revoked'
+    first.status = 'REVOKED'
     first.revoked_at = datetime.utcnow()
     await session.commit()
 

@@ -8117,7 +8117,7 @@
           "activity_run_id": "run_triage_evaluation",
           "context_data": {
             "activity_key": "triage_evaluation",
-            "activity_type": "form",
+            "activity_type": "triage",
             "unblocked_by": "proposal_submission"
           },
           "event_type": "ACTIVITY_UNBLOCKED",
@@ -8721,7 +8721,7 @@
           "activity_run_id": "run_triage_evaluation",
           "context_data": {
             "activity_key": "triage_evaluation",
-            "activity_type": "form",
+            "activity_type": "triage",
             "unblocked_by": "proposal_submission"
           },
           "event_type": "ACTIVITY_UNBLOCKED",
@@ -10246,7 +10246,7 @@
           "activity_run_id": "run_triage_evaluation",
           "context_data": {
             "activity_key": "triage_evaluation",
-            "activity_type": "form",
+            "activity_type": "triage",
             "unblocked_by": "proposal_submission"
           },
           "event_type": "ACTIVITY_UNBLOCKED",

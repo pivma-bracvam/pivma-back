@@ -2,8 +2,8 @@
 
 import pytest
 
-from pivma.core.settings import Settings
-from pivma.notifications.service import retry_delay
+from pivma.infra.notifications.outbox import retry_delay
+from pivma.infra.settings import Settings
 
 
 @pytest.fixture

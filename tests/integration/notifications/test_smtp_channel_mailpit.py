@@ -5,12 +5,12 @@ import pytest
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
-from pivma.core.settings import Settings
-from pivma.notifications.channels import (
+from pivma.infra.notifications.channels import (
     OutgoingEmail,
     SmtpEmailChannel,
     TemporaryDeliveryError,
 )
+from pivma.infra.settings import Settings
 
 MESSAGE = OutgoingEmail(
     to='ana@exemplo.org',

@@ -15,10 +15,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
-from pivma.core.authorization import PROCESS_PARTICIPANTS_MANAGE
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.app import app
+from pivma.core.access.authorization import PROCESS_PARTICIPANTS_MANAGE
+from pivma.core.services.governance.invites import hash_invite_token
+from pivma.core.services.governance.participants import (
+    create_assignment,
+    snapshot_laboratory_designations,
+)
+from pivma.core.workflow.engine import lock_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Alert,
@@ -35,16 +40,11 @@ from pivma.core.database.models import (
     TechnicalConsolidation,
     User,
 )
-from pivma.core.invite_service import hash_invite_token
-from pivma.core.participant_service import (
-    create_assignment,
-    snapshot_laboratory_designations,
-)
-from pivma.core.process_engine import _lock_process  # noqa: PLC2701
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.renderers import ASSIGNMENT_EMAIL
-from pivma.notifications.service import enqueue_notification
-from pivma.notifications.worker import process_next
+from pivma.infra.db.session import get_session
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.outbox import enqueue_notification
+from pivma.infra.notifications.renderers import ASSIGNMENT_EMAIL
+from pivma.infra.notifications.worker import process_next
 from tests.api.routers.test_adhoc_evaluation_concurrency import (
     _until_waiting,  # noqa: PLC2701
 )
@@ -533,7 +533,7 @@ def test_deliberation_and_the_email_worker(engine, race):
 
     assert deliberated.status_code == HTTPStatus.CREATED, deliberated.text
     assert worked is True
-    assert _count(engine, Notification, Notification.status == 'sent') == 1
+    assert _count(engine, Notification, Notification.status == 'SENT') == 1
     assert _events(engine, ctx, 'NOTIFICATION_SENT') == 1
 
 
@@ -554,7 +554,7 @@ async def _invited(session, ctx):
         token_hash=hash_invite_token('convite'),
         expires_at=datetime.utcnow() + timedelta(days=1),
         channel='link',
-        status='pending',
+        status='PENDING',
     )
     invite.set_creation_audit(ctx.group_manager.id)
     session.add(invite)
@@ -580,7 +580,7 @@ def _assert_closing_refuses(engine, client, ctx, request):
 
     async def close_while_requesting():
         async with AsyncSession(engine) as session:
-            process = await _lock_process(session, ctx.process_id)
+            process = await lock_process(session, ctx.process_id)
             requesting = asyncio.create_task(
                 asyncio.to_thread(request, client)
             )

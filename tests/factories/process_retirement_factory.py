@@ -4,9 +4,9 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.attachment_service import attachment_relpath
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -18,7 +18,7 @@ from pivma.core.database.models import (
     ProcessTemplateVersion,
     User,
 )
-from pivma.core.process_engine import instantiate_process
+from pivma.infra.storage import attachment_relpath
 
 
 class ProcessRetirementFactory:
@@ -37,9 +37,11 @@ class ProcessRetirementFactory:
         )
         if version is None:
             raise AssertionError('template de teste não foi criado')
-        return await instantiate_process(
+        result = await instantiate_process(
             self.session, version, title, owner.id
         )
+        await self.session.commit()
+        return result
 
     async def draft(self, owner: User, title: str = 'Rascunho descartável'):
         return await self._new_process(owner, title)

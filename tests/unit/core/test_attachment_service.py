@@ -9,15 +9,15 @@ from uuid import uuid4
 import pytest
 from starlette.datastructures import UploadFile
 
-from pivma.core.attachment_service import (
+from pivma.core.services.processes.attachments import (
     AttachmentError,
-    attachment_relpath,
     resolve_allowed_extensions,
     resolve_max_bytes,
     store_upload,
     validate_extension,
 )
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
+from pivma.infra.storage import attachment_relpath
 
 FIELD_DEFAULT = SimpleNamespace(
     validation_rules=None, field_type='file_upload'

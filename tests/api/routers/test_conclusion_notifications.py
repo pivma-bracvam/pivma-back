@@ -12,17 +12,17 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     Alert,
     Notification,
     ProcessInstance,
     RoleAssignmentInvite,
     User,
 )
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.crypto import decrypt_payload
-from pivma.notifications.renderers import get_renderer
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.crypto import decrypt_payload
+from pivma.infra.notifications.renderers import get_renderer
+from pivma.infra.notifications.worker import process_next
 from tests.factories.adhoc_evaluation_factory import (
     participants_manager,
     revoke,
@@ -118,7 +118,7 @@ async def _deliberated(client, session):
             token_hash='x' * 64,
             expires_at=datetime(2027, 12, 10),
             channel='link',
-            status='pending',
+            status='PENDING',
         )
     )
     await session.commit()
@@ -345,7 +345,7 @@ async def test_email_is_not_sent_after_the_process_is_deleted(
     assert channel.sent == []
     [email] = await _emails(session, ctx, 'clarification_requested_email')
     assert (email.status, email.error_code) == (
-        'cancelled',
+        'CANCELLED',
         'process_deleted',
     )
 

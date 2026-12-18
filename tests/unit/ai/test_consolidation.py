@@ -1,6 +1,6 @@
 """Regra de consolidação da pré-avaliação (Spec 026, FR-001/FR-003)."""
 
-from pivma.ai.consolidation import EvaluatedCriterion, consolidate
+from pivma.infra.ai.consolidation import EvaluatedCriterion, consolidate
 
 
 def _c(conclusion, severity):

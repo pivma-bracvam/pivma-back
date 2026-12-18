@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from pivma.schemas import ProfileCreate, ProfileUpdate
+from pivma.core.schemas.accounts import ProfileCreate, ProfileUpdate
 
 
 def test_profile_create_trims_values_and_rejects_repeated_permissions():

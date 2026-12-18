@@ -7,9 +7,9 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.infra.db.models import (
     ActivityRun,
     Artifact,
     AuditEvent,
@@ -64,7 +64,7 @@ async def test_execute_persists_items_and_report_and_routes_negative(
     await svc._execute(session, run_id)
 
     run = await session.get(EvaluationRun, run_id)
-    assert run.status == 'completed'
+    assert run.status == 'COMPLETED'
     assert run.consolidated_result == 'negative'
     assert run.provider_name == 'fake'
     assert run.models_used == {
@@ -119,7 +119,7 @@ async def test_execute_positive_result_unblocks_triage(
     run = await session.get(EvaluationRun, run_id)
     assert run.consolidated_result == 'positive'
 
-    from pivma.core.database.models import ActivityInstance  # noqa: PLC0415
+    from pivma.infra.db.models import ActivityInstance  # noqa: PLC0415
 
     triage = await session.scalar(
         select(ActivityInstance).where(
@@ -235,7 +235,7 @@ async def test_execute_skips_when_run_no_longer_in_progress(
         client, session, ai_eval_admin, severity='critical'
     )
     run = await session.get(EvaluationRun, run_id)
-    run.status = 'completed'
+    run.status = 'COMPLETED'
     await session.commit()
 
     await svc._execute(session, run_id)
@@ -251,7 +251,7 @@ async def test_execute_skips_when_run_no_longer_in_progress(
 
 
 async def _runs_of(session, process_id, key):
-    from pivma.core.database.models import ActivityInstance  # noqa: PLC0415
+    from pivma.infra.db.models import ActivityInstance  # noqa: PLC0415
 
     return list(
         await session.scalars(

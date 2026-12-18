@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from pivma.core.authorization import active_institutional_affiliations
+from pivma.core.access.authorization import active_institutional_affiliations
 from tests.factories import (
     InstitutionFactory,
     LaboratoryFactory,

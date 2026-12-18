@@ -7,22 +7,24 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.access.access_matrix import current_access_matrix
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core.access_matrix import current_access_matrix
-from pivma.core.database.models import (
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessTemplate,
     ProcessTemplateVersion,
 )
-from pivma.core.process_engine import instantiate_process
 from tests.factories.user_factory import UserFactory
 
-TEMPLATES_DIR = Path(__file__).parents[3] / 'src/pivma/templates_data'
+TEMPLATES_DIR = (
+    Path(__file__).parents[3] / 'src/pivma/core/bootstrap/data/templates'
+)
 TEMPLATE_FILES = {
     'pre_validated_method': '01_pre_validated_method.yaml',
     'scope_extension': '02_scope_extension.yaml',
@@ -32,10 +34,10 @@ TEMPLATE_FILES = {
 }
 # Versões publicadas pela Spec 057.
 NEW_VERSIONS = {
-    'pre_validated_method': 11,
-    'scope_extension': 11,
-    'me_too_validation': 11,
-    'validated_method_dossier': 13,
+    'pre_validated_method': 12,
+    'scope_extension': 12,
+    'me_too_validation': 12,
+    'validated_method_dossier': 14,
 }
 PHASE_2 = 'phase_2_role_assignment'
 PLAN = 'statistical_plan'
@@ -209,6 +211,7 @@ async def test_sample_definition_instantiates_blocked(session):
         process = await instantiate_process(
             session, version, f'Processo {template_key}', creator.id
         )
+        await session.commit()
         act = await session.scalar(
             select(ActivityInstance).where(
                 ActivityInstance.process_instance_id == process.id,
@@ -228,6 +231,7 @@ async def test_structure_approval_instantiates_blocked_for_bracvam(session):
         process = await instantiate_process(
             session, version, f'Processo {template_key}', creator.id
         )
+        await session.commit()
         act = await session.scalar(
             select(ActivityInstance).where(
                 ActivityInstance.process_instance_id == process.id,
@@ -258,6 +262,7 @@ async def test_new_process_keeps_no_grant_in_its_activities(session):
         process = await instantiate_process(
             session, version, f'Processo {template_key}', creator.id
         )
+        await session.commit()
         count = await session.scalar(
             select(func.count())
             .select_from(ActivityInstance)
@@ -319,6 +324,7 @@ async def test_existing_process_keeps_its_template_version_structure(
     process = await instantiate_process(
         session, old_version, 'Processo antigo', creator.id
     )
+    await session.commit()
 
     await bootstrap_all_templates(session)
 

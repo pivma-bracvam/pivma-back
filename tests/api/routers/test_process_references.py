@@ -6,8 +6,8 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import ProcessTemplate
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.infra.db.models import ProcessTemplate
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.sample_factory import (
     VALID_CAS,
@@ -44,7 +44,7 @@ async def _proponent_with_process(client, session):
     expected = {
         'key': 'pre_validated_method',
         'name': template.name,
-        'version': 11,  # versão publicada pela Spec 057
+        'version': 12,  # versão publicada pela Spec 059
     }
     return created.json(), expected
 

@@ -80,7 +80,7 @@ async def test_convidada_aceita_um_cargo_e_o_segundo_convite_fica_pendente(
     invites = f'/processes/{process_id}/participants/invites'
     sponsor = _invite(client, invites, 'sponsor')
     collaborator = _invite(client, invites, 'collaborator')
-    assert {sponsor['status'], collaborator['status']} == {'pending'}
+    assert {sponsor['status'], collaborator['status']} == {'PENDING'}
     log_out(client)
 
     # 2. A pessoa cria a conta com esse e-mail e aceita o primeiro convite.
@@ -100,7 +100,7 @@ async def test_convidada_aceita_um_cargo_e_o_segundo_convite_fica_pendente(
     # 4. O BraCVAM vê o segundo convite pendente e a atribuição aberta.
     log_in(client, 'helena')
     status = {i['id']: i['status'] for i in ok(client.get(invites))['data']}
-    assert status == {sponsor['id']: 'accepted', collaborator['id']: 'pending'}
+    assert status == {sponsor['id']: 'ACCEPTED', collaborator['id']: 'PENDING'}
     assert _collaborator_task(client, process_id)['status'] == 'READY'
 
     # 5. Ele revoga o convite; sem Colaborador, a atribuição segue aberta.

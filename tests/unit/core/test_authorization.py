@@ -1,8 +1,8 @@
 import pytest
 
-from pivma.core import authorization
-from pivma.core.authorization import effective_permission_codes
-from pivma.core.database.models import (
+from pivma.core.access import authorization
+from pivma.core.access.authorization import effective_permission_codes
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,

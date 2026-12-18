@@ -10,7 +10,8 @@ from http import HTTPStatus
 
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.core.workflow.engine import utc_now
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Alert,
@@ -23,7 +24,6 @@ from pivma.core.database.models import (
     ProcessInstance,
     TechnicalConsolidation,
 )
-from pivma.core.process_engine import utc_now
 from tests.factories.adhoc_evaluation_factory import (
     administrator,
     evaluation_process,

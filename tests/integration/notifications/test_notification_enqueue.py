@@ -3,12 +3,12 @@
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import Notification
-from pivma.core.settings import Settings
-from pivma.notifications.service import (
+from pivma.infra.db.models import Notification
+from pivma.infra.notifications.outbox import (
     ChannelUnavailableError,
     enqueue_notification,
 )
+from pivma.infra.settings import Settings
 
 PAYLOAD = {'subject': 'Olá', 'body': 'conteudo-secreto-123'}
 
@@ -53,7 +53,7 @@ async def test_enqueue_then_commit_records_pending_encrypted_notification(
     await session.commit()
 
     stored = await session.get(Notification, notification.id)
-    assert stored.status == 'pending'
+    assert stored.status == 'PENDING'
     assert stored.attempts == 0
     assert stored.next_attempt_at is not None
     assert stored.recipient == 'ana@exemplo.org'

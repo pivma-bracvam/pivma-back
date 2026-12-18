@@ -18,7 +18,7 @@ MATRIX_MARKER = '<!-- MATRIZ -->'
 # têm as mesmas atividades.
 PHASES_TEMPLATE = (
     Path(__file__).parents[1]
-    / 'src/pivma/templates_data/01_pre_validated_method.yaml'
+    / 'src/pivma/core/bootstrap/data/templates/01_pre_validated_method.yaml'
 )
 
 # Importar a aplicação valida `Settings`; o build não acessa o banco.
@@ -51,7 +51,7 @@ GROUPS = {
 
 
 def _routes_markdown() -> str:
-    from pivma import app  # noqa: PLC0415
+    from pivma.app import app  # noqa: PLC0415
 
     grouped = defaultdict(list)
     for path, operations in app.openapi()['paths'].items():
@@ -100,13 +100,13 @@ def _cargo_list(cargos, everyone) -> str:
 
 
 def _matrix_markdown() -> str:
-    from pivma.bootstrap_process_templates import (  # noqa: PLC0415
-        load_yaml_template,
-    )
-    from pivma.core.access_matrix import (  # noqa: PLC0415
+    from pivma.core.access.access_matrix import (  # noqa: PLC0415
         ACTIVITY_CARGOS,
         LEVELS,
         current_access_matrix,
+    )
+    from pivma.core.bootstrap.templates import (  # noqa: PLC0415
+        load_yaml_template,
     )
 
     matrix = current_access_matrix()

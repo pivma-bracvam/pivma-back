@@ -9,11 +9,11 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core import alert_service
-from pivma.core.database.models import Alert, Assignment, Notification
-from pivma.core.process_engine import waive_laboratory
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.core.access.security import create_access_token
+from pivma.core.services.execution.laboratory_runs import waive_laboratory
+from pivma.core.services.notifications import alerts as alert_service
+from pivma.infra.db.models import Alert, Assignment, Notification
+from pivma.infra.settings import Settings
 from tests.api.routers.test_rbac_router import authenticate
 from tests.api.routers.test_return_review import _triage_return
 from tests.api.routers.test_sample_nonconformity_decision import (

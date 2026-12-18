@@ -18,8 +18,8 @@ from uuid import UUID
 
 import pytest
 
-from pivma.bootstrap_system import BRACVAM_PROFILE_ID
-from pivma.core import pre_evaluation_service as svc
+from pivma.core.bootstrap.system import BRACVAM_PROFILE_ID
+from pivma.core.services.submission import pre_evaluation as svc
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
     create_and_submit_process,
@@ -77,7 +77,7 @@ async def test_ai_rejection_contested_then_approved(
     log_in(client, 'proponente')
     result = create_and_submit_process(client)
     assert result['status_code'] == HTTPStatus.OK, result['body']
-    assert result['body']['pre_evaluation']['status'] == 'in_progress'
+    assert result['body']['pre_evaluation']['status'] == 'IN_PROGRESS'
     pid = result['process_id']
     assert (
         client.get(f'/processes/{pid}/return-review').status_code
@@ -88,7 +88,7 @@ async def test_ai_rejection_contested_then_approved(
     #    andamento e não tem nenhuma ação liberada: a submissão já está
     #    concluída e não há tarefa pendente.
     pre_evaluation = client.get(f'/processes/{pid}/pre-evaluation')
-    assert pre_evaluation.json()['status'] == 'in_progress'
+    assert pre_evaluation.json()['status'] == 'IN_PROGRESS'
     tasks = process_tasks(client, pid)
     assert tasks['proposal_submission']['status'] == 'COMPLETED'
     assert _pending(client, pid) == set()

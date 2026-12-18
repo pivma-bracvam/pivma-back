@@ -8,15 +8,13 @@ o processo é cancelado ou excluído; só as em andamento ou bloqueadas viram
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.services.processes.processes import delete_process
+from pivma.core.workflow.engine import cancel_open_work
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessInstance,
     Task,
-)
-from pivma.core.process_engine import (
-    _cancel_pending_children,  # noqa: PLC2701
-    delete_process,
 )
 from tests.factories.sample_factory import sample_process
 
@@ -55,7 +53,7 @@ async def test_cancel_children_keeps_terminal_runs(session):
     runs = await _runs_with_statuses(session, ctx, TERMINAL)
     process = await session.get(ProcessInstance, ctx.process_id)
 
-    counts = await _cancel_pending_children(session, process, ctx.creator.id)
+    counts = await cancel_open_work(session, process, actor_id=ctx.creator.id)
     await session.commit()
 
     for status, run in runs.items():
@@ -71,6 +69,7 @@ async def test_delete_process_keeps_terminal_runs(session, bracvam_user):
     runs = await _runs_with_statuses(session, ctx, TERMINAL)
 
     await delete_process(session, ctx.process_id, bracvam_user.id)
+    await session.commit()
 
     for status, run in runs.items():
         assert (await _reload(session, run)).status == status
@@ -94,6 +93,7 @@ async def test_delete_process_cancels_open_and_blocked_runs(
     )
 
     await delete_process(session, ctx.process_id, bracvam_user.id)
+    await session.commit()
 
     assert (await _reload(session, open_run)).status == 'CANCELLED'
     assert (await _reload(session, blocked)).status == 'CANCELLED'

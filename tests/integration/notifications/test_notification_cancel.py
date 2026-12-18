@@ -4,13 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from pivma.notifications.channels import PermanentDeliveryError
-from pivma.notifications.service import (
+from pivma.infra.notifications.channels import PermanentDeliveryError
+from pivma.infra.notifications.outbox import (
     cancel_pending_notifications,
     cancel_process_notifications,
     enqueue_notification,
 )
-from pivma.notifications.worker import process_next
+from pivma.infra.notifications.worker import process_next
 from tests.factories.process_retirement_factory import (
     ProcessRetirementFactory,
 )
@@ -59,13 +59,13 @@ async def test_cancel_only_affects_pending_notifications_of_the_subject(
     assert cancelled == 1
     for item in (finished, pending, untouched):
         await session.refresh(item)
-    assert pending.status == 'cancelled'
+    assert pending.status == 'CANCELLED'
     assert pending.error_code == 'cancelled_resent'
     assert pending.payload_encrypted is None
     assert pending.finished_at is not None
-    assert finished.status == 'failed'
+    assert finished.status == 'FAILED'
     assert finished.error_code == 'smtp_permanent'
-    assert untouched.status == 'pending'
+    assert untouched.status == 'PENDING'
     assert untouched.payload_encrypted is not None
 
 
@@ -104,8 +104,8 @@ async def test_cancel_of_a_process_reaches_every_subject_of_it_only(
         await session.refresh(item)
     for item in (designation, invite):
         assert (item.status, item.error_code) == (
-            'cancelled',
+            'CANCELLED',
             'process_deleted',
         )
         assert item.payload_encrypted is None
-    assert elsewhere.status == 'pending'
+    assert elsewhere.status == 'PENDING'

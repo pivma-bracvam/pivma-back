@@ -6,9 +6,11 @@ import pytest
 from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core import process_engine
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.processes import processes
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.workflow import engine as workflow_engine
+from pivma.infra.db.models import (
     ActivityRun,
     Alert,
     Assignment,
@@ -20,7 +22,6 @@ from pivma.core.database.models import (
     ProcessTemplateVersion,
     User,
 )
-from pivma.core.process_engine import instantiate_process
 from tests.factories.user_factory import UserFactory
 
 # 12h UTC: o mesmo ano em UTC e em Brasília.
@@ -28,7 +29,9 @@ MID_2026 = datetime(2026, 6, 1, 12, tzinfo=UTC)
 
 
 def _freeze_clock(monkeypatch, moment):
-    monkeypatch.setattr('pivma.core.process_engine.utc_now', lambda: moment)
+    monkeypatch.setattr(
+        'pivma.core.services.processes.processes.utc_now', lambda: moment
+    )
 
 
 async def _version_and_user(session):
@@ -46,6 +49,7 @@ async def _version_and_user(session):
 
 async def _create(session, version, user):
     process = await instantiate_process(session, version, 'Processo', user.id)
+    await session.commit()
     return process.code
 
 
@@ -90,6 +94,7 @@ async def test_concurrent_process_creation_yields_distinct_crcodes(
             process = await instantiate_process(
                 session, template_version, 'Processo concorrente', user_id
             )
+            await session.commit()
             return process.id, process.code
 
     try:
@@ -158,11 +163,9 @@ async def test_failed_instantiation_rolls_back_all_process_records(
     async def fail_after_process_flush(*args, **kwargs):
         raise RuntimeError('falha simulada na preparação da atividade')
 
-    create_phases = process_engine._create_phases_and_activities
+    create_phases = workflow_engine.instantiate
     monkeypatch.setattr(
-        process_engine,
-        '_create_phases_and_activities',
-        fail_after_process_flush,
+        workflow_engine, 'instantiate', fail_after_process_flush
     )
 
     user_id = user.id
@@ -181,11 +184,10 @@ async def test_failed_instantiation_rolls_back_all_process_records(
     assert await session.scalar(select(ProcessCodeSequence.year)) is None
 
     # A criação seguinte, sem falha, recebe o número que a falha teria usado.
-    monkeypatch.setattr(
-        process_engine, '_create_phases_and_activities', create_phases
-    )
+    monkeypatch.setattr(workflow_engine, 'instantiate', create_phases)
     await session.refresh(version)
     process = await instantiate_process(session, version, 'Processo', user_id)
+    await session.commit()
     assert process.code == 'VAL-2026-0001'
 
 
@@ -201,16 +203,15 @@ async def test_falha_com_contador_existente_nao_consome_numero(
     async def fail(*args, **kwargs):
         raise RuntimeError('falha simulada na preparação da atividade')
 
-    create_phases = process_engine._create_phases_and_activities
-    monkeypatch.setattr(process_engine, '_create_phases_and_activities', fail)
+    create_phases = workflow_engine.instantiate
+    monkeypatch.setattr(workflow_engine, 'instantiate', fail)
     with pytest.raises(RuntimeError, match='falha simulada'):
         await instantiate_process(session, version, 'Falha', user_id)
-    monkeypatch.setattr(
-        process_engine, '_create_phases_and_activities', create_phases
-    )
+    monkeypatch.setattr(workflow_engine, 'instantiate', create_phases)
 
     await session.refresh(version)
     process = await instantiate_process(session, version, 'Processo', user_id)
+    await session.commit()
     assert process.code == 'VAL-2026-0002'
 
 
@@ -260,9 +261,9 @@ async def test_criacao_que_espera_outra_desfeita_recebe_o_numero_livre(
             AsyncSession(engine) as second,
             AsyncSession(engine) as observer,
         ):
-            await process_engine.generate_process_code(first, user_id)
+            await processes.generate_process_code(first, user_id)
             waiting = asyncio.create_task(
-                process_engine.generate_process_code(second, user_id)
+                processes.generate_process_code(second, user_id)
             )
             # Confirma que a segunda conexão está parada na trava da
             # primeira antes de desfazer a primeira.

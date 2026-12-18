@@ -12,9 +12,9 @@ from types import SimpleNamespace
 
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import load_yaml_template
-from pivma.core import sample_service
-from pivma.core.database.models import (
+from pivma.core.bootstrap.templates import load_yaml_template
+from pivma.core.services.samples import definition
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Artifact,
@@ -30,7 +30,9 @@ from tests.factories.sample_factory import (
     substance_payload,
 )
 
-TEMPLATES_DIR = Path(__file__).parents[2] / 'src/pivma/templates_data'
+TEMPLATES_DIR = (
+    Path(__file__).parents[2] / 'src/pivma/core/bootstrap/data/templates'
+)
 PHASE_3_KEY = 'phase_3_validation_execution'
 
 
@@ -134,15 +136,17 @@ async def receipt_process(  # noqa: PLR0913
             ghs_hazard_pictograms=['GHS07'],
         )
         data.update(substance_overrides)
-        created = await sample_service.create_substance(
+        created = await definition.create_substance(
             session, ctx.process_id, ctx.selector.id, data
         )
+        await session.commit()
         await attach_sds(session, ctx.process_id, created['id'])
         ctx.substances.append(created)
     if freeze:
-        await sample_service.complete_sample_definition(
+        await definition.complete_sample_definition(
             session, ctx.process_id, ctx.selector.id
         )
+        await session.commit()
     return ctx
 
 

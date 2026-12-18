@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 
-from pivma.core.database.models import table_registry
+from pivma.infra.db.base import table_registry
 
 
 @pytest_asyncio.fixture
@@ -26,15 +26,11 @@ async def migration_database(engine, monkeypatch):
 
 
 async def run_migration(revision):
-    await asyncio.to_thread(
-        command.upgrade, Config('alembic.ini'), revision
-    )
+    await asyncio.to_thread(command.upgrade, Config('alembic.ini'), revision)
 
 
 async def run_downgrade(revision):
-    await asyncio.to_thread(
-        command.downgrade, Config('alembic.ini'), revision
-    )
+    await asyncio.to_thread(command.downgrade, Config('alembic.ini'), revision)
 
 
 async def _insert_user(connection, *, username, email, deleted_at=None):
@@ -65,7 +61,7 @@ async def test_secure_migration_renames_column_and_creates_ci_indexes(
         columns = set(
             await connection.scalars(
                 sa.text(
-                    "SELECT column_name FROM information_schema.columns "
+                    'SELECT column_name FROM information_schema.columns '
                     "WHERE table_name = 'users'"
                 )
             )
@@ -73,7 +69,7 @@ async def test_secure_migration_renames_column_and_creates_ci_indexes(
         indexes = set(
             await connection.scalars(
                 sa.text(
-                    "SELECT indexname FROM pg_indexes "
+                    'SELECT indexname FROM pg_indexes '
                     "WHERE tablename = 'users'"
                 )
             )
@@ -123,7 +119,7 @@ async def test_secure_migration_ignores_deleted_user_collisions(
         indexes = set(
             await connection.scalars(
                 sa.text(
-                    "SELECT indexname FROM pg_indexes "
+                    'SELECT indexname FROM pg_indexes '
                     "WHERE tablename = 'users'"
                 )
             )
@@ -146,7 +142,7 @@ async def test_secure_migration_downgrades_column_rename(migration_database):
         columns = set(
             await connection.scalars(
                 sa.text(
-                    "SELECT column_name FROM information_schema.columns "
+                    'SELECT column_name FROM information_schema.columns '
                     "WHERE table_name = 'users'"
                 )
             )

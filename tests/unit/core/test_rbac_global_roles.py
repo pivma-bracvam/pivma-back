@@ -3,12 +3,12 @@
 import pytest
 from sqlalchemy import select
 
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     active_profile_permissions,
     can_manage_process_templates,
     effective_permission_codes,
 )
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,

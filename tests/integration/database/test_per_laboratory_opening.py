@@ -6,18 +6,19 @@ from datetime import datetime
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.errors import (
+    ConflictError,
+)
+from pivma.core.services.execution.laboratory_runs import (
+    complete_laboratory_run,
+)
+from pivma.core.workflow.engine import advance_from, complete_run
+from pivma.infra.db.models import (
     Assignment,
     AuditEvent,
     BlindSampleCode,
     FormInstance,
     ProcessInstance,
-)
-from pivma.core.process_engine import (
-    ConflictError,
-    _advance_dependent_activities,  # noqa: PLC2701
-    _complete_activity_run,  # noqa: PLC2701
-    complete_laboratory_run,
 )
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.laboratory_run_factory import (
@@ -247,10 +248,10 @@ async def test_activation_without_frozen_laboratories_is_refused(session):
         None
     ]
 
-    await _complete_activity_run(session, run, sample_act, ctx.selector.id)
+    await complete_run(session, run, sample_act, actor_id=ctx.selector.id)
     with pytest.raises(ConflictError):
-        await _advance_dependent_activities(
-            session, process, sample_act, ctx.selector.id
+        await advance_from(
+            session, process, sample_act, actor_id=ctx.selector.id
         )
     await session.rollback()
 

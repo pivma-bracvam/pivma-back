@@ -10,7 +10,9 @@ def test_hashing_failure_rolls_back_without_exposing_secret(
     def fail_hashing(password):
         raise RuntimeError('sensitive internal failure')
 
-    monkeypatch.setattr('pivma.routers.users.hash_password', fail_hashing)
+    monkeypatch.setattr(
+        'pivma.api.routers.accounts.users.hash_password', fail_hashing
+    )
     response = client.post(
         '/users',
         json={

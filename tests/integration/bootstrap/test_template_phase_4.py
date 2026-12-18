@@ -9,22 +9,23 @@ from copy import deepcopy
 import pytest
 from sqlalchemy import select
 
-from pivma.bootstrap_process_templates import (
+from pivma.core.access.access_matrix import (
+    ACTIVITY_CARGOS,
+    current_access_matrix,
+)
+from pivma.core.bootstrap.templates import (
     bootstrap_all_templates,
     load_yaml_template,
     sync_template_from_dict,
 )
-from pivma.core.access_matrix import ACTIVITY_CARGOS, current_access_matrix
-from pivma.core.database.models import (
+from pivma.core.services.processes.processes import instantiate_process
+from pivma.core.workflow.definition import validate_execution_scopes
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     ProcessTemplate,
     ProcessTemplateVersion,
     Task,
-)
-from pivma.core.process_engine import (
-    instantiate_process,
-    validate_execution_scopes,
 )
 from tests.factories.user_factory import UserFactory
 from tests.integration.bootstrap.test_template_phase_3 import (
@@ -172,7 +173,11 @@ async def _new_process(session, version_number=None):
             ProcessTemplateVersion.version_number == version_number
         )
     version = await session.scalar(stmt)
-    return await instantiate_process(session, version, 'Processo', creator.id)
+    result = await instantiate_process(
+        session, version, 'Processo', creator.id
+    )
+    await session.commit()
+    return result
 
 
 async def _activity(session, process, key):

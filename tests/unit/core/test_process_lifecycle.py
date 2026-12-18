@@ -1,6 +1,6 @@
 """Ações de ciclo de vida sobre o novo domínio de status (Spec 030)."""
 
-from pivma.core.process_engine import lifecycle_available_actions
+from pivma.core.services.processes.processes import lifecycle_available_actions
 
 
 def test_available_actions_for_open():

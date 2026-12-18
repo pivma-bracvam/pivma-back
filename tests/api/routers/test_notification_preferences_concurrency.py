@@ -14,11 +14,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
-from pivma.core import alert_service
-from pivma.core.database import get_session
-from pivma.core.database.models import NotificationPreference, User
-from pivma.core.notification_preference_service import change_preferences
+from pivma.app import app
+from pivma.core.services.notifications import alerts as alert_service
+from pivma.core.services.notifications.preferences import change_preferences
+from pivma.infra.db.models import NotificationPreference, User
+from pivma.infra.db.session import get_session
 from tests.api.routers.test_adhoc_evaluation_concurrency import (
     _until_waiting,  # noqa: PLC2701
 )
@@ -190,6 +190,7 @@ def test_history_keeps_the_order_of_the_changes(engine, race, people):
             first = await asyncio.to_thread(_turn_off_tasks, race, people.user)
             assert first.status_code == HTTPStatus.OK, first.text
             await change_preferences(late, people.user.id, {'tasks': True})
+            await late.commit()
         async with AsyncSession(engine) as session:
             rows = await session.scalars(
                 select(NotificationPreference).execution_options(

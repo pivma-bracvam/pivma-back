@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 import pytest_asyncio
 
-from pivma.core.process_engine import delete_process
+from pivma.core.services.processes.processes import delete_process
 from tests.factories.collection_template_factory import (
     ORIGIN,
     add_column,
@@ -196,6 +196,7 @@ async def test_template_stays_locked_after_process_is_deleted(
     """US3, cenário 7; research R2: a exclusão lógica não destrava."""
     ctx = await linked_process(session, template.id, complete_definition=True)
     await delete_process(session, ctx.process_id, ctx.creator.id)
+    await session.commit()
 
     response = add_column(client, template.id)
 
@@ -321,6 +322,7 @@ async def test_deleting_the_process_before_stage_3_keeps_template_editable(
     """A exclusão cancela a fase 3 sem que ela tenha começado."""
     ctx = await _structure_linked(client, session, template, manager)
     await delete_process(session, ctx.process_id, ctx.proponent.id)
+    await session.commit()
 
     response = add_column(client, template.id)
 

@@ -14,10 +14,10 @@ from uuid import UUID
 import pytest
 from sqlalchemy import select
 
-from pivma.core import pre_evaluation_service as svc
-from pivma.core.database.models import Notification
-from pivma.notifications.channels import FakeEmailChannel
-from pivma.notifications.worker import process_next
+from pivma.core.services.submission import pre_evaluation as svc
+from pivma.infra.db.models import Notification
+from pivma.infra.notifications.channels import FakeEmailChannel
+from pivma.infra.notifications.worker import process_next
 from tests.ai_eval_helpers import (
     NON_COMPLIANT_STATEMENT,
     create_and_submit_process,
@@ -149,7 +149,7 @@ async def test_reprocessamento_cancela_aviso_pendente_e_nova_devolucao_avisa(
     pid, run_id = _ai_process(client)
     await svc._mark_failed(session, run_id)
     pending = await session.scalar(select(Notification))
-    assert pending.status == 'pending'
+    assert pending.status == 'PENDING'
     log_out(client)
 
     # 3. O administrador reprocessa antes do envio. O aviso é cancelado e o
@@ -161,7 +161,7 @@ async def test_reprocessamento_cancela_aviso_pendente_e_nova_devolucao_avisa(
     log_out(client)
     assert await _inbox(session, return_email_settings) == []
     await session.refresh(pending)
-    assert pending.status == 'cancelled'
+    assert pending.status == 'CANCELLED'
 
     log_in(client, 'proponente')
     tasks = process_tasks(client, pid)

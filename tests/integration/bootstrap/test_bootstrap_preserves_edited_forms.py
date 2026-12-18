@@ -8,16 +8,18 @@ template. Subir a `version` no YAML acima da do banco faz o YAML prevalecer.
 import pytest
 from sqlalchemy import select
 
-from pivma import bootstrap_process_templates
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.database.models import (
+from pivma.core.bootstrap import templates
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.core.services.catalog.process_templates import (
+    update_form_template_definition,
+)
+from pivma.infra.db.models import (
     EvaluationAssignment,
     FormField,
     FormTemplate,
     ProcessTemplate,
     ProcessTemplateVersion,
 )
-from pivma.core.process_engine import update_form_template_definition
 from tests.factories.evaluation_factory import EvaluationDefinitionFactory
 
 TEMPLATE = 'pre_validated_method'
@@ -29,12 +31,13 @@ async def _edit(session, form_key, fields, user_id, name=None):
     await update_form_template_definition(
         session, TEMPLATE, form_key, fields, user_id, name=name
     )
+    await session.commit()
 
 
 def _yaml_changing_form(monkeypatch, form_key, change):
     """Faz o bootstrap ler o YAML do Método Novo com `change` aplicado ao
     formulário `form_key`."""
-    load = bootstrap_process_templates.load_yaml_template
+    load = templates.load_yaml_template
 
     def load_changed(file_path):
         data = load(file_path)
@@ -43,9 +46,7 @@ def _yaml_changing_form(monkeypatch, form_key, change):
                 change(form)
         return data
 
-    monkeypatch.setattr(
-        bootstrap_process_templates, 'load_yaml_template', load_changed
-    )
+    monkeypatch.setattr(templates, 'load_yaml_template', load_changed)
 
 
 async def _form(session, form_key):

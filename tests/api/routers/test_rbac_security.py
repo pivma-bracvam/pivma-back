@@ -6,15 +6,15 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.access.security import create_access_token
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     Permission,
     RbacChange,
     UserAccessProfile,
 )
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 
 
 @pytest.mark.parametrize(
@@ -88,7 +88,7 @@ async def test_forbidden_response_does_not_reveal_target_existence(
         f'/rbac/users/{uuid4()}/access',
     )
 
-    with caplog.at_level(logging.WARNING, logger='pivma.dependencies'):
+    with caplog.at_level(logging.WARNING, logger='pivma.api.deps'):
         responses = [client.get(path) for path in paths]
 
     assert [response.status_code for response in responses] == [
@@ -112,7 +112,7 @@ async def test_forbidden_response_does_not_reveal_target_existence(
     assert len([
         record
         for record in caplog.records
-        if record.name == 'pivma.dependencies'
+        if record.name == 'pivma.api.deps'
         and record.message.startswith('rbac.permission_denied')
     ]) == len(paths)
     assert list(await session.scalars(select(RbacChange))) == []
@@ -255,7 +255,7 @@ async def test_only_permission_denial_emits_operational_rbac_log(
 ):
     client.cookies.clear()
 
-    with caplog.at_level(logging.WARNING, logger='pivma.dependencies'):
+    with caplog.at_level(logging.WARNING, logger='pivma.api.deps'):
         unauthenticated = client.get('/rbac/permissions')
 
         authenticate(client, user)
@@ -300,7 +300,7 @@ async def test_only_permission_denial_emits_operational_rbac_log(
     denial_records = [
         record
         for record in caplog.records
-        if record.name == 'pivma.dependencies'
+        if record.name == 'pivma.api.deps'
         and record.message.startswith('rbac.permission_denied')
     ]
     assert len(denial_records) == 1

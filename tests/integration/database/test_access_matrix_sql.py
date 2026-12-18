@@ -9,15 +9,15 @@ nível e laboratório da execução (A, B ou nenhum), as duas formas concordam.
 import pytest
 from sqlalchemy import and_, select, true
 
-from pivma.core.access_matrix import LEVELS, current_access_matrix
-from pivma.core.authorization import (
+from pivma.core.access.access_matrix import LEVELS, current_access_matrix
+from pivma.core.access.authorization import (
     effective_laboratory_ids,
     global_cargos,
     matrix_grant_clause,
     matrix_laboratory_clause,
     user_cargos,
 )
-from pivma.core.database.models import ActivityInstance, ActivityRun
+from pivma.infra.db.models import ActivityInstance, ActivityRun
 from tests.factories.access_matrix_factory import matrix_process
 
 

@@ -9,8 +9,8 @@ import os
 
 import pytest
 
-from pivma.ai.provider import EvaluationInput, OpenAIModelProvider
-from pivma.core.settings import Settings
+from pivma.infra.ai.provider import EvaluationInput, OpenAIModelProvider
+from pivma.infra.settings import Settings
 
 pytestmark = pytest.mark.skipif(
     not os.getenv('RUN_OPENAI_TESTS') or not os.getenv('OPENAI_API_KEY'),

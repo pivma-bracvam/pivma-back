@@ -13,17 +13,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from pivma import app
-from pivma.core.database import get_session
-from pivma.core.database.models import (
+from pivma.app import app
+from pivma.core.access.security import create_access_token
+from pivma.infra.db.models import (
     Alert,
     ProcessInstance,
     ProcessTemplate,
     ProcessTemplateVersion,
     User,
 )
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.db.session import get_session
+from pivma.infra.settings import Settings
 from tests.factories.alert_factory import make_alert, make_process, make_user
 
 UNREAD = 4

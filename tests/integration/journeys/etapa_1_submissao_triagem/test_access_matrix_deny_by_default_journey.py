@@ -20,9 +20,9 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import sync_template_from_dict
-from pivma.core.database.models import ProcessTemplate
-from pivma.core.process_engine import ValidationError
+from pivma.core.bootstrap.templates import sync_template_from_dict
+from pivma.core.errors import ValidationError
+from pivma.infra.db.models import ProcessTemplate
 from tests.factories.access_matrix_factory import (
     NEW_KEY,
     new_activity_row,

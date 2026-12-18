@@ -4,16 +4,16 @@ from http import HTTPStatus
 import jwt
 import pytest
 
-from pivma.core.database.models import (
-    AccessProfile,
-    Assignment,
-    UserAccessProfile,
-)
-from pivma.core.security import (
+from pivma.core.access.security import (
     ACCESS_TOKEN_TTL,
     create_access_token,
     decode_access_token,
     verify_password,
+)
+from pivma.infra.db.models import (
+    AccessProfile,
+    Assignment,
+    UserAccessProfile,
 )
 from tests.factories.process_factory import (
     ProcessInstanceFactory,

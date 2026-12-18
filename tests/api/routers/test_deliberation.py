@@ -10,7 +10,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import delete, select
 
-from pivma.core.database.models import (
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     FinalDeliberation,
@@ -542,7 +542,14 @@ async def test_event_brings_only_the_verdict(client, session):
     ]
 
 
-@pytest.mark.parametrize('step', ['_notify', '_close_process', 'commit'])
+@pytest.mark.parametrize(
+    'step',
+    [
+        'pivma.core.services.conclusion.deliberation._notify',
+        'pivma.core.workflow.engine.close_process',
+        'commit',
+    ],
+)
 @pytest.mark.asyncio
 async def test_failure_after_the_report_undoes_everything(  # noqa: PLR0913, PLR0917
     client, session, attachments, monkeypatch, step
@@ -557,7 +564,7 @@ async def test_failure_after_the_report_undoes_everything(  # noqa: PLR0913, PLR
     if step == 'commit':
         monkeypatch.setattr(session, 'commit', fail)
     else:
-        monkeypatch.setattr(f'pivma.core.deliberation_service.{step}', fail)
+        monkeypatch.setattr(step, fail)
 
     with pytest.raises(RuntimeError, match='falha provocada'):
         deliberate(client, ctx.process_id)

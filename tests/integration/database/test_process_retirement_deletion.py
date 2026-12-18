@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy import func, select
 
-from pivma.core.database.models import (
+from pivma.core.services.processes.processes import delete_process
+from pivma.infra.db.models import (
     ActivityDependency,
     ActivityInstance,
     ActivityRun,
@@ -19,7 +20,6 @@ from pivma.core.database.models import (
     ProcessInstance,
     Task,
 )
-from pivma.core.process_engine import delete_process
 
 
 @pytest.mark.asyncio
@@ -127,6 +127,7 @@ async def test_delete_preserves_aggregate_and_files(
     }
 
     await delete_process(session, process.id, user.id)
+    await session.commit()
 
     assert (tmp_path / str(process.id)).exists()
     saved = await session.scalar(
@@ -155,6 +156,7 @@ async def test_soft_deleted_process_is_hidden_from_plain_query_but_not_bypass(
     process = await process_retirement_factory.draft(user)
 
     await delete_process(session, process.id, user.id)
+    await session.commit()
 
     plain_result = await session.scalars(
         select(ProcessInstance).where(ProcessInstance.id == process.id)

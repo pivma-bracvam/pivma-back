@@ -6,12 +6,12 @@ Spec 026: indeterminado agora bloqueia o avanço à triagem (FR-003).
 
 import pytest
 
-from pivma.ai.evaluation_pipeline import (
+from pivma.infra.ai.pipeline import (
     PipelineCriterion,
     PipelineRequest,
     run_evaluation_pipeline,
 )
-from pivma.ai.provider import FakeModelProvider
+from pivma.infra.ai.provider import FakeModelProvider
 
 
 def _criterion(**overrides):

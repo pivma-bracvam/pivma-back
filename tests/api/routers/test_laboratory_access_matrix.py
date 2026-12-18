@@ -9,7 +9,7 @@ from http import HTTPStatus
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import Assignment, Task
+from pivma.infra.db.models import Assignment, Task
 from tests.api.routers.test_participant_router import (
     create_participant,
     revoke_participant,

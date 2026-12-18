@@ -15,17 +15,15 @@ from typing import get_args
 import pytest
 from sqlalchemy import select
 
-from pivma.core.database.models import (
+from pivma.core.schemas.common import ParticipantRole
+from pivma.core.services.processes.processes import delete_process
+from pivma.core.workflow.handlers import opened_by_event
+from pivma.infra.db.models import (
     ActivityInstance,
     ActivityRun,
     Phase,
     ProcessInstance,
 )
-from pivma.core.process_engine import (
-    EVENT_OPENED_ACTIVITY_TYPES,
-    delete_process,
-)
-from pivma.schemas import ParticipantRole
 from tests.api.routers.test_rbac_router import authenticate
 from tests.factories.invite_factory import InviteFactory
 from tests.factories.laboratory_run_factory import (
@@ -285,6 +283,7 @@ async def test_lista_exclui_processo_excluido(
     )
     await delete_process(session, process.id, owner.id)
     await session.commit()
+    await session.commit()
     authenticate(client, user)
 
     assert _items(client)['data'] == []
@@ -543,7 +542,7 @@ async def test_detalhe_marca_so_as_atividades_condicionais(
         a.key
         for activities in stored.values()
         for a in activities
-        if a.activity_type in EVENT_OPENED_ACTIVITY_TYPES
+        if opened_by_event(a.activity_type)
     }
     assert 'submission_return_review' in conditional
 

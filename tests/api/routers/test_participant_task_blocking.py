@@ -6,13 +6,14 @@ from uuid import UUID
 import pytest
 from sqlalchemy import func, select
 
-from pivma.bootstrap_process_templates import bootstrap_all_templates
-from pivma.core.authorization import (
+from pivma.core.access.authorization import (
     BRACVAM_SYSTEM_KEY,
     PROCESS_PARTICIPANTS_MANAGE,
     TRIAGE_REVIEW,
 )
-from pivma.core.database.models import (
+from pivma.core.access.security import create_access_token
+from pivma.core.bootstrap.templates import bootstrap_all_templates
+from pivma.infra.db.models import (
     AccessProfile,
     AccessProfilePermission,
     AuditEvent,
@@ -21,8 +22,7 @@ from pivma.core.database.models import (
     Permission,
     UserAccessProfile,
 )
-from pivma.core.security import create_access_token
-from pivma.core.settings import Settings
+from pivma.infra.settings import Settings
 from tests.factories.submission_factory import submission_values
 from tests.factories.user_factory import UserFactory
 
