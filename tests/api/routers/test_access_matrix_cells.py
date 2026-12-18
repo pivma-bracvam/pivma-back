@@ -16,6 +16,7 @@ que o processo de teste não alcança (`submission_return_review` e
 
 from datetime import UTC, datetime
 from http import HTTPStatus
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -29,7 +30,14 @@ from pivma.infra.db.models import (
     ProcessInstance,
     Task,
 )
+from tests.ai_eval_helpers import AI_EVAL_CODES
 from tests.api.routers.test_rbac_router import authenticate
+from tests.conftest import (
+    _make_rbac_user,
+    bound_test_client,
+    module_setup_session,
+    nested_test_session,
+)
 from tests.factories.access_matrix_factory import (
     matrix_process,
 )
@@ -62,30 +70,68 @@ PLAN = 'statistical_plan'
 RECEIPT = 'sample_receipt'
 ORIGIN = {'Origin': 'https://testserver'}
 
+pytestmark = pytest.mark.asyncio(loop_scope='module')
+
+
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine):
+    async with module_setup_session(engine) as (conn, mod_session, finalize):
+        admin = await _make_rbac_user(
+            mod_session,
+            system_key='administrator',
+            name='Administrador',
+            codes=(*AI_EVAL_CODES, 'triage.review'),
+        )
+        bracvam = await _make_rbac_user(
+            mod_session,
+            system_key='bracvam',
+            name='BraCVAM',
+            codes=(
+                *AI_EVAL_CODES,
+                'triage.review',
+                'process.participants.manage',
+            ),
+        )
+        with bound_test_client(mod_session) as mod_client:
+            ctx = await matrix_process(mod_session, mod_client, admin, bracvam)
+        lead = await lab_user(mod_session, ctx.laboratories[1])
+        mod_session.add(
+            Assignment(
+                process_instance_id=ctx.process_id,
+                user_id=lead.id,
+                assigned_by=lead.id,
+                role_key='lead_laboratory',
+                laboratory_id=ctx.laboratories[1].id,
+            )
+        )
+        await mod_session.commit()
+        ctx.viewers['lead_laboratory'] = lead
+        ctx.cargos['lead_laboratory'] = frozenset({'lead_laboratory'})
+        ctx.laboratory_ids['lead_laboratory'] = frozenset()
+        process = await mod_session.get(ProcessInstance, ctx.process_id)
+        for key in UNOPENED:
+            await add_task(mod_session, process, key)
+        await finalize()
+        yield conn, ctx
+
 
 @pytest_asyncio.fixture
-async def ctx(session, client, ai_eval_admin, bracvam_user):
-    ctx = await matrix_process(session, client, ai_eval_admin, bracvam_user)
-    # Laboratório líder por B, sem ser participante: a célula do cargo não
-    # depende da união com `participating_laboratory`, como em `lab_a`.
-    lead = await lab_user(session, ctx.laboratories[1])
-    session.add(
-        Assignment(
-            process_instance_id=ctx.process_id,
-            user_id=lead.id,
-            assigned_by=lead.id,
-            role_key='lead_laboratory',
-            laboratory_id=ctx.laboratories[1].id,
-        )
+async def session(_module_state):
+    async with nested_test_session(_module_state[0]) as test_session:
+        yield test_session
+
+
+@pytest.fixture
+def ctx(_module_state):
+    base = _module_state[1]
+    return SimpleNamespace(
+        **{
+            **vars(base),
+            'viewers': dict(base.viewers),
+            'cargos': dict(base.cargos),
+            'laboratory_ids': dict(base.laboratory_ids),
+        }
     )
-    await session.commit()
-    ctx.viewers['lead_laboratory'] = lead
-    ctx.cargos['lead_laboratory'] = frozenset({'lead_laboratory'})
-    ctx.laboratory_ids['lead_laboratory'] = frozenset()
-    process = await session.get(ProcessInstance, ctx.process_id)
-    for key in UNOPENED:
-        await add_task(session, process, key)
-    return ctx
 
 
 def _ok(response):

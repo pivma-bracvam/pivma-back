@@ -4,13 +4,21 @@ Quem acessa fica em `test_conclusion_access.py`; avisos, em
 `test_conclusion_notifications.py`.
 """
 
+import os
 from datetime import datetime
 from http import HTTPStatus
 from uuid import UUID, uuid4
 
 import pytest
+import pytest_asyncio
 
 from pivma.infra.db.models import ClarificationRequest, User
+from tests.conftest import (
+    bound_test_client,
+    clone_ctx,
+    module_setup_session,
+    nested_test_session,
+)
 from tests.factories.adhoc_evaluation_factory import (
     evaluation_process,
     participants_manager,
@@ -24,8 +32,6 @@ from tests.factories.collection_template_factory import authenticate
 from tests.factories.conclusion_factory import (
     answer_clarification,
     cast,
-    closed_evaluation,
-    concluded_process,
     conclusion_snapshot,
     error_code,
     list_clarifications,
@@ -33,8 +39,16 @@ from tests.factories.conclusion_factory import (
     request_clarification,
     save_consolidation,
     submit_consolidation,
-    submitted_consolidation,
     timeline,
+)
+from tests.factories.conclusion_factory import (
+    closed_evaluation as _factory_closed_evaluation,
+)
+from tests.factories.conclusion_factory import (
+    concluded_process as _factory_concluded_process,
+)
+from tests.factories.conclusion_factory import (
+    submitted_consolidation as _factory_submitted_consolidation,
 )
 
 TEXT_MAX = 20_000
@@ -44,10 +58,90 @@ BAD_TEXTS = pytest.mark.parametrize(
     ids=['empty', 'blank', 'long', 'nul'],
 )
 
+pytestmark = pytest.mark.asyncio(loop_scope='module')
+_SCENARIOS: dict[str, object] = {}
+
+
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine, tmp_path_factory):
+    prev_attach = os.environ.get('ATTACHMENTS_DIR')
+    os.environ['ATTACHMENTS_DIR'] = str(tmp_path_factory.mktemp('attach'))
+    try:
+        async with module_setup_session(engine) as (
+            conn,
+            mod_session,
+            finalize,
+        ):
+            with bound_test_client(mod_session) as mod_client:
+                closed_ctx = await _factory_closed_evaluation(
+                    mod_client, mod_session
+                )
+                _SCENARIOS['closed'] = closed_ctx
+
+                req_ctx = await _factory_closed_evaluation(
+                    mod_client, mod_session
+                )
+                authenticate(mod_client, req_ctx.group_manager)
+                req_ctx.clarification = ok(
+                    request_clarification(
+                        mod_client,
+                        req_ctx.process_id,
+                        req_ctx.lab_users[0],
+                        'Qual foi o lote?',
+                    ),
+                    HTTPStatus.CREATED,
+                )
+                _SCENARIOS['requested'] = req_ctx
+
+                _SCENARIOS['submitted'] = (
+                    await _factory_submitted_consolidation(
+                        mod_client, mod_session
+                    )
+                )
+                _SCENARIOS['concluded'] = await _factory_concluded_process(
+                    mod_client, mod_session
+                )
+            await finalize()
+            yield conn
+    finally:
+        _SCENARIOS.clear()
+        if prev_attach is None:
+            os.environ.pop('ATTACHMENTS_DIR', None)
+        else:
+            os.environ['ATTACHMENTS_DIR'] = prev_attach
+
+
+@pytest_asyncio.fixture
+async def session(_module_state):
+    async with nested_test_session(_module_state) as test_session:
+        yield test_session
+
+
+async def closed_evaluation(client, session, **options):
+    if not options and 'closed' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['closed'])
+    return await _factory_closed_evaluation(client, session, **options)
+
+
+async def submitted_consolidation(client, session, **options):
+    if not options and 'submitted' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['submitted'])
+        authenticate(client, ctx.group_manager)
+        return ctx
+    return await _factory_submitted_consolidation(client, session, **options)
+
+
+async def concluded_process(client, session, **options):
+    if not options and 'concluded' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['concluded'])
+        authenticate(client, ctx.group_manager)
+        return ctx
+    return await _factory_concluded_process(client, session, **options)
+
 
 @pytest.fixture(autouse=True)
 def _attachments_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+    del tmp_path, monkeypatch
 
 
 async def _unchanged(session, ctx, request, status, code=None):
@@ -78,6 +172,10 @@ def _request(client, ctx, user=None, message='Qual foi o lote?'):
 
 async def _requested(client, session):
     """Pedido ao laboratório 0, que fica autenticado."""
+    if 'requested' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['requested'])
+        authenticate(client, ctx.lab_users[0])
+        return ctx
     ctx = await _open(client, session)
     ctx.clarification = _request(client, ctx)
     authenticate(client, ctx.lab_users[0])

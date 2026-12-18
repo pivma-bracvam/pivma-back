@@ -41,7 +41,7 @@ jobs:
         run: poetry run poe lint
 
       - name: Rodar Testes
-        run: poetry run pytest
+        run: poetry run pytest --cov=src/pivma
 
   deploy:
     needs: tests

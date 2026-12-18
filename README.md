@@ -60,7 +60,8 @@ também funciona.
 | `serve` | `fastapi dev src/pivma/app.py` |
 | `lint` | `ruff check` e `lint-imports` (contratos de arquitetura) |
 | `format` | `ruff check`, `ruff check --fix`, `ruff format` |
-| `test` | `pytest -s -x -vv` e relatório HTML de cobertura em `htmlcov/` |
+| `test` | `pytest -s -x -vv` |
+| `test-cov` | `pytest --cov=src/pivma -s -x -vv` e relatório HTML em `htmlcov/` |
 | `docs-serve`, `docs-build` | Site da documentação |
 
 Argumentos extras vão para o pytest: `poe test tests/integration/journeys`.

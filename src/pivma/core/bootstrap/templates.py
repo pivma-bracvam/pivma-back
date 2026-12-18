@@ -1,6 +1,7 @@
 import asyncio
+from copy import deepcopy
 from datetime import UTC, datetime
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -23,9 +24,16 @@ from pivma.infra.db.models import (
 from pivma.infra.settings import get_settings
 
 
-def load_yaml_template(file_path: Path | str) -> dict[str, Any]:
-    with open(file_path, 'r', encoding='utf-8') as f:
+@lru_cache(maxsize=64)
+def _read_yaml_cached(resolved_path: str, mtime_ns: int) -> dict[str, Any]:
+    del mtime_ns
+    with open(resolved_path, 'r', encoding='utf-8') as f:
         return yaml.safe_load(f)
+
+
+def load_yaml_template(file_path: Path | str) -> dict[str, Any]:
+    path = Path(file_path).resolve()
+    return deepcopy(_read_yaml_cached(str(path), path.stat().st_mtime_ns))
 
 
 async def _sync_form_fields(
@@ -33,14 +41,19 @@ async def _sync_form_fields(
     form_template_id: Any,
     fields_data: list[dict[str, Any]],
 ) -> None:
+    existing_fields = {
+        field.field_key: field
+        for field in (
+            await session.scalars(
+                select(FormField).where(
+                    FormField.form_template_id == form_template_id,
+                    FormField.deleted_at.is_(None),
+                )
+            )
+        ).all()
+    }
     for fld in fields_data:
-        field_stmt = select(FormField).where(
-            FormField.form_template_id == form_template_id,
-            FormField.field_key == fld['field_key'],
-            FormField.deleted_at.is_(None),
-        )
-        f_res = await session.execute(field_stmt)
-        field = f_res.scalar_one_or_none()
+        field = existing_fields.get(fld['field_key'])
 
         if field is None:
             field = FormField(
@@ -73,16 +86,12 @@ async def _sync_form_fields(
             field.ai_validation_rules = fld.get('ai_validation_rules')
 
     # Campos fora do YAML (criados pelo editor) saem com as avaliações deles.
-    yaml_keys = [fld['field_key'] for fld in fields_data]
-    extra_fields = (
-        await session.scalars(
-            select(FormField).where(
-                FormField.form_template_id == form_template_id,
-                FormField.field_key.not_in(yaml_keys),
-                FormField.deleted_at.is_(None),
-            )
-        )
-    ).all()
+    yaml_keys = {fld['field_key'] for fld in fields_data}
+    extra_fields = [
+        field
+        for key, field in existing_fields.items()
+        if key not in yaml_keys
+    ]
     for field in extra_fields:
         field.deleted_at = datetime.now(UTC)
     if extra_fields:

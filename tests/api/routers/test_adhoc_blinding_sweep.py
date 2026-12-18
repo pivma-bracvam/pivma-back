@@ -13,11 +13,17 @@ alcança; uma rota nova dessas entra na lista. Cada vazamento encontrado
 vira um teste de regressão com o nome da rota (T085).
 """
 
+import os
 from http import HTTPStatus
 
 import pytest
 import pytest_asyncio
 
+from tests.conftest import (
+    bound_test_client,
+    module_setup_session,
+    nested_test_session,
+)
 from tests.factories.adhoc_evaluation_factory import (
     assert_blind,
     attach_pdf,
@@ -41,6 +47,8 @@ from tests.factories.conclusion_factory import (
 )
 
 JUSTIFICATION = 'Justificativa sigilosa do especialista B.'
+
+pytestmark = pytest.mark.asyncio(loop_scope='module')
 
 # Rotas de leitura que o parecerista alcança, com os parâmetros de cada uma.
 READ_ROUTES = {
@@ -66,23 +74,64 @@ READ_ROUTES = {
 }
 
 
-@pytest.fixture(autouse=True)
-def _attachments_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine, tmp_path_factory):
+    prev_attach = os.environ.get('ATTACHMENTS_DIR')
+    os.environ['ATTACHMENTS_DIR'] = str(tmp_path_factory.mktemp('attach'))
+    try:
+        async with module_setup_session(engine) as (
+            conn,
+            mod_session,
+            finalize,
+        ):
+            with bound_test_client(mod_session) as mod_client:
+                base_ctx = await evaluation_process(mod_session)
+                viewer, other = base_ctx.evaluators
+                authenticate(mod_client, other)
+                save_opinion(
+                    mod_client,
+                    base_ctx.process_id,
+                    justification=JUSTIFICATION,
+                )
+                attach_pdf(
+                    mod_client,
+                    base_ctx.process_id,
+                    pdf_bytes('b'),
+                    'parecer-de-b.pdf',
+                )
+                base_ctx.other_opinion = submit_opinion(
+                    mod_client, base_ctx.process_id
+                ).json()
+                authenticate(mod_client, viewer)
+                save_opinion(mod_client, base_ctx.process_id)
+
+                before_ctx = await open_deliberation(mod_client, mod_session)
+                after_ctx = await concluded_process(mod_client, mod_session)
+                authenticate(mod_client, after_ctx.bracvam)
+                ok(publish(mod_client, after_ctx.process_id))
+            await finalize()
+            yield conn, base_ctx, before_ctx, after_ctx
+    finally:
+        if prev_attach is None:
+            os.environ.pop('ATTACHMENTS_DIR', None)
+        else:
+            os.environ['ATTACHMENTS_DIR'] = prev_attach
 
 
 @pytest_asyncio.fixture
-async def ctx(client, session):
-    """Avaliação aberta; B enviou o parecer com PDF; A tem um rascunho."""
-    ctx = await evaluation_process(session)
-    viewer, other = ctx.evaluators
-    authenticate(client, other)
-    save_opinion(client, ctx.process_id, justification=JUSTIFICATION)
-    attach_pdf(client, ctx.process_id, pdf_bytes('b'), 'parecer-de-b.pdf')
-    ctx.other_opinion = submit_opinion(client, ctx.process_id).json()
-    authenticate(client, viewer)
-    save_opinion(client, ctx.process_id)
-    return ctx
+async def session(_module_state):
+    async with nested_test_session(_module_state[0]) as test_session:
+        yield test_session
+
+
+@pytest.fixture
+def ctx(_module_state):
+    return _module_state[1]
+
+
+@pytest.fixture
+def conclusion_scenarios(_module_state):
+    return {'before': _module_state[2], 'after': _module_state[3]}
 
 
 def _get(client, ctx, route):
@@ -184,16 +233,15 @@ async def _concluded_and_public(client, session):
 @pytest.mark.parametrize(
     ('scenario', 'denied'),
     [
-        (open_deliberation, {'consolidation', 'deliberation', 'report'}),
-        (_concluded_and_public, {'consolidation'}),
+        ('before', {'consolidation', 'deliberation', 'report'}),
+        ('after', {'consolidation'}),
     ],
     ids=['before', 'after'],
 )
-@pytest.mark.asyncio
 async def test_evaluator_reads_in_the_conclusion_reveal_nothing(
-    client, session, scenario, denied, route
+    client, conclusion_scenarios, scenario, denied, route
 ):
-    ctx = await scenario(client, session)
+    ctx = conclusion_scenarios[scenario]
     viewer = ctx.evaluators[0]
     authenticate(client, viewer)
     path, params = CONCLUSION_ROUTES[route]

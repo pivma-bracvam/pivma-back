@@ -8,7 +8,9 @@ gestão, o parecerista revogado, a conta desativada, a avaliação bloqueada
 e o processo arquivado. "Nada gravado" compara `evaluation_snapshot`.
 """
 
+import os
 from http import HTTPStatus
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -34,7 +36,11 @@ from pivma.infra.db.models import (
     Permission,
     UserAccessProfile,
 )
-from tests.conftest import _make_rbac_user
+from tests.conftest import (
+    _make_rbac_user,
+    module_setup_session,
+    nested_test_session,
+)
 from tests.factories.adhoc_evaluation_factory import (
     EVALUATOR,
     administrator,
@@ -59,15 +65,41 @@ OUTSIDERS = sorted(
 MANAGEMENT = ['admin', 'bracvam', 'group_manager', 'study_manager']
 DATA_ROUTES = ['/structure', '/dataset', '/metrics']
 
+pytestmark = pytest.mark.asyncio(loop_scope='module')
 
-@pytest.fixture(autouse=True)
-def _attachments_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine, tmp_path_factory):
+    prev_attach = os.environ.get('ATTACHMENTS_DIR')
+    os.environ['ATTACHMENTS_DIR'] = str(tmp_path_factory.mktemp('attach'))
+    try:
+        async with module_setup_session(engine) as (
+            conn,
+            mod_session,
+            finalize,
+        ):
+            base = await evaluation_process(mod_session)
+            await finalize()
+            yield conn, base
+    finally:
+        if prev_attach is None:
+            os.environ.pop('ATTACHMENTS_DIR', None)
+        else:
+            os.environ['ATTACHMENTS_DIR'] = prev_attach
 
 
 @pytest_asyncio.fixture
-async def ctx(session):
-    return await evaluation_process(session)
+async def session(_module_state):
+    async with nested_test_session(_module_state[0]) as test_session:
+        yield test_session
+
+
+@pytest.fixture
+def ctx(_module_state):
+    base = _module_state[1]
+    return SimpleNamespace(
+        **{**vars(base), 'evaluators': list(base.evaluators)}
+    )
 
 
 def _code(response) -> str:

@@ -6,12 +6,20 @@ quem acessa, em `test_conclusion_access.py`. "Nada muda" compara
 `conclusion_snapshot`.
 """
 
+import os
 from http import HTTPStatus
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import select
 
 from pivma.infra.db.models import TechnicalConsolidation
+from tests.conftest import (
+    bound_test_client,
+    clone_ctx,
+    module_setup_session,
+    nested_test_session,
+)
 from tests.factories.adhoc_evaluation_factory import (
     close_evaluation,
     evaluation_process,
@@ -26,7 +34,6 @@ from tests.factories.bench_closure_factory import confirm_results
 from tests.factories.collection_template_factory import authenticate
 from tests.factories.conclusion_factory import (
     TEXTS,
-    closed_evaluation,
     conclusion_snapshot,
     end_process,
     error_code,
@@ -34,8 +41,13 @@ from tests.factories.conclusion_factory import (
     read_panel,
     save_consolidation,
     submit_consolidation,
-    submitted_consolidation,
     timeline,
+)
+from tests.factories.conclusion_factory import (
+    closed_evaluation as _factory_closed_evaluation,
+)
+from tests.factories.conclusion_factory import (
+    submitted_consolidation as _factory_submitted_consolidation,
 )
 
 TOO_LONG = 'x' * 20_001
@@ -43,10 +55,59 @@ WRITES = pytest.mark.parametrize(
     'write', [save_consolidation, submit_consolidation], ids=['save', 'submit']
 )
 
+pytestmark = pytest.mark.asyncio(loop_scope='module')
+_SCENARIOS: dict[str, object] = {}
+
+
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine, tmp_path_factory):
+    prev_attach = os.environ.get('ATTACHMENTS_DIR')
+    os.environ['ATTACHMENTS_DIR'] = str(tmp_path_factory.mktemp('attach'))
+    try:
+        async with module_setup_session(engine) as (
+            conn,
+            mod_session,
+            finalize,
+        ):
+            with bound_test_client(mod_session) as mod_client:
+                _SCENARIOS['closed'] = await _factory_closed_evaluation(
+                    mod_client, mod_session
+                )
+            await finalize()
+            yield conn
+    finally:
+        _SCENARIOS.clear()
+        if prev_attach is None:
+            os.environ.pop('ATTACHMENTS_DIR', None)
+        else:
+            os.environ['ATTACHMENTS_DIR'] = prev_attach
+
+
+@pytest_asyncio.fixture
+async def session(_module_state):
+    async with nested_test_session(_module_state) as test_session:
+        yield test_session
+
+
+async def closed_evaluation(client, session, **options):
+    if not options and 'closed' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['closed'])
+    return await _factory_closed_evaluation(client, session, **options)
+
+
+async def submitted_consolidation(client, session, **options):
+    if not options and 'closed' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['closed'])
+        authenticate(client, ctx.group_manager)
+        ok(save_consolidation(client, ctx.process_id))
+        ok(submit_consolidation(client, ctx.process_id))
+        return ctx
+    return await _factory_submitted_consolidation(client, session, **options)
+
 
 @pytest.fixture(autouse=True)
 def _attachments_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+    del tmp_path, monkeypatch
 
 
 async def _refused(session, ctx, request, status, code):

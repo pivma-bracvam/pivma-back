@@ -5,9 +5,12 @@ Quem acessa fica em `test_conclusion_access.py`; avisos, em
 `conclusion_snapshot` e os arquivos no disco.
 """
 
+import os
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import delete, select
 
 from pivma.infra.db.models import (
@@ -18,6 +21,12 @@ from pivma.infra.db.models import (
     ProcessInstance,
     SampleReceipt,
     Task,
+)
+from tests.conftest import (
+    bound_test_client,
+    clone_ctx,
+    module_setup_session,
+    nested_test_session,
 )
 from tests.factories.adhoc_evaluation_factory import (
     administrator,
@@ -35,33 +44,103 @@ from tests.factories.collection_template_factory import ORIGIN, authenticate
 from tests.factories.conclusion_factory import (
     DELIBERATION,
     REPORT,
-    closed_evaluation,
-    concluded_process,
     conclusion_snapshot,
     deliberate,
     deliberation_url,
     dispose_samples,
     error_code,
     ok,
-    open_deliberation,
     read_deliberation,
     read_report,
     save_consolidation,
     submit_consolidation,
-    submitted_consolidation,
     timeline,
+)
+from tests.factories.conclusion_factory import (
+    closed_evaluation as _factory_closed_evaluation,
+)
+from tests.factories.conclusion_factory import (
+    concluded_process as _factory_concluded_process,
+)
+from tests.factories.conclusion_factory import (
+    open_deliberation as _factory_open_deliberation,
+)
+from tests.factories.conclusion_factory import (
+    submitted_consolidation as _factory_submitted_consolidation,
 )
 from tests.factories.sample_receipt_factory import PHASE_3_KEY
 
 TEXT_MAX = 20_000
 VERDICTS = ['validated', 'validated_with_restrictions', 'not_validated']
 
+pytestmark = pytest.mark.asyncio(loop_scope='module')
+_SCENARIOS: dict[str, object] = {}
+
+
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine, tmp_path_factory):
+    prev_attach = os.environ.get('ATTACHMENTS_DIR')
+    os.environ['ATTACHMENTS_DIR'] = str(tmp_path_factory.mktemp('attach'))
+    try:
+        async with module_setup_session(engine) as (
+            conn,
+            mod_session,
+            finalize,
+        ):
+            with bound_test_client(mod_session) as mod_client:
+                _SCENARIOS['open_delib'] = await _factory_open_deliberation(
+                    mod_client, mod_session
+                )
+            await finalize()
+            yield conn
+    finally:
+        _SCENARIOS.clear()
+        if prev_attach is None:
+            os.environ.pop('ATTACHMENTS_DIR', None)
+        else:
+            os.environ['ATTACHMENTS_DIR'] = prev_attach
+
+
+@pytest_asyncio.fixture
+async def session(_module_state):
+    async with nested_test_session(_module_state) as test_session:
+        yield test_session
+
+
+async def closed_evaluation(client, session, **options):
+    if not options and 'closed' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['closed'])
+    return await _factory_closed_evaluation(client, session, **options)
+
+
+async def submitted_consolidation(client, session, **options):
+    if not options and 'submitted' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['submitted'])
+        authenticate(client, ctx.group_manager)
+        return ctx
+    return await _factory_submitted_consolidation(client, session, **options)
+
+
+async def open_deliberation(client, session, **options):
+    if not options and 'open_delib' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['open_delib'])
+        authenticate(client, ctx.lab_users[-1])
+        return ctx
+    return await _factory_open_deliberation(client, session, **options)
+
+
+async def concluded_process(client, session, **options):
+    if not options and 'open_delib' in _SCENARIOS:
+        ctx = clone_ctx(_SCENARIOS['open_delib'])
+        authenticate(client, ctx.group_manager)
+        ok(deliberate(client, ctx.process_id), HTTPStatus.CREATED)
+        return ctx
+    return await _factory_concluded_process(client, session, **options)
+
 
 @pytest.fixture(autouse=True)
-def attachments(tmp_path, monkeypatch):
-    path = tmp_path / 'attach'
-    monkeypatch.setenv('ATTACHMENTS_DIR', str(path))
-    return path
+def attachments():
+    return Path(os.environ['ATTACHMENTS_DIR'])
 
 
 def _files(attachments):

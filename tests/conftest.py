@@ -1,9 +1,12 @@
 import os
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
+from functools import cache
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -20,13 +23,33 @@ os.environ.setdefault(
 os.environ.setdefault('AUTH_ALLOWED_ORIGINS', '["https://testserver"]')
 os.environ.setdefault('AI_PROVIDER', 'fake')
 
+import pivma.app as app_module
+from pivma.api.routers.accounts import auth as auth_router
 from pivma.app import app
+from pivma.core.access import security
 from pivma.core.access.security import create_access_token
 from pivma.core.services import register_workflow
 from pivma.infra.db.base import table_registry
 from pivma.infra.db.session import get_session
 from pivma.infra.settings import Settings
 from tests.factories.user_factory import UserFactory
+
+
+@pytest.fixture(scope='session', autouse=True)
+def _fast_test_password_hasher():
+    """Usa Argon2id mínimo nos testes; verify() lê os parâmetros do hash."""
+    fast = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    dummy = fast.hash('invalid-login-password-used-only-for-timing')
+    orig_hasher = security.password_hasher
+    orig_sec_dummy = security.DUMMY_PASSWORD_HASH
+    orig_auth_dummy = auth_router.DUMMY_PASSWORD_HASH
+    security.password_hasher = fast
+    security.DUMMY_PASSWORD_HASH = dummy
+    auth_router.DUMMY_PASSWORD_HASH = dummy
+    yield
+    security.password_hasher = orig_hasher
+    security.DUMMY_PASSWORD_HASH = orig_sec_dummy
+    auth_router.DUMMY_PASSWORD_HASH = orig_auth_dummy
 
 
 @pytest.fixture(autouse=True)
@@ -74,16 +97,91 @@ async def session(engine):
         await connection.close()
 
 
-@pytest.fixture
-def client(session):
+@asynccontextmanager
+async def module_setup_session(engine):
+    """Transação de módulo com savepoints para fixtures compartilhadas."""
+    connection = await engine.connect()
+    transaction = await connection.begin()
+    mod_session = AsyncSession(
+        bind=connection,
+        join_transaction_mode='create_savepoint',
+        expire_on_commit=False,
+    )
+
+    async def finalize():
+        mod_session.expunge_all()
+        await mod_session.close()
+
+    try:
+        yield connection, mod_session, finalize
+    finally:
+        await mod_session.close()
+        await transaction.rollback()
+        await connection.close()
+
+
+@asynccontextmanager
+async def nested_test_session(connection):
+    """Savepoint isolado por teste sobre uma conexão de módulo."""
+    outer = await connection.begin_nested()
+    test_session = AsyncSession(
+        bind=connection,
+        join_transaction_mode='create_savepoint',
+        expire_on_commit=False,
+    )
+
+    try:
+        yield test_session
+    finally:
+        await test_session.close()
+        if outer.is_active:
+            await outer.rollback()
+
+
+def clone_ctx(base: SimpleNamespace) -> SimpleNamespace:
+    """Copia rasa de contexto de módulo para evitar mutação entre testes."""
+    copied = {}
+    for key, value in vars(base).items():
+        if isinstance(value, list):
+            copied[key] = list(value)
+        elif isinstance(value, dict):
+            copied[key] = dict(value)
+        else:
+            copied[key] = value
+    return SimpleNamespace(**copied)
+
+
+@contextmanager
+def bound_test_client(session, monkeypatch=None):
+    """TestClient ligado à sessão fornecida, sem sweep de startup."""
+
     def get_session_override():
         return session
 
-    with TestClient(app, base_url='https://testserver') as client:
-        app.dependency_overrides[get_session] = get_session_override
-        yield client
+    orig_sweep = app_module.sweep_stale_runs
+    if monkeypatch is not None:
+        monkeypatch.setattr(app_module, 'sweep_stale_runs', _noop_sweep)
+    else:
+        app_module.sweep_stale_runs = _noop_sweep
 
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app, base_url='https://testserver') as client:
+            app.dependency_overrides[get_session] = get_session_override
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+        if monkeypatch is None:
+            app_module.sweep_stale_runs = orig_sweep
+
+
+async def _noop_sweep() -> None:
+    return None
+
+
+@pytest.fixture
+def client(session, monkeypatch):
+    with bound_test_client(session, monkeypatch) as test_client:
+        yield test_client
 
 
 @contextmanager
@@ -295,16 +393,29 @@ def use_settings():
     app.dependency_overrides.pop(get_settings, None)
 
 
-def _install_access_matrix(monkeypatch, change=None):
+@cache
+def _cached_probe_matrix():
     from pivma.core.access import access_matrix  # noqa: PLC0415
     from tests.factories.access_matrix_factory import (  # noqa: PLC0415
         probe_matrix_file,
     )
 
-    raw = probe_matrix_file()
-    if change is not None:
+    return access_matrix.parse_access_matrix(probe_matrix_file())
+
+
+def _install_access_matrix(monkeypatch, change=None):
+    from pivma.core.access import access_matrix  # noqa: PLC0415
+
+    if change is None:
+        matrix = _cached_probe_matrix()
+    else:
+        from tests.factories.access_matrix_factory import (  # noqa: PLC0415
+            probe_matrix_file,
+        )
+
+        raw = probe_matrix_file()
         change(raw)
-    matrix = access_matrix.parse_access_matrix(raw)
+        matrix = access_matrix.parse_access_matrix(raw)
     monkeypatch.setattr(access_matrix, '_current', matrix)
     return matrix
 

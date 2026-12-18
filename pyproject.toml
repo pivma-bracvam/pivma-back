@@ -68,7 +68,7 @@ quote-style = 'single'
 
 [tool.pytest]
 pythonpath = ['.', 'src']
-addopts = ['-p', 'no:warnings', '--cov=src/pivma']
+addopts = ['-p', 'no:warnings']
 
 # Contratos de specs/059-internal-restructure/contracts/architecture.md.
 [tool.importlinter]
@@ -102,8 +102,9 @@ format.sequence = [
   { cmd = "ruff format" },
 ]
 serve = "fastapi dev src/pivma/app.py"
-test.sequence = [
-  { cmd = "pytest -s -x -vv $POE_EXTRA_ARGS", ignore_fail = true },
+test = "pytest -s -x -vv"
+test-cov.sequence = [
+  { cmd = "pytest --cov=src/pivma -s -x -vv $POE_EXTRA_ARGS", ignore_fail = true },
   { cmd = "coverage html --show-contexts" }
 ]
 docs-serve = "mkdocs serve -a 0.0.0.0:8008"

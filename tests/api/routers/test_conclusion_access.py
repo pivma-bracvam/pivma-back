@@ -5,12 +5,20 @@ fora e ninguém logado (`None`): a tabela de respostas do teste é a da
 matriz de acesso. "Nada muda" compara `conclusion_snapshot`.
 """
 
+import os
 from http import HTTPStatus
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import select
 
 from pivma.infra.db.models import AccessProfile, UserAccessProfile
+from tests.conftest import (
+    bound_test_client,
+    clone_ctx,
+    module_setup_session,
+    nested_test_session,
+)
 from tests.factories.adhoc_evaluation_factory import (
     administrator,
     participants_manager,
@@ -24,8 +32,6 @@ from tests.factories.conclusion_factory import (
     answer_clarification,
     cast,
     clarifications_url,
-    closed_evaluation,
-    concluded_process,
     conclusion_snapshot,
     consolidation_url,
     declare_conflict,
@@ -35,7 +41,6 @@ from tests.factories.conclusion_factory import (
     error_code,
     list_clarifications,
     ok,
-    open_deliberation,
     publish,
     read_deliberation,
     read_panel,
@@ -44,8 +49,19 @@ from tests.factories.conclusion_factory import (
     save_consolidation,
     status_by_cargo,
     submit_consolidation,
-    submitted_consolidation,
     timeline,
+)
+from tests.factories.conclusion_factory import (
+    closed_evaluation as _factory_closed_evaluation,
+)
+from tests.factories.conclusion_factory import (
+    concluded_process as _factory_concluded_process,
+)
+from tests.factories.conclusion_factory import (
+    open_deliberation as _factory_open_deliberation,
+)
+from tests.factories.conclusion_factory import (
+    submitted_consolidation as _factory_submitted_consolidation,
 )
 from tests.factories.laboratory_run_factory import end_affiliation
 from tests.factories.participant_factory import grant_cargo
@@ -60,10 +76,78 @@ READS = pytest.mark.parametrize(
     'read', [read_deliberation, read_report], ids=['deliberation', 'report']
 )
 
+pytestmark = pytest.mark.asyncio(loop_scope='module')
+_SCENARIOS: dict[str, object] = {}
+
+
+@pytest_asyncio.fixture(scope='module', loop_scope='module')
+async def _module_state(engine, tmp_path_factory):
+    prev_attach = os.environ.get('ATTACHMENTS_DIR')
+    os.environ['ATTACHMENTS_DIR'] = str(tmp_path_factory.mktemp('attach'))
+    try:
+        async with module_setup_session(engine) as (
+            conn,
+            mod_session,
+            finalize,
+        ):
+            with bound_test_client(mod_session) as mod_client:
+                _SCENARIOS['closed'] = await _factory_closed_evaluation(
+                    mod_client, mod_session
+                )
+                _SCENARIOS['submitted'] = (
+                    await _factory_submitted_consolidation(
+                        mod_client, mod_session
+                    )
+                )
+                _SCENARIOS['open_delib'] = await _factory_open_deliberation(
+                    mod_client, mod_session
+                )
+                _SCENARIOS['concluded'] = await _factory_concluded_process(
+                    mod_client, mod_session
+                )
+            await finalize()
+            yield conn
+    finally:
+        _SCENARIOS.clear()
+        if prev_attach is None:
+            os.environ.pop('ATTACHMENTS_DIR', None)
+        else:
+            os.environ['ATTACHMENTS_DIR'] = prev_attach
+
+
+@pytest_asyncio.fixture
+async def session(_module_state):
+    async with nested_test_session(_module_state) as test_session:
+        yield test_session
+
+
+async def closed_evaluation(client, session, **options):
+    if not options and 'closed' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['closed'])
+    return await _factory_closed_evaluation(client, session, **options)
+
+
+async def submitted_consolidation(client, session, **options):
+    if not options and 'submitted' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['submitted'])
+    return await _factory_submitted_consolidation(client, session, **options)
+
+
+async def open_deliberation(client, session, **options):
+    if not options and 'open_delib' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['open_delib'])
+    return await _factory_open_deliberation(client, session, **options)
+
+
+async def concluded_process(client, session, **options):
+    if not options and 'concluded' in _SCENARIOS:
+        return clone_ctx(_SCENARIOS['concluded'])
+    return await _factory_concluded_process(client, session, **options)
+
 
 @pytest.fixture(autouse=True)
 def _attachments_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv('ATTACHMENTS_DIR', str(tmp_path / 'attach'))
+    del tmp_path, monkeypatch
 
 
 def _expected(people, special) -> dict:
