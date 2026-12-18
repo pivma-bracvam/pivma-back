@@ -235,6 +235,10 @@ class InviteListResponse(ListPage[InvitePublic, NoFilters]):
     """Convites do processo que o usuário pode gerir."""
 
 
+class ParticipantCandidateListResponse(ListPage[UserRef, NoFilters]):
+    """Pessoas elegíveis para assumir um cargo no processo."""
+
+
 # ==========================================
 # HOMOLOGAÇÃO DA ESTRUTURA (Spec 042)
 # ==========================================

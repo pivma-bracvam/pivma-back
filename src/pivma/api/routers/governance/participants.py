@@ -1,7 +1,8 @@
 from http import HTTPStatus
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 
 from pivma.api.deps import (
     CurrentUser,
@@ -12,7 +13,7 @@ from pivma.api.deps import (
     TrustedOrigin,
 )
 from pivma.core.listing import build_pagination
-from pivma.core.schemas.common import NoFilters, SortApplied
+from pivma.core.schemas.common import NoFilters, ParticipantRole, SortApplied
 from pivma.core.schemas.governance import (
     ConflictDeclarationCreate,
     ConflictDeclarationPublic,
@@ -22,6 +23,7 @@ from pivma.core.schemas.governance import (
     InvitePublic,
     ParticipantAssignmentCreate,
     ParticipantAssignmentPublic,
+    ParticipantCandidateListResponse,
     ParticipantHistoryListResponse,
     ParticipantListResponse,
     RoleAssignmentCompletionResponse,
@@ -29,6 +31,39 @@ from pivma.core.schemas.governance import (
 from pivma.core.services.governance import invites, participants
 
 router = APIRouter(prefix='/processes', tags=['Process Participants'])
+
+
+@router.get(
+    '/{process_id}/participants/candidates',
+    response_model=ParticipantCandidateListResponse,
+    status_code=HTTPStatus.OK,
+)
+async def list_participant_candidates(  # noqa: PLR0913, PLR0917
+    process_id: UUID,
+    role_key: ParticipantRole,
+    session: Session,
+    current_user: CurrentUser,
+    laboratory_id: UUID | None = None,
+    search: Annotated[str | None, Query()] = None,
+    page: PageQuery = 1,
+    per_page: PerPageQuery = 20,
+):
+    data, total = await participants.list_role_candidates(
+        session,
+        current_user.id,
+        process_id,
+        role_key,
+        laboratory_id=laboratory_id,
+        search=search,
+        page=page,
+        per_page=per_page,
+    )
+    return ParticipantCandidateListResponse(
+        data=data,
+        pagination=build_pagination(page, per_page, total),
+        filters_applied=NoFilters(),
+        sort=SortApplied(by='full_name', order='asc'),
+    )
 
 
 @router.get(

@@ -11,12 +11,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access.authorization import (
     LABORATORY_ROLE_KEYS,
+    _active_laboratory_affiliation,
     can_manage_participants,
     can_manage_role_assignment,
     compute_effectiveness_map,
@@ -27,10 +28,15 @@ from pivma.core.access.authorization import (
     latest_declarations_map,
     participant_read_scope,
 )
-from pivma.core.errors import AuthorizationError, ConflictError, NotFoundError
+from pivma.core.errors import (
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from pivma.core.listing import paginate_query
 from pivma.core.references import laboratory_refs, user_refs
-from pivma.core.schemas.common import ProcessRef
+from pivma.core.schemas.common import ProcessRef, UserRef
 from pivma.core.schemas.governance import (
     ConflictDeclarationPublic,
     ParticipantAssignmentPublic,
@@ -583,6 +589,82 @@ async def list_participants(
         per_page=per_page,
     )
     return await participant_publics(session, process_id, assignments), total
+
+
+async def list_role_candidates(  # noqa: PLR0913
+    session: AsyncSession,
+    actor_id: UUID,
+    process_id: UUID,
+    role_key: str,
+    *,
+    laboratory_id: UUID | None = None,
+    search: str | None = None,
+    page: int = 1,
+    per_page: int = 20,
+) -> tuple[list[UserRef], int]:
+    """Pessoas elegíveis para assumir o cargo no processo."""
+    process = await session.scalar(
+        select(ProcessInstance).where(
+            ProcessInstance.id == process_id,
+            ProcessInstance.deleted_at.is_(None),
+        )
+    )
+    if process is None:
+        raise NotFoundError('Processo não encontrado.')
+    if not await can_manage_role_assignment(
+        session, actor_id, process_id, role_key
+    ):
+        raise AuthorizationError('Sem permissão para gerir este cargo.')
+
+    if role_key in LABORATORY_ROLE_KEYS and laboratory_id is None:
+        raise ValidationError(
+            'Informe o laboratório para cargos de laboratório.'
+        )
+    if role_key not in LABORATORY_ROLE_KEYS and laboratory_id is not None:
+        raise ValidationError('Este cargo não aceita laboratório.')
+
+    if laboratory_id is not None:
+        laboratory = await session.get(Laboratory, laboratory_id)
+        if laboratory is None:
+            raise NotFoundError('Laboratório não encontrado.')
+        if laboratory.deleted_at is not None:
+            raise ConflictError('Laboratório inativo.', code='inactive_entity')
+
+    active_in_process = exists(
+        select(Assignment.id).where(
+            Assignment.process_instance_id == process_id,
+            Assignment.user_id == User.id,
+            Assignment.revoked_at.is_(None),
+            Assignment.deleted_at.is_(None),
+        )
+    )
+    predicates = [User.deleted_at.is_(None), ~active_in_process]
+    if role_key in LABORATORY_ROLE_KEYS:
+        predicates.append(
+            _active_laboratory_affiliation(User.id, laboratory_id)
+        )
+
+    search_term = search.strip() if search is not None else ''
+    if search_term:
+        predicates.append(
+            or_(
+                User.full_name.icontains(search_term, autoescape=True),
+                User.username.icontains(search_term, autoescape=True),
+                User.email.icontains(search_term, autoescape=True),
+            )
+        )
+
+    users, total = await paginate_query(
+        session,
+        select(User).where(*predicates),
+        order_by=(User.full_name.asc(), User.username.asc(), User.id.asc()),
+        page=page,
+        per_page=per_page,
+    )
+    return [
+        UserRef(id=user.id, username=user.username, full_name=user.full_name)
+        for user in users
+    ], total
 
 
 async def participant_history(
