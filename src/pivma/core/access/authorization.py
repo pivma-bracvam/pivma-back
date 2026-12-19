@@ -351,14 +351,14 @@ async def has_active_laboratory_affiliation(
             select(
                 and_(
                     user_active,
-                    _active_laboratory_affiliation(user_id, laboratory_id),
+                    active_laboratory_affiliation(user_id, laboratory_id),
                 )
             )
         )
     )
 
 
-def _active_laboratory_affiliation(user_id, laboratory_id):
+def active_laboratory_affiliation(user_id, laboratory_id):
     """`EXISTS` de vínculo ativo com o laboratório (Spec 035, FR-001).
 
     Vínculo, laboratório e instituição do laboratório ativos. Aceita
@@ -390,7 +390,7 @@ def effective_assignment_clause() -> ColumnElement[bool]:
     """
     return or_(
         Assignment.role_key.not_in(sorted(LABORATORY_ROLE_KEYS)),
-        _active_laboratory_affiliation(
+        active_laboratory_affiliation(
             Assignment.user_id, Assignment.laboratory_id
         ),
     )

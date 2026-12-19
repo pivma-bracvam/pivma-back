@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pivma.core.access.authorization import (
     LABORATORY_ROLE_KEYS,
-    _active_laboratory_affiliation,
+    active_laboratory_affiliation,
     can_manage_participants,
     can_manage_role_assignment,
     compute_effectiveness_map,
@@ -641,7 +641,7 @@ async def list_role_candidates(  # noqa: PLR0913
     predicates = [User.deleted_at.is_(None), ~active_in_process]
     if role_key in LABORATORY_ROLE_KEYS:
         predicates.append(
-            _active_laboratory_affiliation(User.id, laboratory_id)
+            active_laboratory_affiliation(User.id, laboratory_id)
         )
 
     search_term = search.strip() if search is not None else ''

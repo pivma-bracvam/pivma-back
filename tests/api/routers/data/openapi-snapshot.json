@@ -6765,6 +6765,39 @@
         "title": "ParticipantAssignmentPublic",
         "type": "object"
       },
+      "ParticipantCandidateListResponse": {
+        "description": "Pessoas elegíveis para assumir um cargo no processo.",
+        "properties": {
+          "data": {
+            "description": "Itens da página",
+            "items": {
+              "$ref": "#/components/schemas/UserRef"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "filters_applied": {
+            "$ref": "#/components/schemas/NoFilters",
+            "description": "Filtros aplicados, incluindo os padrões"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination",
+            "description": "Paginação por página"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/SortApplied",
+            "description": "Ordenação aplicada"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "filters_applied",
+          "sort"
+        ],
+        "title": "ParticipantCandidateListResponse",
+        "type": "object"
+      },
       "ParticipantHistoryItem": {
         "additionalProperties": false,
         "properties": {
@@ -22258,6 +22291,136 @@
           }
         ],
         "summary": "Create Participant",
+        "tags": [
+          "Process Participants"
+        ]
+      }
+    },
+    "/processes/{process_id}/participants/candidates": {
+      "get": {
+        "operationId": "list_participant_candidates_processes__process_id__participants_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "process_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Process Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role_key",
+            "required": true,
+            "schema": {
+              "enum": [
+                "group_manager",
+                "study_manager",
+                "statistician",
+                "adhoc_evaluator",
+                "peer_reviewer",
+                "lead_laboratory",
+                "participating_laboratory",
+                "proponent",
+                "sponsor",
+                "sample_selection_group",
+                "regulatory_observer",
+                "collaborator"
+              ],
+              "title": "Role Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "laboratory_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Laboratory Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Per Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantCandidateListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Participant Candidates",
         "tags": [
           "Process Participants"
         ]
