@@ -153,11 +153,14 @@ async def test_lista_traz_campos_do_contrato(client, session, bracvam_user):
         'my_roles',
     } <= set(item)
     assert set(item['current_phase']) == {'key', 'name', 'order'}
+    expected_assigned_at = (
+        ctx.sponsor_assignment.assigned_at.isoformat().replace('+00:00', 'Z')
+    )
     assert item['my_roles'] == [
         {
             'role_key': 'sponsor',
             'laboratory': None,
-            'assigned_at': ctx.sponsor_assignment.assigned_at.isoformat(),
+            'assigned_at': expected_assigned_at,
         }
     ]
     assert body['pagination']['total_items'] == 1
@@ -637,10 +640,10 @@ async def test_detalhe_traz_dois_patrocinadores_e_cada_um_ve_a_propria_data(
         str(second.id),
     ]
     assert [r['assigned_at'] for r in first_body['my_roles']] == [
-        ctx.sponsor_assignment.assigned_at.isoformat()
+        ctx.sponsor_assignment.assigned_at.isoformat().replace('+00:00', 'Z')
     ]
     assert [r['assigned_at'] for r in second_body['my_roles']] == [
-        second_assignment.assigned_at.isoformat()
+        second_assignment.assigned_at.isoformat().replace('+00:00', 'Z')
     ]
 
 
@@ -686,7 +689,7 @@ async def test_detalhe_na_fase_2_lista_execucoes_abertas(
     body = _detail(client, ctx.process_id).json()
 
     expected = sorted(
-        (key, run.started_at.isoformat())
+        (key, run.started_at.isoformat().replace('+00:00', 'Z'))
         for key, run in await _open_runs(session, ctx.process_id)
     )
     assert body['current_phase'] == await _phase(
@@ -773,7 +776,7 @@ async def test_detalhe_mostra_execucao_reaberta_com_data_da_reabertura(
         and a['laboratory']['id'] == str(ctx.labs[0].id)
     ]
     assert [a['started_at'] for a in lab_0] == [
-        reopened.started_at.isoformat()
+        reopened.started_at.isoformat().replace('+00:00', 'Z')
     ]
 
 

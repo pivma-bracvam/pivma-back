@@ -17,22 +17,8 @@ from tests.integration.migrations.test_secure_user_registration import (
 )
 
 AUDIT_COLUMNS = {'created_by', 'updated_by', 'deleted_by'}
-KNOWN_AUDIT_KEYS = 117
-KNOWN_COLUMN_TYPES = {
-    ('activity_runs', 'started_at'),
-    ('activity_runs', 'completed_at'),
-    ('assignments', 'assigned_at'),
-    ('assignments', 'revoked_at'),
-    ('audit_events', 'occurred_at'),
-    ('conflict_interest_declarations', 'declared_at'),
-    ('decisions', 'decided_at'),
-    ('field_reviews', 'reviewed_at'),
-    ('form_instances', 'submitted_at'),
-    ('process_instances', 'started_at'),
-    ('process_instances', 'closed_at'),
-    ('tasks', 'due_date'),
-    ('tasks', 'completed_at'),
-}
+KNOWN_AUDIT_KEYS = 0
+KNOWN_COLUMN_TYPES: set[tuple[str, str]] = set()
 
 
 def _differences(connection):

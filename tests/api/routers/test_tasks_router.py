@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
 import pytest
@@ -116,7 +116,7 @@ async def test_task_due_date_is_populated_from_template_sla(client, session):
     )
     process_id = resp.json()['id']
 
-    before = datetime.utcnow()
+    before = datetime.now(UTC)
 
     tasks_resp = client.get('/tasks', params={'process_id': process_id})
     assert tasks_resp.status_code == HTTPStatus.OK
